@@ -1,0 +1,67 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Mail, User } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { PasswordField } from '../../components/ui/PasswordField';
+import { useAuth } from '../../context/AuthContext';
+import { useSound } from '../../context/SoundContext';
+import { useToast } from '../../context/ToastContext';
+import { ApiError } from '../../lib/api';
+import { AuthLayout, FormError } from './AuthLayout';
+
+export default function Cadastro() {
+  const { cadastro } = useAuth();
+  const { play } = useSound();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const from = (useLocation().state as { from?: string } | null)?.from || '/';
+  const [form, setForm] = useState({ nome: '', email: '', senha: '' });
+  const [erro, setErro] = useState('');
+  const [erroEmail, setErroEmail] = useState('');
+  const [loading, setLoading] = useState(false);
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    setErro(''); setErroEmail('');
+    if (form.senha.length < 8 || !/[A-Za-z]/.test(form.senha) || !/[0-9]/.test(form.senha)) {
+      play('error');
+      return setErro('A senha precisa ter pelo menos 8 caracteres, com letras e números.');
+    }
+    setLoading(true);
+    try {
+      const u = await cadastro(form.nome.trim(), form.email.trim(), form.senha);
+      play('submit');
+      toast(`Conta criada! Bem-vindo, ${u.nome.split(' ')[0]}.`, 'success');
+      navigate(from, { replace: true });
+    } catch (err) {
+      play('error');
+      // Erros do e-mail (domínio inexistente, temporário, já cadastrado) aparecem embaixo do campo
+      if (err instanceof ApiError && (err.status === 422 || err.status === 409 || err.campo === 'email')) setErroEmail(err.message);
+      else setErro((err as Error).message);
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <AuthLayout title="Criar conta" subtitle="Junte-se à NeuraField. É rápido e gratuito.">
+      <FormError message={erro} />
+      <form onSubmit={enviar}>
+        <div className="field"><label htmlFor="nome">Nome completo</label>
+          <div className="input-wrap"><User className="icon icon-sm" aria-hidden />
+            <input id="nome" className="input" required minLength={2} maxLength={80} autoComplete="name" placeholder="Seu nome"
+              value={form.nome} onChange={set('nome')} /></div></div>
+        <div className="field"><label htmlFor="email">E-mail</label>
+          <div className="input-wrap"><Mail className="icon icon-sm" aria-hidden />
+            <input id="email" className="input" type="email" required autoComplete="email" placeholder="seu@email.com"
+              aria-invalid={Boolean(erroEmail)} aria-describedby="email-help" value={form.email} onChange={set('email')} /></div>
+          {erroEmail ? <span id="email-help" className="field-error">{erroEmail}</span>
+            : <span id="email-help" className="field-hint">Use um e-mail real: conferimos se o domínio existe.</span>}
+        </div>
+        <PasswordField label="Senha" required autoComplete="new-password" placeholder="Mínimo 8 caracteres, com letras e números"
+          showStrength value={form.senha} onChange={set('senha')} />
+        <Button type="submit" size="lg" block loading={loading}>Criar minha conta</Button>
+      </form>
+      <p className="auth-links">Já tem uma conta? <Link to="/login" state={{ from }}>Entrar</Link></p>
+    </AuthLayout>
+  );
+}

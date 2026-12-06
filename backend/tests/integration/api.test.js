@@ -1,0 +1,204 @@
+/**
+ * Testes de ponta a ponta da API: cadastro → login → catálogo → compra → webhook → NeuraManager.
+ * Rodam com `npm test`, num PostgreSQL em memória (não mexem no Neon).
+ */
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { iniciar } = require('../helpers/setup');
+
+let t;
+before(async () => { t = await iniciar(); });
+after(async () => { await t.encerrar(); });
+
+const ana = { nome: 'Ana Souza', email: 'Ana.Souza@Example.com', senha: 'senhaForte123' };
+let token;
+
+test('GET /health informa banco conectado', async () => {
+  const r = await t.api('GET', '/health');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.banco, 'conectado');
+});
+
+test('cadastro valida senha fraca', async () => {
+  const r = await t.api('POST', '/auth/cadastro', { body: { ...ana, senha: 'abc' } });
+  assert.equal(r.status, 400);
+  assert.match(r.data.erro, /8 caracteres/);
+});
+
+test('cadastro recusa e-mail temporário e domínio com erro de digitação', async () => {
+  let r = await t.api('POST', '/auth/cadastro', { body: { ...ana, email: 'x@mailinator.com' } });
+  assert.equal(r.status, 422);
+  r = await t.api('POST', '/auth/cadastro', { body: { ...ana, email: 'ana@gmial.com' } });
+  assert.equal(r.status, 422);
+  assert.match(r.data.erro, /gmail\.com/);
+});
+
+test('cadastro cria a conta, guarda o e-mail em minúsculas e devolve token', async () => {
+  const r = await t.api('POST', '/auth/cadastro', { body: ana });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  assert.ok(r.data.token);
+  assert.equal(r.data.usuario.email, 'ana.souza@example.com');
+  assert.equal(r.data.usuario.plano, 'gratuito');
+  assert.equal(r.data.usuario.temAcessoManager, false);
+  assert.equal(r.data.usuario.senha_hash, undefined);
+});
+
+test('cadastro duplicado devolve 409', async () => {
+  const r = await t.api('POST', '/auth/cadastro', { body: { ...ana, email: 'ANA.SOUZA@example.com' } });
+  assert.equal(r.status, 409);
+});
+
+test('login com senha errada devolve 401 e com senha certa devolve token', async () => {
+  let r = await t.api('POST', '/auth/login', { body: { email: ana.email, senha: 'errada123' } });
+  assert.equal(r.status, 401);
+  r = await t.api('POST', '/auth/login', { body: { email: ana.email, senha: ana.senha } });
+  assert.equal(r.status, 200);
+  token = r.data.token;
+});
+
+test('perfil exige token e devolve o usuário', async () => {
+  assert.equal((await t.api('GET', '/usuarios/perfil')).status, 401);
+  const r = await t.api('GET', '/usuarios/perfil', { token });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.usuario.nome, 'Ana Souza');
+});
+
+test('atualiza nome e e-mail do perfil', async () => {
+  let r = await t.api('PATCH', '/usuarios/perfil', { token, body: { nome: 'Ana S.' } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.usuario.nome, 'Ana S.');
+  assert.equal(r.data.usuario.email, 'ana.souza@example.com');
+  r = await t.api('PATCH', '/usuarios/perfil', { token, body: { email: 'ana.nova@example.com' } });
+  assert.equal(r.data.usuario.email, 'ana.nova@example.com');
+  r = await t.api('PATCH', '/usuarios/perfil', { token, body: { nome: 'Ana Souza', email: 'ana.souza@example.com' } });
+  assert.equal(r.status, 200);
+});
+
+test('preferências são mescladas e validadas', async () => {
+  let r = await t.api('PUT', '/usuarios/preferencias', { token, body: { theme: 'light' } });
+  assert.equal(r.status, 200);
+  r = await t.api('PUT', '/usuarios/preferencias', { token, body: { fontSize: 18 } });
+  assert.deepEqual(r.data.preferencias, { theme: 'light', fontSize: 18 });
+  r = await t.api('PUT', '/usuarios/preferencias', { token, body: { theme: 'neon' } });
+  assert.equal(r.status, 400);
+});
+
+test('troca de senha confere a senha atual', async () => {
+  let r = await t.api('PUT', '/usuarios/senha', { token, body: { atual: 'errada', nova: 'outraSenha456' } });
+  assert.equal(r.status, 401);
+  r = await t.api('PUT', '/usuarios/senha', { token, body: { atual: ana.senha, nova: 'outraSenha456' } });
+  assert.equal(r.status, 200);
+  ana.senha = 'outraSenha456';
+});
+
+test('catálogo lista planos e separa produtos de pacotes avulsos', async () => {
+  const planos = await t.api('GET', '/planos');
+  assert.equal(planos.data.planos.length, 3);
+  assert.equal(planos.data.planos.find((p) => p.destaque).slug, 'profissional');
+
+  const produtos = await t.api('GET', '/produtos?avulsos=false');
+  assert.ok(produtos.data.produtos.every((p) => p.recorrencia !== 'unico'));
+  const avulsos = await t.api('GET', '/produtos?avulsos=true');
+  assert.equal(avulsos.data.produtos.length, 3);
+});
+
+test('NeuraManager fica bloqueado antes da compra', async () => {
+  const r = await t.api('GET', '/manager/resumo', { token });
+  assert.equal(r.status, 403);
+});
+
+let pedidoId;
+test('checkout usa o preço do banco e devolve a URL do Mercado Pago', async () => {
+  const r = await t.api('POST', '/pedidos/checkout', {
+    token, body: { itens: [{ tipo: 'produto', slug: 'produto-01' }, { tipo: 'plano', slug: 'profissional', ciclo: 'anual' }] },
+  });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  assert.match(r.data.checkoutUrl, /mercadopago/);
+  assert.equal(r.data.pedido.status, 'pendente');
+  assert.equal(r.data.pedido.total, 4990 + 79900);
+  pedidoId = r.data.pedido.id;
+});
+
+test('checkout recusa dois planos e produto inexistente', async () => {
+  let r = await t.api('POST', '/pedidos/checkout', {
+    token, body: { itens: [{ tipo: 'plano', slug: 'essencial' }, { tipo: 'plano', slug: 'profissional' }] },
+  });
+  assert.equal(r.status, 400);
+  r = await t.api('POST', '/pedidos/checkout', { token, body: { itens: [{ tipo: 'produto', slug: 'nao-existe' }] } });
+  assert.equal(r.status, 404);
+});
+
+test('webhook com valor diferente do pedido NÃO libera nada', async () => {
+  t.pagamentosFalsos.set('111', { id: '111', status: 'approved', pedidoId, valorCentavos: 100, moeda: 'BRL' });
+  const r = await t.api('POST', '/pagamentos/webhook?data.id=111&type=payment', { body: { type: 'payment', data: { id: '111' } } });
+  assert.equal(r.status, 200);
+  const p = await t.api('GET', `/pedidos/${pedidoId}`, { token });
+  assert.equal(p.data.pedido.status, 'em_analise');
+  assert.equal((await t.api('GET', '/manager/resumo', { token })).status, 403);
+  // volta o pedido para pendente para o próximo teste
+  await t.db.query(`UPDATE orders SET status = 'pendente' WHERE id = $1`, [pedidoId]);
+});
+
+test('webhook aprovado libera produto e plano; repetir o aviso não duplica', async () => {
+  t.pagamentosFalsos.set('222', { id: '222', status: 'approved', pedidoId, valorCentavos: 84890, moeda: 'BRL' });
+  for (let i = 0; i < 2; i++) {
+    const r = await t.api('POST', '/pagamentos/webhook?data.id=222&type=payment', {
+      body: { type: 'payment', action: 'payment.updated', data: { id: '222' } }, headers: { 'x-request-id': `req-${i}` },
+    });
+    assert.equal(r.status, 200);
+  }
+  const p = await t.api('GET', `/pedidos/${pedidoId}`, { token });
+  assert.equal(p.data.pedido.status, 'pago');
+
+  const perfil = await t.api('GET', '/usuarios/perfil', { token });
+  assert.equal(perfil.data.usuario.plano, 'profissional');
+  assert.deepEqual(perfil.data.usuario.produtos, ['produto-01']);
+  assert.equal(perfil.data.usuario.temAcessoManager, true);
+
+  const expira = new Date(perfil.data.usuario.planoExpiraEm);
+  const dias = (expira - Date.now()) / 86400000;
+  assert.ok(dias > 360 && dias < 370, `plano anual deveria durar ~1 ano (durou ${dias} dias)`);
+
+  const { rows } = await t.db.query('SELECT count(*)::int AS n FROM user_products');
+  assert.equal(rows[0].n, 1);
+});
+
+test('NeuraManager libera depois da compra', async () => {
+  const r = await t.api('GET', '/manager/resumo', { token });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.estatisticas.produtosAtivos, 1);
+});
+
+test('reembolso revoga o produto e o plano', async () => {
+  t.pagamentosFalsos.set('222', { id: '222', status: 'refunded', pedidoId, valorCentavos: 84890, moeda: 'BRL' });
+  await t.api('POST', '/pagamentos/webhook?data.id=222&type=payment', { body: { type: 'payment', data: { id: '222' } } });
+  const perfil = await t.api('GET', '/usuarios/perfil', { token });
+  assert.equal(perfil.data.usuario.plano, 'gratuito');
+  assert.deepEqual(perfil.data.usuario.produtos, []);
+});
+
+test('outro usuário não enxerga o pedido da Ana', async () => {
+  const r = await t.api('POST', '/auth/cadastro', { body: { nome: 'Bruno', email: 'bruno@example.com', senha: 'senhaBruno1' } });
+  const outro = await t.api('GET', `/pedidos/${pedidoId}`, { token: r.data.token });
+  assert.equal(outro.status, 404);
+});
+
+test('recuperação e redefinição de senha', async () => {
+  const r = await t.api('POST', '/auth/recuperar-senha', { body: { email: 'ninguem@example.com' } });
+  assert.equal(r.status, 200);   // mesma resposta para e-mail inexistente
+
+  // Simula o link do e-mail criando um token conhecido
+  const crypto = require('crypto');
+  const tok = crypto.randomBytes(32).toString('hex');
+  const { rows } = await t.db.query(`SELECT id FROM users WHERE email = 'ana.souza@example.com'`);
+  await t.db.query(
+    `INSERT INTO password_resets (user_id, token_hash, expira_em) VALUES ($1, $2, now() + interval '1 hour')`,
+    [rows[0].id, crypto.createHash('sha256').update(tok).digest('hex')]);
+
+  let res = await t.api('POST', '/auth/redefinir-senha', { body: { token: tok, senha: 'novaSenha789' } });
+  assert.equal(res.status, 200);
+  res = await t.api('POST', '/auth/redefinir-senha', { body: { token: tok, senha: 'novaSenha789' } });
+  assert.equal(res.status, 400, 'o mesmo link não pode ser usado duas vezes');
+  res = await t.api('POST', '/auth/login', { body: { email: ana.email, senha: 'novaSenha789' } });
+  assert.equal(res.status, 200);
+});

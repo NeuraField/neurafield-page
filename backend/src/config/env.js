@@ -1,19 +1,42 @@
-/** Variáveis de ambiente centralizadas. */
+/** Variáveis de ambiente centralizadas. Veja backend/.env.example. */
 require('dotenv').config();
 
+const list = (v, fallback) => (v || fallback).split(',').map((s) => s.trim()).filter(Boolean);
+const bool = (v, fallback) => (v === undefined || v === '' ? fallback : /^(1|true|sim|yes)$/i.test(v));
+
 const env = {
-  PORT: process.env.PORT || 3000,
-  MONGO_URI: process.env.MONGO_URI || 'mongodb://localhost:27017/neurafield',
+  NODE_ENV: process.env.NODE_ENV || 'development',
+  PORT: Number(process.env.PORT) || 3000,
+
+  // Banco (Neon): postgresql://usuario:senha@host/neondb?sslmode=require
+  DATABASE_URL: process.env.DATABASE_URL || '',
+  DB_POOL_MAX: Number(process.env.DB_POOL_MAX) || 10,
+
   JWT_SECRET: process.env.JWT_SECRET,
   JWT_EXPIRES: process.env.JWT_EXPIRES || '7d',
-  CORS_ORIGIN: (process.env.CORS_ORIGIN || '*').split(',').map((s) => s.trim()),
-  NODE_ENV: process.env.NODE_ENV || 'development',
+
+  // Sites que podem chamar a API (separados por vírgula)
+  CORS_ORIGIN: list(process.env.CORS_ORIGIN, 'http://localhost:5173'),
+  // Endereço público do frontend (para os links de volta do Mercado Pago)
+  FRONTEND_URL: (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, ''),
+  // Endereço público desta API (para o webhook do Mercado Pago)
+  API_PUBLIC_URL: (process.env.API_PUBLIC_URL || '').replace(/\/$/, ''),
+
+  // Validação de e-mail: confere se o domínio existe e recebe e-mails (registro MX)
+  EMAIL_CHECK_MX: bool(process.env.EMAIL_CHECK_MX, true),
+
+  // Mercado Pago
+  MP_ACCESS_TOKEN: process.env.MP_ACCESS_TOKEN || '',
+  MP_WEBHOOK_SECRET: process.env.MP_WEBHOOK_SECRET || '',
+  MP_STATEMENT_DESCRIPTOR: process.env.MP_STATEMENT_DESCRIPTOR || 'NEURAFIELD',
 };
 
+env.isProd = env.NODE_ENV === 'production';
+
 if (!env.JWT_SECRET) {
-  if (env.NODE_ENV === 'production') throw new Error('JWT_SECRET é obrigatório em produção.');
-  env.JWT_SECRET = 'neurafield_dev_secret';
-  console.warn('⚠️  JWT_SECRET não definido — usando segredo de desenvolvimento.');
+  if (env.isProd) throw new Error('JWT_SECRET é obrigatório em produção.');
+  env.JWT_SECRET = 'neurafield_dev_secret_nao_use_em_producao';
+  if (env.NODE_ENV !== 'test') console.warn('⚠️  JWT_SECRET não definido — usando segredo de desenvolvimento.');
 }
 
 module.exports = env;

@@ -5,13 +5,14 @@ function notFound(req, res) {
 
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
-  if (err.name === 'ValidationError') {
-    return res.status(400).json({ erro: Object.values(err.errors).map((e) => e.message).join(', ') });
-  }
-  if (err.code === 11000) return res.status(409).json({ erro: 'Registro já existe' });
+  // Erros do PostgreSQL
+  if (err.code === '23505') return res.status(409).json({ erro: 'Registro já existe' });          // unique_violation
+  if (err.code === '22P02') return res.status(400).json({ erro: 'Identificador inválido' });      // invalid_text_representation
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ erro: 'JSON inválido' });
+
   const status = err.status || 500;
   if (status >= 500) console.error(err);
-  res.status(status).json({ erro: status >= 500 ? 'Erro interno do servidor' : err.message });
+  res.status(status).json({ erro: status >= 500 && !err.status ? 'Erro interno do servidor' : err.message });
 }
 
 module.exports = { notFound, errorHandler };

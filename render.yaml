@@ -1,0 +1,37 @@
+# Blueprint do Render — New → Blueprint → escolha este repositório.
+# As variáveis com "sync: false" são pedidas na hora (cole os valores do Neon e do Mercado Pago).
+services:
+  - type: web
+    name: neurafield-api
+    runtime: node
+    rootDir: backend
+    region: virginia
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start          # roda as migrations e sobe a API
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL           # Neon → Connection string (pooled)
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES
+        value: 7d
+      - key: EMAIL_CHECK_MX
+        value: "true"
+      - key: CORS_ORIGIN
+        value: https://neurafield.github.io
+      - key: FRONTEND_URL
+        value: https://neurafield.github.io/neurafield-page
+      - key: API_PUBLIC_URL
+        value: https://neurafield-api.onrender.com
+      - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: MP_WEBHOOK_SECRET
+        sync: false
+      - key: MP_STATEMENT_DESCRIPTOR
+        value: NEURAFIELD

@@ -1,11 +1,14 @@
-/** Compras e checkout — reservado. Pagamento aprovado → adicionar produto em user.produtos. */
+/** Pedidos do usuário logado. O webhook do Mercado Pago fica em payments.routes.js. */
 const router = require('express').Router();
+const c = require('../controllers/orders.controller');
+const s = require('../validators/schemas');
+const validar = require('../middlewares/validate');
 const { autenticar } = require('../middlewares/auth');
-const todo = require('../utils/notImplemented');
+const a = require('../utils/asyncHandler');
 
 router.use(autenticar);
-router.get('/', todo('Pedidos'));
-router.post('/checkout', todo('Checkout'));
-router.post('/webhook', todo('Webhook de pagamento'));   // remover autenticar ao implementar
+router.get('/', a(c.listar));
+router.post('/checkout', validar(s.checkout), a(c.checkout));
+router.get('/:id', validar(s.uuidParam, 'params'), a(c.detalhe));
 
 module.exports = router;

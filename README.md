@@ -1,91 +1,141 @@
-# NeuraField — Site principal (v3.0)
+# NeuraField — Plataforma (v4.0)
 
-Frontend novo da NeuraField com a identidade visual da NF, mais o backend reorganizado em camadas
-e com espaço reservado para as próximas funcionalidades.
+Site e plataforma da NeuraField: **frontend em React** (Vite + TypeScript, animações com Motion) e
+**API em Node/Express com PostgreSQL** (Neon), cadastro com verificação real do domínio do e-mail
+e **compras pelo Mercado Pago** (Checkout Pro — Pix, cartão e boleto).
 
-## Como abrir o frontend
+| Parte | Tecnologia | Onde fica no ar |
+|---|---|---|
+| Frontend | React 19, Vite, TypeScript, Motion, React Router | GitHub Pages (ou Vercel) |
+| API | Node 24, Express, `pg`, Zod, JWT, bcrypt | Render |
+| Banco | PostgreSQL | Neon |
+| Pagamentos | Mercado Pago Checkout Pro + webhook | — |
 
-Qualquer servidor estático serve. Na pasta do projeto:
+---
 
-```bash
-cd frontend
-python3 -m http.server 5500      # ou: npx serve .  /  Live Server do VS Code
-```
+## Rodando na sua máquina
 
-Abra http://localhost:5500.
+Precisa do **Node 24** (ou mais novo).
 
-> **Modo demonstração:** em `frontend/js/core/config.js`, `DEMO_MODE: true` mostra a interface já "logada"
-> (com dropdown da conta) sem precisar do backend. Troque `DEMO_HAS_PRODUCT` para `true` para ver o NeuraManager liberado.
-> Quando o login real estiver funcionando, coloque `DEMO_MODE: false`.
-
-## Como rodar o backend
+### 1. API (sem precisar do Neon)
 
 ```bash
 cd backend
-cp .env.example .env              # preencha MONGO_URI e JWT_SECRET
 npm install
-npm run dev                       # http://localhost:3000/health
+npm run dev:memoria          # PostgreSQL em memória → http://localhost:3000/health
 ```
 
-Rotas já funcionando: `/auth/cadastro`, `/auth/login`, `/recuperar-senha`, `/usuarios/perfil` (GET/PATCH),
-`/usuarios/senha`, `/usuarios/preferencias`. As demais existem e respondem **501 (em desenvolvimento)** — veja `docs/ARQUITETURA.md`.
+`dev:memoria` sobe a API com um Postgres de verdade rodando em memória (PGlite): as tabelas e o catálogo
+de exemplo são criados sozinhos e **tudo é apagado quando o servidor para**. Ótimo para testar.
 
-## Publicação
+Para usar o banco do Neon:
 
-- **GitHub Pages:** publica a raiz do repositório. O `index.html` da raiz só redireciona para `frontend/`,
-  e o arquivo vazio `.nojekyll` impede o GitHub de transformar o `README.md` em página (Jekyll).
-  Endereço: https://neurafield.github.io/neurafield-page/
-- **Vercel:** o `vercel.json` já aponta `/` para `frontend/index.html`, então não precisa configurar nada.
+```bash
+cp .env.example .env         # cole a DATABASE_URL do Neon e um JWT_SECRET
+npm run dev                  # cria/atualiza as tabelas e sobe a API
+```
+
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev                  # http://localhost:5173
+```
+
+Por padrão o site conversa com `http://localhost:3000`. Para mudar, copie `frontend/.env.example` para
+`frontend/.env.local`. Com `VITE_DEMO_MODE=true` a interface aparece já "logada" sem precisar da API.
+
+### 3. Testes da API
+
+```bash
+cd backend
+npm test                     # 24 testes: cadastro, login, perfil, checkout, webhook, e-mails…
+```
+
+---
+
+## Colocando no ar
+
+### Banco — Neon
+
+1. Crie um projeto em [neon.tech](https://neon.tech) (região São Paulo, se disponível).
+2. Em **Connection string**, marque **Pooled connection** e copie o endereço (`postgresql://…?sslmode=require`).
+3. Ele vai na variável `DATABASE_URL` do Render. **Não precisa criar tabelas:** a API roda as migrations
+   (`backend/src/db/migrations/*.sql`) toda vez que inicia.
+
+### API — Render
+
+1. No Render: **New → Blueprint** → escolha este repositório. O arquivo `render.yaml` já configura tudo
+   (pasta `backend`, `npm start`, health check em `/health`).
+2. Ele vai pedir as variáveis secretas: `DATABASE_URL` (Neon), `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` (Mercado Pago).
+   O `JWT_SECRET` é gerado sozinho.
+3. Se o endereço da API for diferente de `https://neurafield-api.onrender.com`, ajuste `API_PUBLIC_URL`.
+
+> No plano gratuito do Render a API "dorme" depois de um tempo parada e demora uns segundos para acordar.
+
+### Pagamentos — Mercado Pago
+
+1. [Mercado Pago Developers](https://www.mercadopago.com.br/developers) → **Suas integrações** → crie uma aplicação (Checkout Pro).
+2. **Credenciais de teste** → copie o *Access Token* (`TEST-…`) para `MP_ACCESS_TOKEN`.
+3. **Webhooks** → URL: `https://SEU-ENDERECO-DA-API/pagamentos/webhook`, evento **Pagamentos**.
+   Copie a **assinatura secreta** para `MP_WEBHOOK_SECRET`.
+4. Teste com os [cartões de teste](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro/additional-content/your-integrations/test/cards).
+   Quando estiver tudo certo, troque pelas credenciais de produção.
+
+Sem `MP_ACCESS_TOKEN` a loja continua aparecendo, mas o botão de compra responde que os pagamentos ainda não estão configurados.
+
+> **Os preços do catálogo são exemplos** (`backend/src/db/migrations/002_seed_catalogo.sql`).
+> Para mudar, crie uma migration nova (ex.: `003_precos.sql`) com os `UPDATE` — não edite as que já rodaram.
+
+### Frontend — GitHub Pages
+
+1. **Uma vez só:** no GitHub, **Settings → Pages → Build and deployment → Source = GitHub Actions**.
+2. **Settings → Secrets and variables → Actions → Variables → New variable:** `VITE_API_URL` = endereço da API no Render.
+3. Todo push na `main` que mexer em `frontend/` publica sozinho (`.github/workflows/deploy-frontend.yml`).
+   Endereço: https://neurafield.github.io/neurafield-page/
+
+### Frontend — Vercel (opcional)
+
+Importe o repositório e escolha **Root Directory = `frontend`**. O `frontend/vercel.json` cuida do resto.
+Coloque `VITE_API_URL` nas variáveis do projeto e adicione o domínio da Vercel em `CORS_ORIGIN` no Render.
+
+---
 
 ## Estrutura
 
 ```
 neurafield-page/
-├── index.html                     redireciona para frontend/ (GitHub Pages)
-├── .nojekyll                      desliga o Jekyll do GitHub Pages
-├── frontend/
-│   ├── index.html                 NeuraHub (início) — único HTML na raiz do frontend
-│   ├── css/
-│   │   ├── tokens.css · base.css · components.css · pages.css   (site novo)
-│   │   └── auth.css               login, cadastro e recuperar senha
-│   ├── js/
-│   │   ├── core/      config.js · session.js · api.js
-│   │   ├── ui/        shell.js · icons.js · preferences.js · controls.js · tts.js · sounds.js
-│   │   ├── pages/     um arquivo por página que tem comportamento próprio
-│   │   ├── auth.js    login, cadastro e recuperar senha
-│   │   └── script.js  sons dos botões das páginas de login
-│   ├── pages/
-│   │   ├── neuraplace.html            NeuraPlace (produtos)
-│   │   ├── neurapartners.html         NeuraPartners
-│   │   ├── neuracollaborators.html    NeuraCollaborators
-│   │   ├── neuramanager.html          NeuraManager (bloqueado até a 1ª compra)
-│   │   ├── login.html · cadastro.html · recuperarsenha.html
-│   │   └── conta/                     Páginas do dropdown da conta
-│   │       ├── perfil.html            foto, nome, e-mail, troca de senha
-│   │       ├── acessibilidade.html    fonte, tema, cores, estilo da fonte, leitura em voz alta
-│   │       ├── seguranca.html         2FA, chaves de acesso, sessões, privacidade
-│   │       ├── api-keys.html          chaves para sites permitidos
-│   │       ├── plugins.html           plugins e extensões
-│   │       └── planos.html            planos e pacotes
-│   ├── assets/
-│   │   ├── imgs/                  logos e favicon
-│   │   └── sounds/                sons da interface
-│   └── legacy/                    páginas antigas (Neura IA, NeuraLab, NeuraShop, Projetos...) guardadas para consulta,
-│                                  com CSS/JS próprios (style.css, neura.css, site.js, neura.js)
-├── backend/
+├── frontend/                    React + Vite + TypeScript
+│   ├── index.html               aplica tema/fonte salvos antes de a página aparecer
+│   ├── public/
+│   │   ├── assets/imgs/         logos e favicon
+│   │   ├── assets/sounds/       sons da interface (hover, clique, envio, erro, notificação)
+│   │   └── legacy/              páginas antigas, guardadas para consulta
+│   └── src/
+│       ├── main.tsx · App.tsx   provedores e rotas
+│       ├── styles/              tokens.css · base.css · components.css · pages.css
+│       ├── lib/                 config · api · tipos · formatação · menus
+│       ├── context/             preferências · sons · avisos (toasts) · login
+│       ├── hooks/               catálogo · checkout
+│       ├── components/ui/       botões, cards, switches, animações…
+│       ├── components/layout/   barra lateral, topo, menu da conta, paleta Ctrl+K
+│       └── pages/               NeuraHub, NeuraPlace, …, auth/ e conta/
+├── backend/                     API Express + PostgreSQL
 │   ├── src/
 │   │   ├── server.js · app.js
-│   │   ├── config/        env.js · database.js
-│   │   ├── models/        User · ApiKey · Product · Plan · Order
-│   │   ├── controllers/   auth · user
-│   │   ├── routes/        index + um arquivo por módulo
-│   │   ├── middlewares/   auth (JWT, papéis, exigirProduto) · errorHandler
-│   │   ├── services/      token · email
-│   │   ├── validators/    auth
-│   │   ├── utils/         AppError · asyncHandler · notImplemented
-│   │   └── jobs/          tarefas agendadas (vazio)
-│   ├── tests/             unit/ · integration/
+│   │   ├── config/env.js        todas as variáveis de ambiente
+│   │   ├── db/                  conexão, migrate.js e migrations/*.sql
+│   │   ├── repositories/        SQL de usuários e catálogo
+│   │   ├── services/            Mercado Pago · pedidos · e-mail · domínio do e-mail
+│   │   ├── controllers/ · routes/ · middlewares/ · validators/ · utils/
+│   │   └── jobs/                tarefas agendadas (vazio)
+│   ├── scripts/dev-memoria.js   API com banco em memória
+│   ├── tests/                   unit/ · integration/
 │   └── .env.example
-├── docs/ARQUITETURA.md
-└── vercel.json
+├── docs/ARQUITETURA.md          como as peças se encaixam + mapa de rotas
+├── render.yaml                  blueprint do Render (API)
+└── .github/workflows/           deploy do frontend no GitHub Pages
 ```
+
+Detalhes técnicos, banco de dados e o mapa completo de rotas: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).

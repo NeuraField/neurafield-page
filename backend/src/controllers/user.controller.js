@@ -1,36 +1,40 @@
-/** Perfil, dados pessoais e preferências do usuário logado. */
-const User = require('../models/User');
+/** Perfil, senha e preferências do usuário logado. */
+const bcrypt = require('bcryptjs');
+const users = require('../repositories/users.repo');
+const { validarEmail } = require('../services/emailDomain.service');
+const { BCRYPT_ROUNDS } = require('./auth.controller');
 const AppError = require('../utils/AppError');
 
+const publico = async (u) => users.toPublic(u, await users.productSlugs(u.id));
+
 exports.perfil = async (req, res) => {
-  const usuario = await User.findById(req.userId);
-  if (!usuario) throw new AppError('Usuário não encontrado', 404);
-  res.json({ usuario: usuario.toPublic() });
+  res.json({ usuario: await publico(req.user) });
 };
 
 exports.atualizarPerfil = async (req, res) => {
-  const { nome, email } = req.body;   // só campos permitidos
-  const usuario = await User.findByIdAndUpdate(req.userId, { nome, email }, { new: true, runValidators: true });
-  res.json({ usuario: usuario.toPublic() });
+  let { email } = req.body;
+  if (email && email !== req.user.email) {
+    const v = await validarEmail(email);
+    if (!v.ok) throw new AppError(v.motivo, 422);
+    if (await users.findByEmail(v.email)) throw new AppError('Este e-mail já está em uso.', 409);
+    email = v.email;
+  }
+  const atualizado = await users.updateProfile(req.user.id, { nome: req.body.nome, email });
+  res.json({ usuario: await publico(atualizado) });
 };
 
 exports.trocarSenha = async (req, res) => {
-  const { atual, nova } = req.body;
-  const usuario = await User.findById(req.userId).select('+senha');
-  if (!(await usuario.verificarSenha(atual || ''))) throw new AppError('Senha atual incorreta', 401);
-  usuario.senha = nova;
-  await usuario.save();
-  res.json({ mensagem: 'Senha atualizada' });
+  const hash = await users.findSenhaHash(req.user.id);
+  if (!(await bcrypt.compare(req.body.atual, hash))) throw new AppError('Senha atual incorreta.', 401);
+  await users.updatePassword(req.user.id, await bcrypt.hash(req.body.nova, BCRYPT_ROUNDS));
+  res.json({ mensagem: 'Senha atualizada.' });
 };
 
 exports.salvarPreferencias = async (req, res) => {
-  const usuario = await User.findById(req.userId);
-  usuario.preferencias = { ...usuario.preferencias.toObject(), ...req.body };
-  await usuario.save();
-  res.json({ preferencias: usuario.preferencias });
+  res.json({ preferencias: await users.mergePreferences(req.user.id, req.body) });
 };
 
 exports.listar = async (req, res) => {
-  const usuarios = await User.find({ ativo: true });
-  res.json({ total: usuarios.length, usuarios: usuarios.map((u) => u.toPublic()) });
+  const lista = await users.listActive();
+  res.json({ total: lista.length, usuarios: lista.map((u) => users.toPublic(u)) });
 };

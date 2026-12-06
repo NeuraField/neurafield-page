@@ -3,111 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NeuraHub — NeuraField</title>
-  <meta name="description" content="NeuraField · Inovação e tecnologia em um único campo.">
-  <link rel="icon" type="image/png" href="assets/imgs/nflogo.png">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/pages.css">
-  <!-- Aplica tema/fonte salvos antes de desenhar a página -->
-  <script src="js/ui/preferences.js"></script>
+  <meta name="theme-color" content="#020913">
+  <title>NeuraField — Inovação e tecnologia em um único campo</title>
+  <meta name="description" content="NeuraField reúne produtos, parceiros e ferramentas de gestão em uma plataforma segura, pensada para crescer junto com o seu projeto.">
+  <link rel="icon" type="image/png" href="%BASE_URL%assets/imgs/nflogo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Exo+2:wght@600;700;800&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <!-- Aplica tema e fonte salvos ANTES do React carregar (evita a tela "piscar") -->
+  <script>
+    (function () {
+      try {
+        var p = JSON.parse(localStorage.getItem('nf_prefs') || '{}'), r = document.documentElement;
+        var LIGHT = { '#38bdf8': '#0369a1', '#818cf8': '#4f46e5', '#22d3a7': '#047857', '#f59e0b': '#b45309', '#f472b6': '#be185d' };
+        if (p.fontSize) r.style.setProperty('--fs-base', p.fontSize + 'px');
+        r.dataset.theme = p.theme || 'dark';
+        if (p.accent && p.theme !== 'contrast') r.style.setProperty('--accent', p.theme === 'light' ? (LIGHT[p.accent] || p.accent) : p.accent);
+        if (p.font) r.dataset.font = p.font;
+        if (p.reduceMotion) r.dataset.motion = 'reduced';
+      } catch (e) {}
+    })();
+  </script>
 </head>
-<body data-root="" data-section="platform" data-page="hub" data-crumb="NeuraHub">
-<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-
-<div class="app">
-  <aside class="sidebar" id="nf-sidebar"></aside>
-  <div class="main">
-    <header class="topbar" id="nf-topbar"></header>
-    <main id="conteudo" tabindex="-1">
-<section class="hero grid-bg">
-  <div class="hero-copy reveal">
-    <div class="eyebrow">Plataforma NeuraField</div>
-    <h1>Inovação e inteligência em <span>um único campo.</span></h1>
-    <p>A NeuraField reúne produtos, parceiros e ferramentas de gestão em uma plataforma segura, pensada para crescer junto com o seu projeto.</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary btn-lg" href="pages/neuraplace.html">Explorar o NeuraPlace <i data-icon="arrow"></i></a>
-      <a class="btn btn-ghost btn-lg" href="pages/conta/planos.html">Conhecer os planos</a>
-    </div>
-    <ul class="trust">
-      <li><i data-icon="shield"></i>Verificação em duas etapas</li>
-      <li><i data-icon="key"></i>Chaves de acesso</li>
-      <li><i data-icon="plug"></i>API para integrações</li>
-    </ul>
-  </div>
-  <div class="orbit" aria-hidden="true">
-    <div class="ring ring-1"></div><div class="ring ring-2"></div><div class="ring ring-3"></div>
-    <img src="assets/imgs/nflogo.png" alt="">
-    <span class="orbit-pill" style="top:7%;right:0">NeuraPlace</span>
-    <span class="orbit-pill" style="top:47%;left:-4%">NeuraPartners</span>
-    <span class="orbit-pill" style="bottom:6%;left:12%">NeuraCollaborators</span>
-    <span class="orbit-pill is-accent" style="bottom:27%;right:-3%">NeuraManager</span>
-  </div>
-</section>
-
-<div class="content">
-  <div class="stats">
-    <div class="stat"><b>05</b><span>Módulos integrados</span></div>
-    <div class="stat"><b>2FA</b><span>Proteção reforçada da conta</span></div>
-    <div class="stat"><b>API</b><span>Integração com sites permitidos</span></div>
-    <div class="stat"><b>NI</b><span>Nexo Infinito ativo</span></div>
-  </div>
-
-  <section>
-    <h2 class="section-title">Módulos da plataforma</h2>
-    <div class="cards-grid">
-      <a class="card card-link" href="index.html"><span class="icon-tile"><i data-icon="hub" class="icon-lg"></i></span>
-        <span class="card-title">NeuraHub</span><p class="card-text">Centro de integração e controle. O núcleo que conecta todos os sistemas da NeuraField.</p>
-        <span class="card-foot"><span class="tag tag-cyan">Núcleo</span><span class="link">Acessar →</span></span></a>
-      <a class="card card-link" href="pages/neuraplace.html"><span class="icon-tile"><i data-icon="place" class="icon-lg"></i></span>
-        <span class="card-title">NeuraPlace</span><p class="card-text">Produtos e serviços tecnológicos de ponta. Compare, escolha e adquira as ferramentas da NeuraField.</p>
-        <span class="card-foot"><span class="tag tag-purple">Marketplace</span><span class="link">Acessar →</span></span></a>
-      <a class="card card-link" href="pages/neurapartners.html"><span class="icon-tile"><i data-icon="partners" class="icon-lg"></i></span>
-        <span class="card-title">NeuraPartners</span><p class="card-text">Alianças estratégicas que ampliam o alcance e o poder da plataforma no mercado.</p>
-        <span class="card-foot"><span class="tag tag-green">Rede</span><span class="link">Acessar →</span></span></a>
-      <a class="card card-link" href="pages/neuracollaborators.html"><span class="icon-tile"><i data-icon="collab" class="icon-lg"></i></span>
-        <span class="card-title">NeuraCollaborators</span><p class="card-text">A equipe e os colaboradores que constroem a NeuraField todos os dias.</p>
-        <span class="card-foot"><span class="tag tag-cyan">Equipe</span><span class="link">Acessar →</span></span></a>
-      <a class="card card-link" href="pages/neuramanager.html"><span class="icon-tile"><i data-icon="manager" class="icon-lg"></i></span>
-        <span class="card-title">NeuraManager</span><p class="card-text">Painel de gerenciamento e configuração dos seus produtos. Liberado após a compra.</p>
-        <span class="card-foot"><span class="tag tag-warn">Após a compra</span><span class="link">Acessar →</span></span></a>
-      <div class="card dashed"><span class="card-title">Precisa de ajuda?</span>
-        <p class="card-text">Nossa equipe orienta você em cada etapa, do cadastro à configuração dos produtos.</p>
-        <a class="link" href="#">Falar com o suporte</a></div>
-    </div>
-  </section>
-
-  <section>
-    <h2 class="section-title">Comece em três passos</h2>
-    <div class="cards-grid">
-      <a class="card card-link" href="pages/conta/seguranca.html"><span class="step-num">01</span><span class="card-title">Crie e proteja sua conta</span>
-        <p class="card-text">Defina sua senha, ative a verificação em duas etapas e cadastre uma chave de acesso.</p></a>
-      <a class="card card-link" href="pages/neuraplace.html"><span class="step-num">02</span><span class="card-title">Escolha um produto</span>
-        <p class="card-text">Explore o NeuraPlace, compare as opções e adquira o que faz sentido para você.</p></a>
-      <a class="card card-link" href="pages/neuramanager.html"><span class="step-num">03</span><span class="card-title">Gerencie no NeuraManager</span>
-        <p class="card-text">Após a compra, configure e acompanhe seus produtos em um painel único.</p></a>
-    </div>
-  </section>
-
-  <section class="cta-band">
-    <div><h2>Escolha o plano ideal para o seu projeto.</h2>
-      <p class="card-text" style="font-size:15px;margin-top:8px">Compare planos, adquira pacotes e libere o NeuraManager para gerenciar tudo em um só lugar.</p></div>
-    <a class="btn btn-primary btn-lg" href="pages/conta/planos.html">Ver planos</a>
-  </section>
-</div>
-    </main>
-    <footer class="footer" id="nf-footer"></footer>
-  </div>
-</div>
-
-<script src="js/core/config.js"></script>
-<script src="js/core/session.js"></script>
-<script src="js/core/api.js"></script>
-<script src="js/ui/icons.js"></script>
-<script src="js/ui/shell.js"></script>
-<script src="js/ui/controls.js"></script>
-<script src="js/ui/sounds.js"></script>
-<script src="js/ui/tts.js"></script>
+<body>
+  <noscript>Ative o JavaScript para usar a NeuraField.</noscript>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

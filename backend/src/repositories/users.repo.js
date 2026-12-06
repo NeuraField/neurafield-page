@@ -1,0 +1,71 @@
+/** Consultas SQL da tabela users. */
+const db = require('../db');
+
+const COLUNAS = `id, nome, email, foto_url, role, ativo, email_verificado, plano, plano_expira_em,
+  preferencias, two_factor_ativo, ultimo_login_em, created_at, updated_at`;
+
+exports.findById = async (id) =>
+  (await db.query(`SELECT ${COLUNAS} FROM users WHERE id = $1`, [id])).rows[0] || null;
+
+exports.findByEmail = async (email, { comSenha = false } = {}) =>
+  (await db.query(`SELECT ${COLUNAS}${comSenha ? ', senha_hash' : ''} FROM users WHERE email = $1`,
+    [String(email).toLowerCase()])).rows[0] || null;
+
+exports.findSenhaHash = async (id) =>
+  (await db.query('SELECT senha_hash FROM users WHERE id = $1', [id])).rows[0]?.senha_hash || null;
+
+exports.create = async ({ nome, email, senhaHash }) =>
+  (await db.query(
+    `INSERT INTO users (nome, email, senha_hash) VALUES ($1, $2, $3) RETURNING ${COLUNAS}`,
+    [nome, email.toLowerCase(), senhaHash],
+  )).rows[0];
+
+exports.updateProfile = async (id, { nome, email }) =>
+  (await db.query(
+    `UPDATE users SET nome = COALESCE($2::text, nome), email = COALESCE($3::text, email),
+       email_verificado = CASE WHEN $3::text IS NOT NULL AND $3::text <> email THEN false ELSE email_verificado END
+     WHERE id = $1 RETURNING ${COLUNAS}`,
+    [id, nome ?? null, email ? email.toLowerCase() : null],
+  )).rows[0];
+
+exports.updatePassword = (id, senhaHash) =>
+  db.query('UPDATE users SET senha_hash = $2 WHERE id = $1', [id, senhaHash]);
+
+/** Mescla as preferências novas com as que já existem (jsonb ||). */
+exports.mergePreferences = async (id, prefs) =>
+  (await db.query(
+    'UPDATE users SET preferencias = preferencias || $2::jsonb WHERE id = $1 RETURNING preferencias',
+    [id, JSON.stringify(prefs)],
+  )).rows[0]?.preferencias;
+
+exports.touchLogin = (id) => db.query('UPDATE users SET ultimo_login_em = now() WHERE id = $1', [id]);
+
+exports.listActive = async () =>
+  (await db.query(`SELECT ${COLUNAS} FROM users WHERE ativo ORDER BY created_at DESC LIMIT 500`)).rows;
+
+/** Slugs dos produtos ativos do usuário (o NeuraManager libera quando há pelo menos um). */
+exports.productSlugs = async (userId) =>
+  (await db.query(
+    `SELECT p.slug FROM user_products up JOIN products p ON p.id = up.product_id
+     WHERE up.user_id = $1 AND up.status = 'ativo' AND (up.expira_em IS NULL OR up.expira_em > now())`,
+    [userId],
+  )).rows.map((r) => r.slug);
+
+/** Formato devolvido para o frontend (nunca inclui senha nem segredo do 2FA). */
+exports.toPublic = (u, produtos = []) => ({
+  id: u.id,
+  nome: u.nome,
+  email: u.email,
+  foto: u.foto_url,
+  role: u.role,
+  emailVerificado: u.email_verificado,
+  plano: u.plano,
+  planoExpiraEm: u.plano_expira_em,
+  produtos,
+  // Liberado com qualquer produto ativo OU um plano pago
+  temAcessoManager: produtos.length > 0 || (u.plano !== 'gratuito'
+    && (!u.plano_expira_em || new Date(u.plano_expira_em) > new Date())),
+  preferencias: u.preferencias || {},
+  twoFactorAtivo: u.two_factor_ativo,
+  criadoEm: u.created_at,
+});
