@@ -1,249 +1,113 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-  <title>NeuraCorp — Home</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="style.css">
-  <link rel="icon" type="image/png" href="assets/imgs/nclogo.png">
+  <title>NeuraHub — NeuraField</title>
+  <meta name="description" content="NeuraField · Inovação e tecnologia em um único campo.">
+  <link rel="icon" type="image/png" href="assets/imgs/nflogo.png">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+  <!-- Aplica tema/fonte salvos antes de desenhar a página -->
+  <script src="assets/js/ui/preferences.js"></script>
 </head>
-<body>
+<body data-root="" data-section="platform" data-page="hub" data-crumb="NeuraHub">
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
-<!-- Layout principal -->
-<div class="layout">
-
-  <!-- Barra lateral -->
-  <aside class="sidebar">
-
-    <!-- Marca -->
-    <div class="sidebar-brand">
-      <img src="assets/imgs/nclogo.png" alt="NeuraCorp" class="brand-icon">
-      <div class="brand-name">Neura<span>Corp</span></div>
-      <div class="brand-tag">Inovação & Tecnologia</div>
+<div class="app">
+  <aside class="sidebar" id="nf-sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="nf-topbar"></header>
+    <main id="conteudo" tabindex="-1">
+<section class="hero grid-bg">
+  <div class="hero-copy reveal">
+    <div class="eyebrow">Plataforma NeuraField</div>
+    <h1>Inovação e inteligência em <span>um único campo.</span></h1>
+    <p>A NeuraField reúne produtos, parceiros e ferramentas de gestão em uma plataforma segura, pensada para crescer junto com o seu projeto.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="neuraplace.html">Explorar o NeuraPlace <i data-icon="arrow"></i></a>
+      <a class="btn btn-ghost btn-lg" href="conta/planos.html">Conhecer os planos</a>
     </div>
+    <ul class="trust">
+      <li><i data-icon="shield"></i>Verificação em duas etapas</li>
+      <li><i data-icon="key"></i>Chaves de acesso</li>
+      <li><i data-icon="plug"></i>API para integrações</li>
+    </ul>
+  </div>
+  <div class="orbit" aria-hidden="true">
+    <div class="ring ring-1"></div><div class="ring ring-2"></div><div class="ring ring-3"></div>
+    <img src="assets/imgs/nflogo.png" alt="">
+    <span class="orbit-pill" style="top:7%;right:0">NeuraPlace</span>
+    <span class="orbit-pill" style="top:47%;left:-4%">NeuraPartners</span>
+    <span class="orbit-pill" style="bottom:6%;left:12%">NeuraCollaborators</span>
+    <span class="orbit-pill is-accent" style="bottom:27%;right:-3%">NeuraManager</span>
+  </div>
+</section>
 
-    <!-- Busca -->
-    <div class="sidebar-search">
-      <span class="search-icon">⌕</span>
-      <input type="text" placeholder="Pesquisar...">
-    </div>
+<div class="content">
+  <div class="stats">
+    <div class="stat"><b>05</b><span>Módulos integrados</span></div>
+    <div class="stat"><b>2FA</b><span>Proteção reforçada da conta</span></div>
+    <div class="stat"><b>API</b><span>Integração com sites permitidos</span></div>
+    <div class="stat"><b>NI</b><span>Nexo Infinito ativo</span></div>
+  </div>
 
-    <!-- Navegação -->
-    <div class="nav-label">Navegação</div>
-
-    <nav>
-      <ul class="menu">
-
-        <li>
-          <a href="index.html">
-            <button class="btn-sound nav-btn active">
-              <span class="nav-icon">⌂</span> Home
-            </button>
-          </a>
-        </li>
-
-        <li>
-          <a href="neurahub.html">
-            <button class="btn-sound nav-btn">
-              <span class="nav-icon">◈</span> NeuraHub
-            </button>
-          </a>
-        </li>
-
-        <li>
-          <a href="neuralab.html">
-            <button class="btn-sound nav-btn">
-              <span class="nav-icon">⚗</span> NeuraLab
-            </button>
-          </a>
-        </li>
-
-        <li>
-          <a href="neurashop.html">
-            <button class="btn-sound nav-btn">
-              <span class="nav-icon">◻</span> NeuraShop
-            </button>
-          </a>
-        </li>
-
-        <li>
-          <a href="projetos.html">
-            <button class="btn-sound nav-btn">
-              <span class="nav-icon">◧</span> Projetos
-            </button>
-          </a>
-        </li>
-
-        <li>
-          <a href="parcerias.html">
-            <button class="btn-sound nav-btn">
-              <span class="nav-icon">⬡</span> Parcerias
-            </button>
-          </a>
-        </li>
-
-      </ul>
-    </nav>
-
-    <!-- Rodapé -->
-    <div class="sidebar-footer">
-      <div class="status-badge">
-        <div class="status-dot"></div>
-        Sistemas operacionais
-      </div>
-    </div>
-
-  </aside>
-
-  <!-- Conteúdo principal -->
-  <main class="main-content">
-
-    <!-- Topbar -->
-    <div class="topbar">
-      <span class="tag tag-cyan">v2.0.0</span>
-
-      <!-- Auth -->
-      <div id="authArea" class="btn-sound" style="display:flex;align-items:center;gap:10px;position:relative;"></div>
-    </div>
-
-    <!-- Cabeçalho -->
-    <div class="page-header">
-
-      <div class="header-left">
-        <div class="page-eyebrow">Dashboard · Visão Geral</div>
-
-        <h1 class="page-title">
-          Bem-vindo à <span>NeuraCorp</span>
-        </h1>
-
-        <p class="page-subtitle">
-          Explore o futuro da tecnologia. Inovação, inteligência e poder concentrados em um único lugar.
-        </p>
-      </div>
-
-      <div class="header-right">
-
-        <button class="btn-sound btn btn-ghost" data-protected>
-          📋 Relatório
-        </button>
-
-        <button class="btn-sound btn btn-primary" data-protected>
-          ⚡ Iniciar Projeto
-        </button>
-
-      </div>
-
-    </div>
-
-    <!-- Estatísticas -->
-    <div class="stats-row">
-
-      <div class="stat-chip">
-        <div class="stat-value">04</div>
-        <div class="stat-label">Módulos Ativos</div>
-      </div>
-
-      <div class="stat-chip">
-        <div class="stat-value">∞</div>
-        <div class="stat-label">Capacidade Neura</div>
-      </div>
-
-      <div class="stat-chip">
-        <div class="stat-value">100%</div>
-        <div class="stat-label">Uptime dos Sistemas</div>
-      </div>
-
-      <div class="stat-chip">
-        <div class="stat-value">NI</div>
-        <div class="stat-label">Nexo Infinito Ativo</div>
-      </div>
-
-    </div>
-
-    <!-- Cards -->
-    <div class="section-title">Módulos da Corporação</div>
-
+  <section>
+    <h2 class="section-title">Módulos da plataforma</h2>
     <div class="cards-grid">
-
-      <a href="neurahub.html" style="text-decoration:none">
-        <div class="btn-sound card">
-          <div class="card-icon">◈</div>
-          <div class="card-title">NeuraHub</div>
-          <div class="card-desc">
-            Centro de integração e controle de todos os sistemas da NeuraCorp. O núcleo que conecta tudo.
-          </div>
-          <div class="card-footer">
-            <span class="tag tag-cyan">Ativo</span>
-            <span>Acessar →</span>
-          </div>
-        </div>
-      </a>
-
-      <a href="neuralab.html" style="text-decoration:none">
-        <div class="btn-sound card">
-          <div class="card-icon">⚗</div>
-          <div class="card-title">NeuraLab</div>
-          <div class="card-desc">
-            Laboratório de pesquisa e desenvolvimento. Onde as inovações do amanhã são construídas hoje.
-          </div>
-          <div class="card-footer">
-            <span class="tag tag-purple">P&D</span>
-            <span>Acessar →</span>
-          </div>
-        </div>
-      </a>
-
-      <a href="neurashop.html" style="text-decoration:none">
-        <div class="btn-sound card">
-          <div class="card-icon">◻</div>
-          <div class="card-title">NeuraShop</div>
-          <div class="card-desc">
-            Produtos e serviços tecnológicos de ponta. Adquira as ferramentas que definem o futuro.
-          </div>
-          <div class="card-footer">
-            <span class="tag tag-green">Online</span>
-            <span>Acessar →</span>
-          </div>
-        </div>
-      </a>
-
-      <a href="projetos.html" style="text-decoration:none">
-        <div class="btn-sound card">
-          <div class="card-icon">◧</div>
-          <div class="card-title">Projetos</div>
-          <div class="card-desc">
-            Iniciativas e projetos estratégicos da NeuraCorp. Acompanhe o progresso e os resultados.
-          </div>
-          <div class="card-footer">
-            <span class="tag tag-warn">Em Progresso</span>
-            <span>Acessar →</span>
-          </div>
-        </div>
-      </a>
-
-      <a href="parcerias.html" style="text-decoration:none">
-        <div class="btn-sound card">
-          <div class="card-icon">⬡</div>
-          <div class="card-title">Parcerias</div>
-          <div class="card-desc">
-            Alianças estratégicas que amplificam o alcance e poder da NeuraCorp no mercado global.
-          </div>
-          <div class="card-footer">
-            <span class="tag tag-cyan">Ativas</span>
-            <span>Acessar →</span>
-          </div>
-        </div>
-      </a>
-
+      <a class="card card-link" href="index.html"><span class="icon-tile"><i data-icon="hub" class="icon-lg"></i></span>
+        <span class="card-title">NeuraHub</span><p class="card-text">Centro de integração e controle. O núcleo que conecta todos os sistemas da NeuraField.</p>
+        <span class="card-foot"><span class="tag tag-cyan">Núcleo</span><span class="link">Acessar →</span></span></a>
+      <a class="card card-link" href="neuraplace.html"><span class="icon-tile"><i data-icon="place" class="icon-lg"></i></span>
+        <span class="card-title">NeuraPlace</span><p class="card-text">Produtos e serviços tecnológicos de ponta. Compare, escolha e adquira as ferramentas da NeuraField.</p>
+        <span class="card-foot"><span class="tag tag-purple">Marketplace</span><span class="link">Acessar →</span></span></a>
+      <a class="card card-link" href="neurapartners.html"><span class="icon-tile"><i data-icon="partners" class="icon-lg"></i></span>
+        <span class="card-title">NeuraPartners</span><p class="card-text">Alianças estratégicas que ampliam o alcance e o poder da plataforma no mercado.</p>
+        <span class="card-foot"><span class="tag tag-green">Rede</span><span class="link">Acessar →</span></span></a>
+      <a class="card card-link" href="neuracollaborators.html"><span class="icon-tile"><i data-icon="collab" class="icon-lg"></i></span>
+        <span class="card-title">NeuraCollaborators</span><p class="card-text">A equipe e os colaboradores que constroem a NeuraField todos os dias.</p>
+        <span class="card-foot"><span class="tag tag-cyan">Equipe</span><span class="link">Acessar →</span></span></a>
+      <a class="card card-link" href="neuramanager.html"><span class="icon-tile"><i data-icon="manager" class="icon-lg"></i></span>
+        <span class="card-title">NeuraManager</span><p class="card-text">Painel de gerenciamento e configuração dos seus produtos. Liberado após a compra.</p>
+        <span class="card-foot"><span class="tag tag-warn">Após a compra</span><span class="link">Acessar →</span></span></a>
+      <div class="card dashed"><span class="card-title">Precisa de ajuda?</span>
+        <p class="card-text">Nossa equipe orienta você em cada etapa, do cadastro à configuração dos produtos.</p>
+        <a class="link" href="#">Falar com o suporte</a></div>
     </div>
+  </section>
 
-  </main>
+  <section>
+    <h2 class="section-title">Comece em três passos</h2>
+    <div class="cards-grid">
+      <a class="card card-link" href="conta/seguranca.html"><span class="step-num">01</span><span class="card-title">Crie e proteja sua conta</span>
+        <p class="card-text">Defina sua senha, ative a verificação em duas etapas e cadastre uma chave de acesso.</p></a>
+      <a class="card card-link" href="neuraplace.html"><span class="step-num">02</span><span class="card-title">Escolha um produto</span>
+        <p class="card-text">Explore o NeuraPlace, compare as opções e adquira o que faz sentido para você.</p></a>
+      <a class="card card-link" href="neuramanager.html"><span class="step-num">03</span><span class="card-title">Gerencie no NeuraManager</span>
+        <p class="card-text">Após a compra, configure e acompanhe seus produtos em um painel único.</p></a>
+    </div>
+  </section>
 
+  <section class="cta-band">
+    <div><h2>Escolha o plano ideal para o seu projeto.</h2>
+      <p class="card-text" style="font-size:15px;margin-top:8px">Compare planos, adquira pacotes e libere o NeuraManager para gerenciar tudo em um só lugar.</p></div>
+    <a class="btn btn-primary btn-lg" href="conta/planos.html">Ver planos</a>
+  </section>
+</div>
+    </main>
+    <footer class="footer" id="nf-footer"></footer>
+  </div>
 </div>
 
-<script src="site.js"></script>
-<script src="auth.js"></script>
-<script src="script.js"></script>
-
+<script src="assets/js/core/config.js"></script>
+<script src="assets/js/core/session.js"></script>
+<script src="assets/js/core/api.js"></script>
+<script src="assets/js/ui/icons.js"></script>
+<script src="assets/js/ui/shell.js"></script>
+<script src="assets/js/ui/controls.js"></script>
+<script src="assets/js/ui/sounds.js"></script>
+<script src="assets/js/ui/tts.js"></script>
 </body>
 </html>

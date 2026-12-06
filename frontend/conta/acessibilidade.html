@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acessibilidade e aparência — NeuraField</title>
+  <meta name="description" content="NeuraField · Inovação e tecnologia em um único campo.">
+  <link rel="icon" type="image/png" href="../assets/imgs/nflogo.png">
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/pages.css">
+  <!-- Aplica tema/fonte salvos antes de desenhar a página -->
+  <script src="../assets/js/ui/preferences.js"></script>
+</head>
+<body data-root="../" data-section="settings" data-page="acessibilidade" data-crumb="Acessibilidade e aparência">
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<div class="app">
+  <aside class="sidebar" id="nf-sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="nf-topbar"></header>
+    <main id="conteudo" tabindex="-1">
+<div class="content"><div class="two-col">
+  <div class="col-main reveal">
+    <div><h1 class="h1-settings">Acessibilidade e aparência</h1><p class="card-text" style="font-size:15px;margin-top:6px">Deixe a NeuraField do jeito mais confortável para você. As mudanças são aplicadas na hora e ficam salvas neste navegador.</p></div>
+
+    <section class="panel"><h2>Tamanho da fonte</h2>
+      <div class="chips" role="group" aria-label="Tamanho da fonte" data-pref-group="fontSize">
+        <button type="button" class="option" data-v="14" style="font-size:14px;font-weight:600">Pequena</button>
+        <button type="button" class="option" data-v="15" style="font-size:16px;font-weight:600">Padrão</button>
+        <button type="button" class="option" data-v="18" style="font-size:18px;font-weight:600">Grande</button>
+        <button type="button" class="option" data-v="21" style="font-size:21px;font-weight:600">Muito grande</button>
+      </div></section>
+
+    <section class="panel"><h2>Tema do site</h2>
+      <div class="option-grid" role="group" aria-label="Tema" data-pref-group="theme">
+        <button type="button" class="option" data-v="dark"><span style="display:block;width:100%;height:56px;border-radius:10px;background:#020913;border:1px solid #27456f"></span>Escuro</button>
+        <button type="button" class="option" data-v="light"><span style="display:block;width:100%;height:56px;border-radius:10px;background:#f4f8fc;border:1px solid #b9cbe0"></span>Claro</button>
+        <button type="button" class="option" data-v="contrast"><span style="display:block;width:100%;height:56px;border-radius:10px;background:#000;border:2px solid #ffff00"></span>Alto contraste</button>
+      </div></section>
+
+    <section class="panel"><div><h2>Cor de destaque</h2><p class="card-text">Usada em botões, links e itens selecionados.</p></div>
+      <div class="chips" role="group" aria-label="Cor de destaque" data-pref-group="accent" style="gap:14px">
+        <button type="button" class="swatch" data-v="#38bdf8" aria-label="Ciano NeuraField" style="background:#38bdf8;--sw:#38bdf8"></button>
+        <button type="button" class="swatch" data-v="#818cf8" aria-label="Índigo" style="background:#818cf8;--sw:#818cf8"></button>
+        <button type="button" class="swatch" data-v="#22d3a7" aria-label="Verde" style="background:#22d3a7;--sw:#22d3a7"></button>
+        <button type="button" class="swatch" data-v="#f59e0b" aria-label="Âmbar" style="background:#f59e0b;--sw:#f59e0b"></button>
+        <button type="button" class="swatch" data-v="#f472b6" aria-label="Rosa" style="background:#f472b6;--sw:#f472b6"></button>
+      </div></section>
+
+    <section class="panel"><h2>Estilo da fonte</h2>
+      <div class="option-grid" role="group" aria-label="Estilo da fonte" data-pref-group="font">
+        <button type="button" class="option" data-v="dm"><span style="font-family:'DM Sans';font-size:28px;font-weight:600">Aa</span><strong>DM Sans</strong><span class="card-text">Padrão da NeuraField</span></button>
+        <button type="button" class="option" data-v="atkinson"><span style="font-family:'Atkinson Hyperlegible';font-size:28px;font-weight:700">Aa</span><strong>Atkinson Hyperlegible</strong><span class="card-text">Leitura facilitada</span></button>
+        <button type="button" class="option" data-v="lexend"><span style="font-family:'Lexend';font-size:28px;font-weight:600">Aa</span><strong>Lexend</strong><span class="card-text">Para dislexia</span></button>
+      </div></section>
+
+    <section class="panel" style="gap:0;padding-top:10px;padding-bottom:10px">
+      
+        <div class="setting-row"><span class="icon-tile" style="width:42px;height:42px"><i data-icon="speaker"></i></span><div class="txt"><strong>Leitura em voz alta</strong><span>Mostra o botão “Ouvir esta página” para pessoas com deficiência visual</span></div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Leitura em voz alta" data-pref="readAloud"></button></div>
+      
+        <div class="setting-row"><span class="icon-tile" style="width:42px;height:42px"><i data-icon="pause"></i></span><div class="txt"><strong>Reduzir animações</strong><span>Diminui movimentos e transições na tela</span></div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Reduzir animações" data-pref="reduceMotion"></button></div>
+      
+        <div class="setting-row"><span class="icon-tile" style="width:42px;height:42px"><i data-icon="partners"></i></span><div class="txt"><strong>Destacar links</strong><span>Sublinha todos os links para encontrá-los mais fácil</span></div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Destacar links" data-pref="underlineLinks"></button></div>
+      
+        <div class="setting-row"><span class="icon-tile" style="width:42px;height:42px"><i data-icon="music"></i></span><div class="txt"><strong>Sons da interface</strong><span>Toca sons curtos ao clicar e enviar formulários</span></div>
+          <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Sons da interface" data-pref="sounds"></button></div>
+    </section>
+
+    <div style="display:flex;justify-content:flex-end;gap:12px"><button type="button" class="btn btn-ghost" id="reset-prefs">Restaurar padrão</button></div>
+  </div>
+
+  <aside class="col-side" aria-label="Prévia">
+    <div class="preview-box">
+      <span class="eyebrow" style="color:var(--text-muted)">Prévia</span>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:10px;background:var(--accent)"></span>
+        <strong style="font-family:var(--font-display);font-size:1.25rem">NeuraField</strong></div>
+      <p class="card-text" style="font-size:1rem">Este é um exemplo de como os textos e botões vão aparecer com as suas preferências.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><span class="btn btn-primary">Botão principal</span><span class="btn btn-ghost">Secundário</span></div>
+    </div>
+  </aside>
+</div></div>
+    </main>
+    <footer class="footer" id="nf-footer"></footer>
+  </div>
+</div>
+
+<script src="../assets/js/core/config.js"></script>
+<script src="../assets/js/core/session.js"></script>
+<script src="../assets/js/core/api.js"></script>
+<script src="../assets/js/ui/icons.js"></script>
+<script src="../assets/js/ui/shell.js"></script>
+<script src="../assets/js/ui/controls.js"></script>
+<script src="../assets/js/ui/sounds.js"></script>
+<script src="../assets/js/ui/tts.js"></script>
+<script src="../assets/js/pages/acessibilidade.js"></script>
+</body>
+</html>

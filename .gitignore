@@ -1,13 +1,7 @@
-#backend
-backend/
+# Dependências
 node_modules/
-dependencias.json
-package-lock.json
-package.json
-dependencias.json
-.vscode/
 
-# Variáveis secretas
+# Variáveis secretas (use backend/.env.example como modelo)
 .env
 .env.local
 .env.production
@@ -19,21 +13,16 @@ npm-debug.log*
 # Build
 dist/
 build/
+coverage/
 
-# Sistema
+# Sistema / editor
 .DS_Store
 Thumbs.db
+.vscode/
 
-# Arquivos temporários
+# Temporários e bancos locais
 *.tmp
 *.cache
-
-# Banco local
 *.sqlite
 *.db
-
-# Uploads temporários
 uploads/
-
-# Testes
-coverage/

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuraManager — NeuraField</title>
+  <meta name="description" content="NeuraField · Inovação e tecnologia em um único campo.">
+  <link rel="icon" type="image/png" href="assets/imgs/nflogo.png">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+  <!-- Aplica tema/fonte salvos antes de desenhar a página -->
+  <script src="assets/js/ui/preferences.js"></script>
+</head>
+<body data-root="" data-section="platform" data-page="manager" data-crumb="NeuraManager">
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<div class="app">
+  <aside class="sidebar" id="nf-sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="nf-topbar"></header>
+    <main id="conteudo" tabindex="-1">
+<!-- Estado bloqueado: exibido enquanto o usuário não comprou nenhum produto -->
+<section class="locked grid-bg" id="manager-locked" hidden>
+  <div class="locked-card">
+    <span class="icon-tile" style="width:84px;height:84px;border-radius:24px"><i data-icon="lock" class="icon-lg" style="width:38px;height:38px"></i></span>
+    <h1>O NeuraManager ainda está bloqueado</h1>
+    <p class="card-text" style="font-size:16px;max-width:480px">Ele é liberado assim que você concluir a compra de um produto. A partir daí, você gerencia e configura tudo por aqui.</p>
+    <ol class="locked-steps"><li>Escolha um produto no NeuraPlace</li><li>Conclua a compra com segurança</li><li>O NeuraManager é liberado na hora</li></ol>
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">
+      <a class="btn btn-primary btn-lg" href="neuraplace.html">Ir para o NeuraPlace</a><a class="btn btn-ghost btn-lg" href="conta/planos.html">Ver planos</a></div>
+  </div>
+</section>
+
+<!-- Painel liberado -->
+<div id="manager-panel" hidden>
+  <header class="page-head grid-bg">
+    <div><div class="eyebrow">NeuraManager · Gerenciamento e configuração</div>
+      <h1 class="page-title">Neura<span>Manager</span></h1>
+      <p class="page-sub">Gerencie e configure os seus produtos NeuraField em um só lugar.</p></div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px"><a class="btn btn-ghost" href="conta/perfil.html">Configurações da conta</a><a class="btn btn-primary" href="neuraplace.html">Adicionar produto</a></div>
+  </header>
+  <div class="content">
+    <div class="stats">
+      <div class="stat"><b data-stat="produtos">00</b><span>Produtos ativos</span></div>
+      <div class="stat"><b data-stat="licencas">00</b><span>Licenças em uso</span></div>
+      <div class="stat"><b data-stat="api">00</b><span>Chamadas de API</span></div>
+      <div class="stat"><b data-stat="plugins">00</b><span>Plugins ativos</span></div>
+    </div>
+    <div class="two-col">
+      <div class="col-main">
+        <section class="panel"><div class="row-between"><h2>Seus produtos</h2><a class="link" href="neuraplace.html">Ver no NeuraPlace</a></div>
+          <ul style="display:flex;flex-direction:column;gap:12px">
+          <li class="list-row"><span class="mono" style="width:46px;height:46px;font-size:15px">P1</span>
+            <div style="flex:1 1 180px"><strong>[Nome do produto]</strong><div class="card-text" style="font-size:12.5px">[Plano] · renovação em [00/00/0000]</div></div>
+            <span class="tag tag-green" style="align-self:center">Ativo</span><a class="btn btn-ghost btn-sm" href="#">Gerenciar</a></li>
+          <li class="list-row"><span class="mono" style="width:46px;height:46px;font-size:15px">P2</span>
+            <div style="flex:1 1 180px"><strong>[Nome do produto]</strong><div class="card-text" style="font-size:12.5px">[Plano] · renovação em [00/00/0000]</div></div>
+            <span class="tag tag-green" style="align-self:center">Ativo</span><a class="btn btn-ghost btn-sm" href="#">Gerenciar</a></li>
+          <li class="list-row"><span class="mono" style="width:46px;height:46px;font-size:15px">P3</span>
+            <div style="flex:1 1 180px"><strong>[Nome do produto]</strong><div class="card-text" style="font-size:12.5px">[Plano] · renovação em [00/00/0000]</div></div>
+            <span class="tag tag-green" style="align-self:center">Ativo</span><a class="btn btn-ghost btn-sm" href="#">Gerenciar</a></li>
+          </ul></section>
+        <section class="panel"><h2>Atividade recente</h2>
+          <ol class="timeline">
+            <li><div><strong>Compra de produto concluída</strong><div class="card-text" style="font-size:12.5px">Hoje</div></div></li>
+            <li><div><strong>Nova API Key criada</strong><div class="card-text" style="font-size:12.5px">Hoje</div></div></li>
+            <li><div><strong>Verificação em duas etapas ativada</strong><div class="card-text" style="font-size:12.5px">Ontem</div></div></li>
+          </ol></section>
+      </div>
+      <div class="col-side">
+        <section class="panel" style="gap:4px"><h2>Configuração rápida</h2><p class="card-text">Ajustes essenciais dos seus produtos.</p>
+          <div class="setting-row"><div class="txt"><strong>Notificações por e-mail</strong><span>Avisos de compra, renovação e segurança</span></div>
+            <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Notificações por e-mail"></button></div>
+          <div class="setting-row"><div class="txt"><strong>Renovação automática</strong><span>Mantém seus produtos sempre ativos</span></div>
+            <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Renovação automática"></button></div>
+          <div class="setting-row"><div class="txt"><strong>Modo manutenção</strong><span>Pausa temporariamente o acesso público</span></div>
+            <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Modo manutenção"></button></div>
+          <div class="setting-row"><div class="txt"><strong>Acesso por API</strong><span>Permite integrações com sites autorizados</span></div>
+            <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Acesso por API"></button></div>
+        </section>
+        <section class="panel"><h2>Atalhos</h2>
+          <a class="list-row" href="conta/api-keys.html"><i data-icon="key" style="color:var(--accent)"></i><strong style="flex:1">API Keys</strong><i data-icon="next" class="icon-sm"></i></a>
+          <a class="list-row" href="conta/plugins.html"><i data-icon="plug" style="color:var(--accent)"></i><strong style="flex:1">Plugins e extensões</strong><i data-icon="next" class="icon-sm"></i></a>
+          <a class="list-row" href="conta/seguranca.html"><i data-icon="shield" style="color:var(--accent)"></i><strong style="flex:1">Privacidade e segurança</strong><i data-icon="next" class="icon-sm"></i></a>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+    </main>
+    <footer class="footer" id="nf-footer"></footer>
+  </div>
+</div>
+
+<script src="assets/js/core/config.js"></script>
+<script src="assets/js/core/session.js"></script>
+<script src="assets/js/core/api.js"></script>
+<script src="assets/js/ui/icons.js"></script>
+<script src="assets/js/ui/shell.js"></script>
+<script src="assets/js/ui/controls.js"></script>
+<script src="assets/js/ui/sounds.js"></script>
+<script src="assets/js/ui/tts.js"></script>
+<script src="assets/js/pages/manager.js"></script>
+</body>
+</html>

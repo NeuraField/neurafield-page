@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha conta — NeuraField</title>
+  <meta name="description" content="NeuraField · Inovação e tecnologia em um único campo.">
+  <link rel="icon" type="image/png" href="../assets/imgs/nflogo.png">
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/pages.css">
+  <!-- Aplica tema/fonte salvos antes de desenhar a página -->
+  <script src="../assets/js/ui/preferences.js"></script>
+</head>
+<body data-root="../" data-section="settings" data-page="perfil" data-crumb="Minha conta">
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<div class="app">
+  <aside class="sidebar" id="nf-sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="nf-topbar"></header>
+    <main id="conteudo" tabindex="-1">
+<div class="content narrow reveal">
+  <div><h1 class="h1-settings">Minha conta</h1><p class="card-text" style="font-size:15px;margin-top:6px">Gerencie sua foto, seus dados de acesso e sua senha.</p></div>
+
+  <section class="panel"><div class="profile-row">
+    <span class="avatar avatar-xl" id="avatar-preview">NU</span>
+    <div style="flex:1 1 240px"><h2>Foto de perfil</h2><p class="card-text">PNG ou JPG quadrado, com pelo menos 256 × 256 px.</p></div>
+    <div style="display:flex;gap:10px">
+      <label class="btn btn-primary" for="foto">Enviar nova foto</label><input id="foto" type="file" accept="image/png,image/jpeg" class="sr-only">
+      <button type="button" class="btn btn-ghost" id="remover-foto">Remover</button></div>
+  </div></section>
+
+  <form class="panel" id="form-dados">
+    <h2>Dados pessoais</h2>
+    <div class="form-grid">
+      <div class="field"><label for="nome">Nome de usuário</label><input id="nome" name="nome" class="input" autocomplete="name"></div>
+      <div class="field"><label for="email">E-mail</label><input id="email" name="email" class="input" type="email" autocomplete="email">
+        <span class="field-ok"><i data-icon="check" class="icon-sm"></i>E-mail verificado</span></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end"><button type="submit" class="btn btn-primary">Salvar alterações</button></div>
+  </form>
+
+  <form class="panel" id="form-senha">
+    <div><h2>Trocar senha</h2><p class="card-text">Use pelo menos 8 caracteres, com letras maiúsculas, números e símbolos.</p></div>
+    <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div class="field"><label for="atual">Senha atual</label><input id="atual" class="input" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="nova">Nova senha</label><input id="nova" class="input" type="password" autocomplete="new-password"></div>
+      <div class="field"><label for="conf">Confirmar nova senha</label><input id="conf" class="input" type="password" autocomplete="new-password"></div>
+    </div>
+    <div class="strength"><div class="strength-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="strength-text" class="card-text" style="font-weight:600" aria-live="polite"></span></div>
+    <div class="row-between" style="padding-top:18px;border-top:1px solid var(--border)">
+      <a class="link" href="../recuperarsenha.html">Esqueci minha senha</a><button type="submit" class="btn btn-primary">Atualizar senha</button></div>
+  </form>
+
+  <section class="panel panel-danger row-between" style="flex-direction:row">
+    <div style="max-width:520px"><h2>Excluir conta</h2><p class="card-text">Apaga sua conta e todos os dados permanentemente. Essa ação não pode ser desfeita.</p></div>
+    <button type="button" class="btn btn-danger" data-toast="Exclusão de conta será ligada ao backend.">Excluir minha conta</button>
+  </section>
+</div>
+    </main>
+    <footer class="footer" id="nf-footer"></footer>
+  </div>
+</div>
+
+<script src="../assets/js/core/config.js"></script>
+<script src="../assets/js/core/session.js"></script>
+<script src="../assets/js/core/api.js"></script>
+<script src="../assets/js/ui/icons.js"></script>
+<script src="../assets/js/ui/shell.js"></script>
+<script src="../assets/js/ui/controls.js"></script>
+<script src="../assets/js/ui/sounds.js"></script>
+<script src="../assets/js/ui/tts.js"></script>
+<script src="../assets/js/pages/perfil.js"></script>
+</body>
+</html>
