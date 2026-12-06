@@ -47,3 +47,50 @@ exports.checkout = z.object({
 });
 
 exports.uuidParam = z.object({ id: z.string().uuid('Identificador inválido') });
+
+// ─── Administração do catálogo ──────────────────────────────
+const centavos = z.number({ error: 'Informe o preço' }).int('Preço inválido').min(0, 'O preço não pode ser negativo')
+  .max(100_000_000, 'Preço muito alto');
+const textoCurto = (max, rotulo) => z.string({ error: `${rotulo} é obrigatório` }).trim()
+  .min(2, `${rotulo} muito curto`).max(max, `${rotulo} muito longo`);
+const descricao = z.string().trim().max(600, 'Descrição muito longa').nullable();
+
+const produtoBase = {
+  nome: textoCurto(120, 'Nome'),
+  descricao: descricao.optional(),
+  categoria: z.enum(['software', 'servico', 'pacote', 'integracao'], { error: 'Categoria inválida' }),
+  preco: centavos,
+  recorrencia: z.enum(['mensal', 'anual', 'unico'], { error: 'Recorrência inválida' }).default('mensal'),
+  destaque: z.boolean().default(false),
+};
+const algumCampo = (d) => Object.values(d).some((v) => v !== undefined);
+
+exports.produtoNovo = z.object(produtoBase).strict();
+exports.produtoEdicao = z.object({
+  nome: produtoBase.nome.optional(),
+  descricao: descricao.optional(),
+  categoria: produtoBase.categoria.optional(),
+  preco: centavos.optional(),
+  recorrencia: z.enum(['mensal', 'anual', 'unico']).optional(),
+  destaque: z.boolean().optional(),
+}).strict().refine(algumCampo, 'Nada para atualizar');
+
+const recursos = z.array(z.string().trim().min(1).max(120)).max(20, 'Máximo de 20 recursos');
+exports.planoNovo = z.object({
+  nome: textoCurto(80, 'Nome'),
+  descricao: descricao.optional(),
+  precoMensal: centavos,
+  precoAnual: centavos,
+  recursos: recursos.default([]),
+  destaque: z.boolean().default(false),
+}).strict();
+exports.planoEdicao = z.object({
+  nome: textoCurto(80, 'Nome').optional(),
+  descricao: descricao.optional(),
+  precoMensal: centavos.optional(),
+  precoAnual: centavos.optional(),
+  recursos: recursos.optional(),
+  destaque: z.boolean().optional(),
+}).strict().refine(algumCampo, 'Nada para atualizar');
+
+exports.slugParam = z.object({ slug });

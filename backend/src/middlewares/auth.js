@@ -15,6 +15,7 @@ async function autenticar(req, res, next) {
   try {
     const user = await users.findById(payload.id);
     if (!user || !user.ativo) return res.status(401).json({ erro: 'Conta não encontrada ou desativada.' });
+    user.role = users.papel(user);
     req.user = user;
     req.userId = user.id;
     next();

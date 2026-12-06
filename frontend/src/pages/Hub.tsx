@@ -4,6 +4,7 @@ import {
   ShoppingBag, SlidersHorizontal, Users,
 } from 'lucide-react';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
+import { Orbit } from '../components/home/Orbit';
 import { Button } from '../components/ui/Button';
 import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { SpotlightCard } from '../components/ui/Spotlight';
@@ -42,7 +43,8 @@ const BARRAS = [38, 52, 44, 61, 57, 70, 66, 82, 74, 90];
 /** Janela ilustrativa do NeuraManager, para mostrar o produto logo de cara. */
 function ProductPreview() {
   return (
-    <motion.figure initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.15 }}>
+    <motion.figure initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.7, ease: EASE }}>
       <div className="preview" aria-hidden>
         <div className="preview-bar">
           <span className="preview-dots"><i /><i /><i /></span>
@@ -60,7 +62,7 @@ function ProductPreview() {
           </div>
           <div className="preview-chart">
             {BARRAS.map((h, i) => (
-              <motion.i key={i} initial={{ height: 0 }} animate={{ height: `${h}%` }}
+              <motion.i key={i} initial={{ height: 0 }} whileInView={{ height: `${h}%` }} viewport={{ once: true }}
                 transition={{ duration: 0.7, ease: EASE, delay: 0.4 + i * 0.05 }} />
             ))}
           </div>
@@ -103,7 +105,7 @@ export default function Hub() {
           </motion.ul>
         </motion.div>
 
-        <ProductPreview />
+        <Orbit />
       </section>
 
       <div className="content">
@@ -113,6 +115,17 @@ export default function Hub() {
           <StaggerItem className="stat"><b>API</b><span>Integração com sites permitidos</span></StaggerItem>
           <StaggerItem className="stat"><b>NI</b><span>Nexo Infinito ativo</span></StaggerItem>
         </Stagger>
+
+        <section className="showcase">
+          <Reveal className="showcase-copy">
+            <div className="eyebrow">NeuraManager</div>
+            <h2>Tudo o que você comprou, gerenciado em um só painel.</h2>
+            <p className="card-text">Acompanhe produtos ativos, pedidos e integrações, configure cada ferramenta e controle
+              as chaves de API sem sair da NeuraField. O painel é liberado automaticamente após a primeira compra.</p>
+            <Button variant="ghost" to="/neuramanager">Conhecer o NeuraManager <ArrowRight className="icon icon-sm" /></Button>
+          </Reveal>
+          <ProductPreview />
+        </section>
 
         <section>
           <Reveal><h2 className="section-title">Segurança e infraestrutura</h2></Reveal>

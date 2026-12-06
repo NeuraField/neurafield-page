@@ -53,7 +53,8 @@ exports.recuperarSenha = async (req, res) => {
     await db.query(
       `INSERT INTO password_resets (user_id, token_hash, expira_em) VALUES ($1, $2, now() + interval '1 hour')`,
       [user.id, sha256(token)]);
-    await emailService.enviarRecuperacaoSenha(user, `${env.FRONTEND_URL}/redefinir-senha?token=${token}`);
+    // Sem await: o tempo de resposta não revela se o e-mail tem conta
+    emailService.enviarRecuperacaoSenha(user, `${env.FRONTEND_URL}/redefinir-senha?token=${token}`).catch(() => {});
   }
   // Sempre a mesma resposta, para não revelar se o e-mail tem conta
   res.json({ mensagem: 'Se o e-mail tiver uma conta, enviaremos as instruções de recuperação.' });

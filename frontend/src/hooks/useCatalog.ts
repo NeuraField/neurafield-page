@@ -16,7 +16,8 @@ function useLoad<T>(load: (s: AbortSignal) => Promise<T>, fallback: T) {
     });
     return () => ctrl.abort();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return { data, loading: data === null, offline };
+  // setData permite que a tela de administração atualize a lista sem recarregar a página
+  return { data, setData, loading: data === null, offline };
 }
 
 export const usePlans = () => useLoad<Plan[]>((s) => api.catalogo.planos(s).then((r) => r.planos), PLANOS_FALLBACK);

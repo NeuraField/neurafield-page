@@ -51,13 +51,16 @@ exports.productSlugs = async (userId) =>
     [userId],
   )).rows.map((r) => r.slug);
 
+/** Papel efetivo: quem está em ADMIN_EMAILS é sempre administrador. */
+exports.papel = (u) => (require('../config/env').ADMIN_EMAILS.includes(String(u.email).toLowerCase()) ? 'admin' : u.role);
+
 /** Formato devolvido para o frontend (nunca inclui senha nem segredo do 2FA). */
 exports.toPublic = (u, produtos = []) => ({
   id: u.id,
   nome: u.nome,
   email: u.email,
   foto: u.foto_url,
-  role: u.role,
+  role: exports.papel(u),
   emailVerificado: u.email_verificado,
   plano: u.plano,
   planoExpiraEm: u.plano_expira_em,

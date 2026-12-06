@@ -7,6 +7,7 @@
 process.env.NODE_ENV = 'test';
 process.env.EMAIL_CHECK_MX = 'false';
 process.env.JWT_SECRET = 'segredo-de-teste';
+process.env.ADMIN_EMAILS = 'chefe@example.com';
 
 const { PGlite } = require('@electric-sql/pglite');
 const db = require('../../src/db');

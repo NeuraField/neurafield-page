@@ -41,7 +41,11 @@ ligadas por `data-theme` no `<html>`. O `index.html` aplica as preferências sal
 - superfícies grafite neutras, bordas de 1px e cantos de 4 a 12px;
 - a cor da marca aparece só em ações, ícones e estados, sem degradês nem brilhos;
 - fonte Inter no texto e nos títulos; Exo 2 só no logotipo;
-- animações curtas de entrada (até 12px de deslocamento) e nada piscando ou girando sem parar;
+- animações curtas de entrada (até 12px de deslocamento);
+- a exceção é a **órbita** da página inicial (`components/home/Orbit.tsx`): os módulos giram em volta do logo,
+  cada órbita com uma bolinha azul. Passar o mouse num nome para as órbitas, abre a descrição e transforma o
+  logo no ícone do módulo; passar o mouse no logo afasta as órbitas e faz os nomes balançarem.
+  Tudo fica parado com "Reduzir animações";
 - a página inicial mostra uma prévia ilustrativa do NeuraManager e só promete o que o sistema já faz
   (senhas com bcrypt, pagamento pelo Mercado Pago, PostgreSQL com SSL, e-mail verificado).
 
@@ -92,6 +96,23 @@ Valores em dinheiro são sempre **inteiros em centavos**.
 O resultado fica em cache por 24 h. Se o DNS falhar por outro motivo, o cadastro é aceito, para não travar
 ninguém. Para desligar a checagem de MX: `EMAIL_CHECK_MX=false`.
 
+### Administração do catálogo
+
+- Papel efetivo: quem está em `ADMIN_EMAILS` é sempre `admin` (`users.repo.papel`). Fora isso vale a coluna `users.role`.
+- As rotas de escrita exigem `autenticar` + `autorizar('admin')`. O frontend só esconde os botões; quem protege é a API.
+- Criar gera o `slug` a partir do nome (sem acento, único, inclusive entre excluídos). Renomear **mantém** o slug,
+  para não quebrar links nem pedidos.
+- Excluir é lógico (`ativo = false`): o item some do catálogo, mas os pedidos antigos continuam apontando para ele.
+- Frontend: `components/admin/CatalogAdmin.tsx` traz o menu ⋯, as janelas de edição e os hooks
+  `useProductAdmin` / `usePlanAdmin`, usados no NeuraPlace e em Planos.
+
+### E-mails
+
+`services/email.service.js` envia pelo Resend quando há `RESEND_API_KEY`. Os modelos são boas-vindas e
+recuperação de senha. Sem a chave, o e-mail só vai para o log (com o link, fora de produção). Uma falha no envio
+nunca derruba o cadastro, e a recuperação de senha responde sem esperar o envio, para o tempo de resposta não
+revelar se o e-mail tem conta.
+
 ### Fluxo de compra
 
 1. `POST /pedidos/checkout` com um plano ou produtos. Os preços vêm **sempre do banco**, nunca do navegador.
@@ -115,6 +136,7 @@ Se o valor não bater, o pedido vai para `em_analise`. Todo o processamento é i
 | Auth | `POST /auth/cadastro`, `/auth/login`, `/auth/recuperar-senha`, `/auth/redefinir-senha` | ✅ |
 | Usuário | `GET/PATCH /usuarios/perfil`, `PUT /usuarios/senha`, `PUT /usuarios/preferencias`, `GET /usuarios` (admin) | ✅ |
 | Catálogo | `GET /planos`, `GET /produtos?categoria=`, `GET /produtos/:slug` | ✅ |
+| Catálogo (admin) | `POST /produtos`, `PATCH/DELETE /produtos/:slug`, `POST /planos`, `PATCH/DELETE /planos/:slug` | ✅ |
 | Pedidos | `GET /pedidos`, `POST /pedidos/checkout`, `GET /pedidos/:id` | ✅ |
 | Pagamentos | `POST /pagamentos/webhook` (Mercado Pago) | ✅ |
 | NeuraManager | `GET /manager/resumo` (exige compra) | ✅ |
@@ -132,5 +154,5 @@ Rotas 501 respondem "em desenvolvimento". Enquanto isso, as telas de API Keys e 
 2. API Keys: gerar com `crypto.randomBytes`, salvar só o hash e checar o domínio pelo cabeçalho `Origin`.
 3. Configurações dos produtos no NeuraManager (hoje os interruptores são só visuais).
 4. Upload de foto de perfil (ex.: Cloudinary ou S3).
-5. E-mail de verdade (ex.: Resend) em `services/email.service.js`. Hoje os e-mails só aparecem no log da API.
+5. Confirmação de e-mail por link (o campo `email_verificado` já existe).
 6. Parceiros e colaboradores vindos do banco.

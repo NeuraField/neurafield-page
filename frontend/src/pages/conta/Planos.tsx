@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Package, Plus, Sparkles, TriangleAlert } from 'lucide-react';
+import { useIsAdmin, usePlanAdmin, useProductAdmin } from '../../components/admin/CatalogAdmin';
 import { Button } from '../../components/ui/Button';
 import { ChipGroup } from '../../components/ui/ChipGroup';
 import { Reveal, Stagger, StaggerItem } from '../../components/ui/Reveal';
@@ -23,6 +24,9 @@ export default function Planos() {
   const pacotes = usePackages();
   const { comprar, loadingKey } = useCheckout();
   const offline = planos.offline || pacotes.offline;
+  const isAdmin = useIsAdmin();
+  const admPlano = usePlanAdmin(planos.setData);
+  const admPacote = useProductAdmin(pacotes.setData, { categoria: 'pacote', recorrencia: 'unico' }, (p) => p.recorrencia === 'unico');
 
   return (
     <div className="content wide" style={{ gap: 36 }}>
@@ -34,6 +38,16 @@ export default function Planos() {
           options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: 'Anual · economize ~17%' }]} />
       </Reveal>
 
+      {isAdmin && (
+        <div className="admin-bar">
+          <span><b>Modo administrador</b> · use o menu ⋯ de cada card para editar, renomear, mudar preço ou excluir.</span>
+          <div className="row">
+            <Button size="sm" variant="outline" onClick={admPlano.novo}><Plus className="icon icon-sm" />Novo plano</Button>
+            <Button size="sm" variant="outline" onClick={admPacote.novo}><Plus className="icon icon-sm" />Novo pacote</Button>
+          </div>
+        </div>
+      )}
+
       {offline && <div className="notice notice-warn"><TriangleAlert className="icon" />
         <p>Servidor indisponível no momento: os preços abaixo são uma prévia e a compra fica liberada quando a API voltar.</p></div>}
 
@@ -44,7 +58,10 @@ export default function Planos() {
           return (
             <StaggerItem key={p.slug} className={`plan${p.destaque ? ' is-featured' : ''}`}>
               {p.destaque && <span className="plan-badge"><Sparkles className="icon" style={{ width: 13, height: 13 }} />Mais escolhido</span>}
-              <div><h2>{p.nome}</h2><p className="card-text">{p.descricao}</p></div>
+              <div className="card-title-row">
+                <div><h2>{p.nome}</h2><p className="card-text">{p.descricao}</p></div>
+                {isAdmin && admPlano.menu(p)}
+              </div>
               <div>
                 <div className="price">
                   <motion.b key={`${p.slug}-${ciclo}`} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>{money(preco)}</motion.b>
@@ -69,7 +86,10 @@ export default function Planos() {
         <Stagger className="cards-grid">
           {(pacotes.data || []).map((p) => (
             <StaggerItem key={p.slug} className="card card-link">
-              <span className="icon-tile" style={{ color: '#a5b4fc' }}><Package className="icon" /></span>
+              <div className="card-title-row">
+                <span className="icon-tile" style={{ color: '#a5b4fc' }}><Package className="icon" /></span>
+                {isAdmin && admPacote.menu(p)}
+              </div>
               <h3 className="card-title" style={{ fontSize: 17 }}>{p.nome}</h3>
               <p className="card-text" style={{ flex: 1 }}>{p.descricao}</p>
               <div className="row-between"><b style={{ fontFamily: 'var(--font-display)', fontSize: 20 }}>{money(p.preco)}</b>
@@ -79,6 +99,8 @@ export default function Planos() {
           ))}
         </Stagger>
       </section>
+
+      {isAdmin && <>{admPlano.dialogs}{admPacote.dialogs}</>}
 
       <section>
         <Reveal><h2 className="section-title">Perguntas frequentes</h2></Reveal>

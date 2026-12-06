@@ -29,6 +29,13 @@ const env = {
   MP_ACCESS_TOKEN: process.env.MP_ACCESS_TOKEN || '',
   MP_WEBHOOK_SECRET: process.env.MP_WEBHOOK_SECRET || '',
   MP_STATEMENT_DESCRIPTOR: process.env.MP_STATEMENT_DESCRIPTOR || 'NEURAFIELD',
+
+  // E-mails com permissão de administrador (criar, editar e excluir produtos, pacotes e planos)
+  ADMIN_EMAILS: list(process.env.ADMIN_EMAILS, '').map((e) => e.toLowerCase()),
+
+  // Envio de e-mails (Resend). Sem a chave, os e-mails só aparecem no log da API.
+  RESEND_API_KEY: process.env.RESEND_API_KEY || '',
+  EMAIL_FROM: process.env.EMAIL_FROM || 'NeuraField <onboarding@resend.dev>',
 };
 
 env.isProd = env.NODE_ENV === 'production';

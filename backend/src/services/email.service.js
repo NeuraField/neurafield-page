@@ -1,15 +1,66 @@
 /**
- * Envio de e-mails transacionais.
- * TODO: integrar um provedor (Resend, Brevo, SendGrid, Amazon SES...).
- * Enquanto isso, em desenvolvimento os links aparecem no terminal do backend.
+ * Envio de e-mails transacionais pelo Resend (https://resend.com).
+ * Com RESEND_API_KEY definido os e-mails saem de verdade; sem ela, só aparecem no log da API
+ * (em desenvolvimento, com o link de recuperação de senha, para testar).
  */
 const env = require('../config/env');
 
-function registrar(assunto, para, extra = '') {
-  if (env.NODE_ENV === 'test') return;
-  console.log(`📧 [email] ${assunto} → ${para}${extra && !env.isProd ? `\n   ${extra}` : ''}`);
+const escapar = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** Modelo simples e sóbrio, legível em qualquer cliente de e-mail. */
+function modelo({ titulo, paragrafos, botao }) {
+  const ps = paragrafos.map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#2a313c">${p}</p>`).join('');
+  const btn = botao
+    ? `<p style="margin:24px 0"><a href="${escapar(botao.link)}" style="display:inline-block;padding:12px 20px;border-radius:6px;background:#0369a1;color:#ffffff;font-weight:600;text-decoration:none">${escapar(botao.texto)}</a></p>`
+    : '';
+  return `<!DOCTYPE html><html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f6f7f9;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e3e6eb;border-radius:10px">
+<tr><td style="padding:28px 32px">
+<p style="margin:0 0 24px;font-weight:700;letter-spacing:2px;font-size:13px;color:#0d1117">NEURAFIELD</p>
+<h1 style="margin:0 0 16px;font-size:20px;color:#0d1117">${escapar(titulo)}</h1>
+${ps}${btn}
+<p style="margin:24px 0 0;font-size:12px;color:#5f6878">Você recebeu este e-mail porque tem uma conta na NeuraField.</p>
+</td></tr></table></body></html>`;
 }
 
-exports.enviarBoasVindas = async (user) => registrar('Boas-vindas', user.email);
+async function enviar({ para, assunto, html, logExtra = '' }) {
+  if (env.NODE_ENV === 'test') return;
+  if (!env.RESEND_API_KEY) {
+    console.log(`📧 [email] ${assunto} → ${para}${logExtra && !env.isProd ? `\n   ${logExtra}` : ''}`);
+    return;
+  }
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [para], subject: assunto, html }),
+    });
+    if (!res.ok) console.error(`📧 [email] Resend recusou "${assunto}" (${res.status}): ${await res.text()}`);
+  } catch (err) {
+    // Falha no envio nunca derruba o cadastro nem a recuperação de senha
+    console.error(`📧 [email] Falha ao enviar "${assunto}": ${err.message}`);
+  }
+}
 
-exports.enviarRecuperacaoSenha = async (user, link) => registrar('Recuperação de senha', user.email, link);
+exports.enviarBoasVindas = (user) => enviar({
+  para: user.email,
+  assunto: 'Bem-vindo à NeuraField',
+  html: modelo({
+    titulo: `Olá, ${user.nome.split(' ')[0]}!`,
+    paragrafos: ['Sua conta na NeuraField foi criada com sucesso.',
+      'Explore o NeuraPlace, conheça os planos e, após a primeira compra, gerencie tudo pelo NeuraManager.'],
+    botao: { texto: 'Acessar a plataforma', link: env.FRONTEND_URL },
+  }),
+});
+
+exports.enviarRecuperacaoSenha = (user, link) => enviar({
+  para: user.email,
+  assunto: 'Redefinição de senha — NeuraField',
+  logExtra: link,
+  html: modelo({
+    titulo: 'Redefinir sua senha',
+    paragrafos: ['Recebemos um pedido para redefinir a senha da sua conta. O link vale por 1 hora.',
+      'Se não foi você, ignore este e-mail: sua senha continua a mesma.'],
+    botao: { texto: 'Criar nova senha', link },
+  }),
+});

@@ -51,6 +51,10 @@ export interface Product {
   destaque: boolean;
 }
 
+/** Campos editáveis pelo administrador. */
+export type ProductInput = Pick<Product, 'nome' | 'descricao' | 'categoria' | 'preco' | 'recorrencia' | 'destaque'>;
+export type PlanInput = Pick<Plan, 'nome' | 'descricao' | 'precoMensal' | 'precoAnual' | 'recursos' | 'destaque'>;
+
 export type OrderStatus = 'pendente' | 'pago' | 'em_analise' | 'recusado' | 'cancelado' | 'reembolsado';
 
 export interface Order {

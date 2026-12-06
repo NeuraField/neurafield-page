@@ -4,7 +4,7 @@
  * e os erros chegam como ApiError com a mensagem em português vinda da API.
  */
 import { config } from './config';
-import type { CartItem, Order, Plan, Preferences, Product, User } from './types';
+import type { CartItem, Order, Plan, PlanInput, Preferences, Product, ProductInput, User } from './types';
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public campo?: string) { super(message); }
@@ -68,6 +68,16 @@ export const api = {
     planos: (signal?: AbortSignal) => request<{ planos: Plan[] }>('GET', '/planos', undefined, signal),
     produtos: (avulsos: boolean, signal?: AbortSignal) =>
       request<{ produtos: Product[] }>('GET', `/produtos?avulsos=${avulsos}`, undefined, signal),
+  },
+
+  /** Só para administradores (e-mails em ADMIN_EMAILS no backend). */
+  admin: {
+    criarProduto: (d: ProductInput) => request<{ produto: Product }>('POST', '/produtos', d),
+    editarProduto: (slug: string, d: Partial<ProductInput>) => request<{ produto: Product }>('PATCH', `/produtos/${slug}`, d),
+    excluirProduto: (slug: string) => request<void>('DELETE', `/produtos/${slug}`),
+    criarPlano: (d: PlanInput) => request<{ plano: Plan }>('POST', '/planos', d),
+    editarPlano: (slug: string, d: Partial<PlanInput>) => request<{ plano: Plan }>('PATCH', `/planos/${slug}`, d),
+    excluirPlano: (slug: string) => request<void>('DELETE', `/planos/${slug}`),
   },
 
   pedidos: {

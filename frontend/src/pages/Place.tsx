@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Briefcase, Code2, Lock, Package, Plug, Receipt, Sparkles, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Briefcase, Code2, Lock, Package, Plug, Plus, Receipt, Sparkles, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { useIsAdmin, useProductAdmin } from '../components/admin/CatalogAdmin';
 import { Button } from '../components/ui/Button';
 import { ChipGroup } from '../components/ui/ChipGroup';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -22,7 +23,9 @@ type Filtro = 'all' | Categoria;
 type Ordem = 'relevancia' | 'menor' | 'maior';
 
 export default function Place() {
-  const { data, loading, offline } = useProducts();
+  const { data, setData, loading, offline } = useProducts();
+  const isAdmin = useIsAdmin();
+  const adm = useProductAdmin(setData, { recorrencia: 'mensal' }, (p) => p.recorrencia !== 'unico');
   const { comprar, loadingKey } = useCheckout();
   const [filtro, setFiltro] = useState<Filtro>('all');
   const [ordem, setOrdem] = useState<Ordem>('relevancia');
@@ -39,6 +42,7 @@ export default function Place() {
       <PageHeader eyebrow="NeuraPlace · Marketplace" title="Neura" highlight="Place"
         subtitle="Produtos e serviços tecnológicos de ponta. Escolha, compare e adquira as ferramentas que impulsionam o seu projeto."
         actions={<>
+          {isAdmin && <Button variant="outline" onClick={adm.novo}><Plus className="icon" />Novo produto</Button>}
           <Button variant="ghost" to="/conta/pedidos"><Receipt className="icon" />Meus pedidos</Button>
           <Button to="/conta/planos">Ver planos</Button>
         </>} />
@@ -82,7 +86,10 @@ export default function Place() {
                       {p.destaque && <span className="tag tag-purple badge-star"><Sparkles className="icon" style={{ width: 12, height: 12 }} />Destaque</span>}
                     </div>
                     <div className="product-body">
-                      <h3 className="card-title" style={{ fontSize: 18 }}>{p.nome}</h3>
+                      <div className="card-title-row">
+                        <h3 className="card-title" style={{ fontSize: 18 }}>{p.nome}</h3>
+                        {isAdmin && adm.menu(p)}
+                      </div>
                       <p className="card-text" style={{ flex: 1 }}>{p.descricao}</p>
                       <div className="price"><b>{money(p.preco)}</b><span>/ {p.recorrencia === 'anual' ? 'ano' : 'mês'}</span></div>
                       <Button block disabled={offline} loading={loadingKey === p.slug}
@@ -94,6 +101,8 @@ export default function Place() {
             })}
           </AnimatePresence>
         </motion.div>
+
+        {isAdmin && adm.dialogs}
 
         <Reveal>
           <section className="card dashed row-between" style={{ flexDirection: 'row' }}>

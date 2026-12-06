@@ -35,3 +35,9 @@ services:
         sync: false
       - key: MP_STATEMENT_DESCRIPTOR
         value: NEURAFIELD
+      - key: ADMIN_EMAILS           # e-mails que podem editar o catálogo (separados por vírgula)
+        sync: false
+      - key: RESEND_API_KEY         # resend.com → API Keys (envio de e-mails)
+        sync: false
+      - key: EMAIL_FROM
+        value: NeuraField <onboarding@resend.dev>

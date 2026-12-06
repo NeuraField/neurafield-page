@@ -54,7 +54,7 @@ Por padrão o site conversa com `http://localhost:3000`. Para mudar, copie `fron
 
 ```bash
 cd backend
-npm test                     # 24 testes: cadastro, login, perfil, checkout, webhook, e-mails…
+npm test                     # 28 testes: cadastro, login, perfil, checkout, webhook, e-mails, administração…
 ```
 
 ---
@@ -72,7 +72,12 @@ npm test                     # 24 testes: cadastro, login, perfil, checkout, web
 
 1. No Render: **New → Blueprint** → escolha este repositório. O arquivo `render.yaml` já configura tudo
    (pasta `backend`, `npm start`, health check em `/health`).
-2. Ele vai pedir as variáveis secretas: `DATABASE_URL` (Neon), `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` (Mercado Pago).
+2. Ele vai pedir as variáveis secretas:
+   - `DATABASE_URL` (Neon);
+   - `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` (Mercado Pago);
+   - `ADMIN_EMAILS` (quem pode editar o catálogo);
+   - `RESEND_API_KEY` (envio de e-mails).
+
    O `JWT_SECRET` é gerado sozinho.
 3. Se o endereço da API for diferente de `https://neurafield-api.onrender.com`, ajuste `API_PUBLIC_URL`.
 
@@ -90,7 +95,28 @@ npm test                     # 24 testes: cadastro, login, perfil, checkout, web
 Sem `MP_ACCESS_TOKEN` a loja continua aparecendo, mas o botão de compra responde que os pagamentos ainda não estão configurados.
 
 > **Os preços do catálogo são exemplos** (`backend/src/db/migrations/002_seed_catalogo.sql`).
-> Para mudar, crie uma migration nova (ex.: `003_precos.sql`) com os `UPDATE` — não edite as que já rodaram.
+> O jeito mais fácil de trocar é pelo próprio site, com um e-mail administrador (veja abaixo).
+
+### E-mails — Resend
+
+1. Crie uma conta em [resend.com](https://resend.com) → **API Keys** → crie uma chave e cole em `RESEND_API_KEY`.
+2. Para enviar de um endereço próprio (ex.: `nao-responda@seudominio.com`), adicione o domínio em **Domains**,
+   crie os registros DNS que ele mostrar e ajuste `EMAIL_FROM`.
+   Sem domínio verificado, o remetente `onboarding@resend.dev` só entrega para o e-mail da própria conta Resend.
+
+Sem a chave, cadastro e recuperação de senha continuam funcionando, mas o e-mail só aparece no log da API.
+
+### Administradores do catálogo
+
+Coloque em `ADMIN_EMAILS` os e-mails (separados por vírgula) que podem mexer no catálogo. Quem entrar com um
+desses e-mails vê o botão **Novo produto** no NeuraPlace, a barra **Modo administrador** em Planos e o menu **⋯**
+em cada card, com as opções:
+- editar tudo, renomear e mudar o preço;
+- destacar ou remover o destaque;
+- excluir.
+
+Excluir tira o item do catálogo, mas os pedidos antigos continuam registrados. Para dar ou tirar a permissão,
+mude a variável no Render; não precisa de deploy de código.
 
 ### Frontend — GitHub Pages
 
@@ -123,6 +149,8 @@ neurafield-page/
 │       ├── context/             preferências · sons · avisos (toasts) · login
 │       ├── hooks/               catálogo · checkout
 │       ├── components/ui/       botões, cards, switches, animações…
+│       ├── components/home/     órbita interativa da página inicial
+│       ├── components/admin/    menu ⋯ e janelas de edição do catálogo (só administradores)
 │       ├── components/layout/   barra lateral, topo, menu da conta, paleta Ctrl+K
 │       └── pages/               NeuraHub, NeuraPlace, …, auth/ e conta/
 ├── backend/                     API Express + PostgreSQL
