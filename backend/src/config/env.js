@@ -16,7 +16,7 @@ const env = {
   JWT_EXPIRES: process.env.JWT_EXPIRES || '7d',
 
   // Sites que podem chamar a API (separados por vírgula)
-  CORS_ORIGIN: list(process.env.CORS_ORIGIN, 'http://localhost:5173'),
+  CORS_ORIGIN: list(process.env.CORS_ORIGIN, 'http://localhost:5173,http://localhost:4173'),
   // Endereço público do frontend (para os links de volta do Mercado Pago)
   FRONTEND_URL: (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, ''),
   // Endereço público desta API (para o webhook do Mercado Pago)

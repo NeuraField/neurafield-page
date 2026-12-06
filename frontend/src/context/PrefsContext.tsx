@@ -37,7 +37,7 @@ function apply(p: Preferences) {
   r.dataset.font = p.font;
   r.dataset.motion = p.reduceMotion ? 'reduced' : 'full';
   r.dataset.links = p.underlineLinks ? 'underline' : 'normal';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.theme === 'light' ? '#ffffff' : '#020913');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.theme === 'light' ? '#ffffff' : '#08090c');
 }
 
 interface PrefsValue {

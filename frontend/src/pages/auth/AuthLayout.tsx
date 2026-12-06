@@ -28,10 +28,10 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         </motion.div>
         <motion.ul className="auth-features" initial="h" animate="s"
           variants={{ h: {}, s: { transition: { staggerChildren: 0.1, delayChildren: 0.3 } } }}>
-          {([[ShieldCheck, 'Senhas protegidas e verificação em duas etapas'], [KeyRound, 'API Keys para integrar seus sites'],
+          {([[ShieldCheck, 'Senhas criptografadas e e-mail verificado'], [KeyRound, 'API Keys para integrar seus sites'],
             [Zap, 'Pagamento seguro pelo Mercado Pago']] as const).map(([Icon, t]) => (
             <motion.li key={t} variants={{ h: { opacity: 0, x: -12 }, s: { opacity: 1, x: 0 } }}>
-              <span className="icon-tile" style={{ width: 40, height: 40 }}><Icon className="icon" /></span>{t}
+              <span className="icon-tile" style={{ width: 34, height: 34 }}><Icon className="icon" /></span>{t}
             </motion.li>
           ))}
         </motion.ul>

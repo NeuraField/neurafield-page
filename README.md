@@ -1,6 +1,6 @@
 # NeuraField — Plataforma (v4.0)
 
-Site e plataforma da NeuraField: **frontend em React** (Vite + TypeScript, animações com Motion) e
+Site e plataforma da NeuraField: **frontend em React** (Vite + TypeScript, visual corporativo com fonte Inter e animações discretas com Motion) e
 **API em Node/Express com PostgreSQL** (Neon), cadastro com verificação real do domínio do e-mail
 e **compras pelo Mercado Pago** (Checkout Pro — Pix, cartão e boleto).
 
@@ -42,6 +42,10 @@ cd frontend
 npm install
 npm run dev                  # http://localhost:5173
 ```
+
+> **Não abra o `index.html` direto no navegador** (dois cliques): ele fica com a tela preta, porque um site
+> React precisa do Vite para montar a página. Use sempre `npm run dev` e abra http://localhost:5173.
+> Para ver a versão final, como vai para o ar: `npm run build` e depois `npm run preview` (http://localhost:4173).
 
 Por padrão o site conversa com `http://localhost:3000`. Para mudar, copie `frontend/.env.example` para
 `frontend/.env.local`. Com `VITE_DEMO_MODE=true` a interface aparece já "logada" sem precisar da API.

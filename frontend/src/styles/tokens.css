@@ -1,90 +1,95 @@
 /* ═══════════════════════════════════════════════════════════
    NeuraField — Design tokens
-   Cores, tipografia, forma, movimento e temas (escuro, claro, alto contraste).
+   Linguagem visual sóbria: superfícies neutras, bordas finas, cantos discretos
+   e a cor da marca usada só onde importa (ações e estados).
    Tudo que muda com as preferências de acessibilidade mora aqui.
    ═══════════════════════════════════════════════════════════ */
 
 :root {
   /* Marca */
-  --accent:        #38bdf8;   /* Ciano NeuraField (personalizável) */
-  --accent-ink:    #020913;   /* Texto sobre o accent */
+  --accent:        #38bdf8;   /* Ciano NeuraField (personalizável em Acessibilidade) */
+  --accent-ink:    #04121f;   /* Texto sobre o accent */
   --purple:        #818cf8;
-  --success:       #22d3a7;
-  --success-ink:   #34e0b5;
+  --success:       #22c55e;
+  --success-ink:   #4ade80;
   --warning:       #f59e0b;
   --warning-ink:   #fbbf24;
-  --danger:        #f87171;
-  --danger-ink:    #fca5a5;
+  --danger:        #ef4444;
+  --danger-ink:    #f87171;
 
-  /* Superfícies — tema escuro (padrão) */
-  --bg-void:       #020913;
-  --bg-deep:       #050d1a;
-  --bg-surface:    #091428;
-  --bg-card:       #0b1a30;
-  --bg-elevated:   #0e2039;
-  --border:        #14284a;
-  --border-strong: #1d3a66;
-  --track-off:     #27456f;
-  --glass:         rgba(5, 13, 26, .72);
-  --glass-border:  rgba(56, 189, 248, .12);
+  /* Superfícies — tema escuro (padrão), grafite neutro */
+  --bg-void:       #08090c;
+  --bg-deep:       #0b0d11;
+  --bg-surface:    #101318;
+  --bg-card:       #14181f;
+  --bg-elevated:   #171b23;
+  --border:        #1f242d;
+  --border-strong: #2b313c;
+  --track-off:     #363d4a;
+  --glass:         rgba(11, 13, 17, .82);
+  --glass-border:  #1f242d;
 
   /* Texto */
-  --text:          #e2f0ff;
-  --text-2:        #c3d9ee;
-  --text-muted:    #8fb3d6;
-  --text-faint:    #6f93b6;
+  --text:          #eceff4;
+  --text-2:        #c9ced8;
+  --text-muted:    #969eac;
+  --text-faint:    #7b8494;
 
   /* Tipografia */
-  --font-display:  'Exo 2', sans-serif;
-  --font-body:     'DM Sans', system-ui, sans-serif;
+  --font-display:  'Inter', system-ui, sans-serif;
+  --font-brand:    'Exo 2', 'Inter', sans-serif;   /* só no logotipo */
+  --font-body:     'Inter', system-ui, sans-serif;
   --font-mono:     'JetBrains Mono', ui-monospace, monospace;
   --fs-base:       15px;      /* Alterado pela preferência "Tamanho da fonte" */
 
   /* Forma */
-  --radius-xs:     8px;
-  --radius-sm:     10px;
-  --radius:        12px;
-  --radius-lg:     20px;
-  --radius-xl:     24px;
-  --sidebar-w:     272px;
-  --topbar-h:      72px;
-  --gutter:        48px;
+  --radius-xs:     4px;
+  --radius-sm:     6px;
+  --radius:        8px;
+  --radius-lg:     10px;
+  --radius-xl:     12px;
+  --sidebar-w:     256px;
+  --topbar-h:      60px;
+  --gutter:        40px;
 
   /* Movimento */
   --ease:          cubic-bezier(.22, 1, .36, 1);
   --ease-in-out:   cubic-bezier(.4, 0, .2, 1);
-  --transition:    .25s var(--ease-in-out);
+  --transition:    .18s var(--ease-in-out);
 
   /* Profundidade */
-  --shadow-sm:     0 1px 2px rgba(0, 0, 0, .3), 0 1px 1px rgba(0, 0, 0, .2);
-  --shadow:        0 10px 30px -10px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .25);
-  --shadow-pop:    0 30px 70px -20px rgba(0, 0, 0, .7), 0 8px 24px rgba(0, 0, 0, .35);
-  --glow:          0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 12px 40px -8px color-mix(in srgb, var(--accent) 45%, transparent);
-  --grid-line:     rgba(56, 189, 248, .045);
+  --shadow-sm:     0 1px 2px rgba(0, 0, 0, .35);
+  --shadow:        0 8px 24px -12px rgba(0, 0, 0, .6), 0 1px 3px rgba(0, 0, 0, .3);
+  --shadow-pop:    0 24px 60px -16px rgba(0, 0, 0, .75), 0 4px 12px rgba(0, 0, 0, .35);
+  --glow:          0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  --grid-line:     rgba(255, 255, 255, .035);
   --gradient-brand: linear-gradient(135deg, var(--accent), var(--purple));
 }
 
 /* ─── Tema claro ─────────────────────────────────────────── */
 :root[data-theme="light"] {
   --accent-ink:    #ffffff;
-  --bg-void:       #eef3f9;
+  --success-ink:   #15803d;
+  --warning-ink:   #b45309;
+  --danger-ink:    #b91c1c;
+  --bg-void:       #f6f7f9;
   --bg-deep:       #ffffff;
   --bg-surface:    #ffffff;
-  --bg-card:       #f4f8fc;
+  --bg-card:       #f8f9fb;
   --bg-elevated:   #ffffff;
-  --border:        #d6e2ee;
-  --border-strong: #b9cbe0;
-  --track-off:     #b9cbe0;
-  --glass:         rgba(255, 255, 255, .78);
-  --glass-border:  rgba(11, 26, 48, .08);
-  --text:          #0b1a30;
-  --text-2:        #1f3a5c;
-  --text-muted:    #3b5674;
-  --text-faint:    #4f6b8a;
-  --grid-line:     rgba(11, 26, 48, .04);
-  --shadow-sm:     0 1px 2px rgba(11, 26, 48, .08);
-  --shadow:        0 10px 30px -12px rgba(11, 26, 48, .18), 0 2px 6px rgba(11, 26, 48, .06);
-  --shadow-pop:    0 30px 70px -20px rgba(11, 26, 48, .28), 0 8px 24px rgba(11, 26, 48, .08);
+  --border:        #e3e6eb;
+  --border-strong: #cfd4dc;
+  --track-off:     #cfd4dc;
+  --glass:         rgba(255, 255, 255, .85);
+  --glass-border:  #e3e6eb;
+  --text:          #0d1117;
+  --text-2:        #2a313c;
+  --text-muted:    #545e6e;
+  --text-faint:    #5f6878;
+  --grid-line:     rgba(13, 17, 23, .045);
+  --shadow-sm:     0 1px 2px rgba(13, 17, 23, .06);
+  --shadow:        0 8px 24px -12px rgba(13, 17, 23, .16), 0 1px 3px rgba(13, 17, 23, .06);
+  --shadow-pop:    0 24px 60px -16px rgba(13, 17, 23, .24), 0 4px 12px rgba(13, 17, 23, .08);
 }
 
 /* ─── Alto contraste ─────────────────────────────────────── */

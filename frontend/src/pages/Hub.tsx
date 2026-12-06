@@ -1,13 +1,12 @@
 import { motion } from 'motion/react';
 import {
-  Activity, ArrowRight, BadgeCheck, Fingerprint, KeyRound, LayoutGrid, LifeBuoy, Link2, Lock, Plug, Server, Shield,
-  ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Users, Zap,
+  ArrowRight, CheckCircle2, CreditCard, Database, KeyRound, LayoutGrid, LifeBuoy, Link2, Lock, MailCheck, ShieldCheck,
+  ShoppingBag, SlidersHorizontal, Users,
 } from 'lucide-react';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { Button } from '../components/ui/Button';
 import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { SpotlightCard } from '../components/ui/Spotlight';
-import { asset } from '../lib/config';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -30,18 +29,52 @@ const PASSOS = [
   { to: '/neuramanager', n: '03', titulo: 'Gerencie no NeuraManager', texto: 'Após a compra, configure e acompanhe seus produtos em um painel único.' },
 ];
 
-const RECURSOS = [
-  [ShieldCheck, 'Verificação em duas etapas'], [Fingerprint, 'Chaves de acesso (passkeys)'], [KeyRound, 'API Keys por domínio'],
-  [Lock, 'Senhas com bcrypt'], [Server, 'PostgreSQL gerenciado'], [Zap, 'Pagamentos via Mercado Pago'],
-  [Activity, 'Acessibilidade completa'], [BadgeCheck, 'Validação de e-mail real'], [Plug, 'Plugins e extensões'],
+/** Garantias reais da plataforma (sem promessas que o sistema ainda não cumpre). */
+const GARANTIAS = [
+  [Lock, 'Senhas criptografadas', 'Guardadas com bcrypt, nunca em texto puro.'],
+  [CreditCard, 'Pagamento pelo Mercado Pago', 'Pix, cartão e boleto. Os dados do cartão não passam pelos nossos servidores.'],
+  [Database, 'Banco PostgreSQL gerenciado', 'Dados em PostgreSQL com conexão criptografada (SSL).'],
+  [MailCheck, 'E-mail verificado', 'Domínios inexistentes e e-mails temporários são recusados no cadastro.'],
 ] as const;
 
-const PILLS = [
-  { label: 'NeuraPlace', icon: ShoppingBag, style: { top: '6%', right: '-2%' }, delay: 0 },
-  { label: 'NeuraPartners', icon: Link2, style: { top: '46%', left: '-6%' }, delay: 1.2 },
-  { label: 'NeuraCollaborators', icon: Users, style: { bottom: '5%', left: '10%' }, delay: 0.6 },
-  { label: 'NeuraManager', icon: SlidersHorizontal, style: { bottom: '26%', right: '-5%' }, delay: 1.8, accent: true },
-];
+const BARRAS = [38, 52, 44, 61, 57, 70, 66, 82, 74, 90];
+
+/** Janela ilustrativa do NeuraManager, para mostrar o produto logo de cara. */
+function ProductPreview() {
+  return (
+    <motion.figure initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.15 }}>
+      <div className="preview" aria-hidden>
+        <div className="preview-bar">
+          <span className="preview-dots"><i /><i /><i /></span>
+          <span className="preview-url"><Lock className="icon" />neurafield / neuramanager</span>
+        </div>
+        <div className="preview-body">
+          <div className="preview-head">
+            <div><strong>Visão geral</strong><small>Seus produtos e pedidos</small></div>
+            <span className="tag tag-green tag-dot">Operacional</span>
+          </div>
+          <div className="preview-kpis">
+            <div className="preview-kpi"><small>Produtos ativos</small><b>3</b></div>
+            <div className="preview-kpi"><small>Pedidos pagos</small><b>12</b></div>
+            <div className="preview-kpi"><small>Plano atual</small><b>Pro</b></div>
+          </div>
+          <div className="preview-chart">
+            {BARRAS.map((h, i) => (
+              <motion.i key={i} initial={{ height: 0 }} animate={{ height: `${h}%` }}
+                transition={{ duration: 0.7, ease: EASE, delay: 0.4 + i * 0.05 }} />
+            ))}
+          </div>
+          <div className="preview-rows">
+            <div className="preview-row"><CreditCard className="icon" /><span>Pagamentos · Mercado Pago</span><span className="tag tag-green">Conectado</span></div>
+            <div className="preview-row"><ShieldCheck className="icon" /><span>Segurança da conta</span><span className="tag tag-cyan">Protegida</span></div>
+            <div className="preview-row"><KeyRound className="icon" /><span>Chaves de API</span><span className="tag tag-muted">2 ativas</span></div>
+          </div>
+        </div>
+      </div>
+      <figcaption className="sr-only">Prévia ilustrativa do painel NeuraManager.</figcaption>
+    </motion.figure>
+  );
+}
 
 export default function Hub() {
   return (
@@ -50,40 +83,27 @@ export default function Hub() {
         <motion.div className="hero-copy" initial="hidden" animate="show"
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}>
           <motion.span className="hero-badge" variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}>
-            <b>Novo</b> Pagamentos integrados e NeuraManager <ArrowRight className="icon icon-sm" />
+            <b>Novo</b> Pagamentos integrados e NeuraManager
           </motion.span>
-          <motion.h1 variants={{ hidden: { opacity: 0, y: 24 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } } }}>
-            Inovação e inteligência em <span className="gradient-text">um único campo.</span>
+          <motion.h1 variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } } }}>
+            Tecnologia para o seu projeto, <span className="gradient-text">em uma única plataforma.</span>
           </motion.h1>
-          <motion.p className="lead" variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } }}>
-            A NeuraField reúne produtos, parceiros e ferramentas de gestão em uma plataforma segura,
-            pensada para crescer junto com o seu projeto.
+          <motion.p className="lead" variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
+            A NeuraField reúne produtos, parceiros e ferramentas de gestão em um ambiente seguro,
+            pensado para crescer junto com o seu negócio.
           </motion.p>
-          <motion.div className="hero-actions" variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } }}>
+          <motion.div className="hero-actions" variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
             <Button size="lg" to="/neuraplace">Explorar o NeuraPlace <ArrowRight className="icon" /></Button>
-            <Button size="lg" variant="ghost" to="/conta/planos">Conhecer os planos</Button>
+            <Button size="lg" variant="ghost" to="/conta/planos">Ver planos e preços</Button>
           </motion.div>
           <motion.ul className="trust" variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}>
-            <li><Shield className="icon" />Verificação em duas etapas</li>
-            <li><KeyRound className="icon" />Chaves de acesso</li>
-            <li><Plug className="icon" />API para integrações</li>
+            <li><CheckCircle2 className="icon icon-sm" />Pagamento seguro pelo Mercado Pago</li>
+            <li><CheckCircle2 className="icon icon-sm" />Senhas criptografadas</li>
+            <li><CheckCircle2 className="icon icon-sm" />E-mail verificado</li>
           </motion.ul>
         </motion.div>
 
-        <motion.div className="orbit" aria-hidden initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1, ease: EASE, delay: 0.15 }}>
-          <div className="ring ring-1" /><div className="ring ring-2" /><div className="ring ring-3" />
-          <motion.img className="orbit-logo" src={asset('assets/imgs/nflogo.png')} alt=""
-            animate={{ y: [0, -8, 0] }} transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }} />
-          {PILLS.map((p) => (
-            <motion.span key={p.label} className={`orbit-pill${p.accent ? ' is-accent' : ''}`} style={p.style}
-              initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1, y: [0, -10, 0] }}
-              transition={{ opacity: { delay: 0.5 + p.delay / 3 }, scale: { delay: 0.5 + p.delay / 3 },
-                y: { duration: 5 + p.delay, repeat: Infinity, ease: 'easeInOut', delay: p.delay } }}>
-              <p.icon className="icon" />{p.label}
-            </motion.span>
-          ))}
-        </motion.div>
+        <ProductPreview />
       </section>
 
       <div className="content">
@@ -94,13 +114,16 @@ export default function Hub() {
           <StaggerItem className="stat"><b>NI</b><span>Nexo Infinito ativo</span></StaggerItem>
         </Stagger>
 
-        <Reveal className="marquee" aria-label="Recursos da plataforma">
-          <div className="marquee-track">
-            {[...RECURSOS, ...RECURSOS].map(([Icon, label], i) => (
-              <span key={i} className="marquee-item" aria-hidden={i >= RECURSOS.length}><Icon className="icon icon-sm" />{label}</span>
+        <section>
+          <Reveal><h2 className="section-title">Segurança e infraestrutura</h2></Reveal>
+          <Stagger className="assurance">
+            {GARANTIAS.map(([Icon, titulo, texto]) => (
+              <StaggerItem key={titulo} className="assurance-item">
+                <Icon className="icon" /><div><strong>{titulo}</strong><span>{texto}</span></div>
+              </StaggerItem>
             ))}
-          </div>
-        </Reveal>
+          </Stagger>
+        </section>
 
         <section>
           <Reveal><h2 className="section-title">Módulos da plataforma</h2></Reveal>
@@ -145,7 +168,7 @@ export default function Hub() {
         <Reveal>
           <section className="cta-band">
             <div>
-              <div className="eyebrow" style={{ marginBottom: 10 }}><Sparkles className="icon icon-sm" /> Planos</div>
+              <div className="eyebrow" style={{ marginBottom: 8 }}>Planos</div>
               <h2>Escolha o plano ideal para o seu projeto.</h2>
               <p className="card-text" style={{ fontSize: 15, marginTop: 8 }}>
                 Compare planos, adquira pacotes e libere o NeuraManager para gerenciar tudo em um só lugar.

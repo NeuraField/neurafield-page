@@ -37,6 +37,14 @@ Use `data-sound="off"` num elemento para silenciá-lo.
 **Design tokens** em `src/styles/tokens.css`. Temas escuro, claro e alto contraste são variações dos tokens,
 ligadas por `data-theme` no `<html>`. O `index.html` aplica as preferências salvas antes da primeira pintura.
 
+**Linguagem visual** (sóbria, de produto corporativo):
+- superfícies grafite neutras, bordas de 1px e cantos de 4 a 12px;
+- a cor da marca aparece só em ações, ícones e estados, sem degradês nem brilhos;
+- fonte Inter no texto e nos títulos; Exo 2 só no logotipo;
+- animações curtas de entrada (até 12px de deslocamento) e nada piscando ou girando sem parar;
+- a página inicial mostra uma prévia ilustrativa do NeuraManager e só promete o que o sistema já faz
+  (senhas com bcrypt, pagamento pelo Mercado Pago, PostgreSQL com SSL, e-mail verificado).
+
 **API** — toda chamada passa por `src/lib/api.ts`, que envia o token e trata a sessão expirada.
 Se a API estiver fora do ar, o catálogo usa os dados de `lib/catalog-fallback.ts`.
 
