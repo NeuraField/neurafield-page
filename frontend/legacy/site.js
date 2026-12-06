@@ -27,7 +27,7 @@ function isLoggedIn() {
 function logout() {
   localStorage.removeItem('nc_token');
   localStorage.removeItem('nc_user');
-  window.location.href = 'login.html';
+  window.location.href = '../pages/login.html';
 }
 
 // ─── AVATAR ──────────────────────────────────────────────────
@@ -75,8 +75,8 @@ function renderTopbar() {
     `;
   } else {
     area.innerHTML = `
-      <a href="login.html" class="btn-auth btn-ghost-sm">Entrar</a>
-      <a href="cadastro.html" class="btn-auth btn-primary-sm">Criar conta</a>
+      <a href="../pages/login.html" class="btn-auth btn-ghost-sm">Entrar</a>
+      <a href="../pages/cadastro.html" class="btn-auth btn-primary-sm">Criar conta</a>
     `;
   }
 }
@@ -114,7 +114,7 @@ function protegerElementos() {
 }
 
 function redirecionarCadastro() {
-  window.location.href = 'cadastro.html';
+  window.location.href = '../pages/cadastro.html';
 }
 
 // ─── ESTILOS DINÂMICOS ───────────────────────────────────────
@@ -370,7 +370,7 @@ function injetarBotaoNeura() {
 
   // LOGO
   btn.innerHTML = `
-    <img src=".../assets/imgs/Neuralogo.png" alt="Neura IA Logo">
+    <img src="../assets/imgs/Neuralogo.png" alt="Neura IA Logo">
   `;
 
   // TOOLTIP

@@ -4,19 +4,24 @@
 
 HTML + CSS + JavaScript puro (sem build), igual ao site atual, para continuar simples de hospedar na Vercel.
 
+**Organização das pastas.** Na raiz de `frontend/` ficam só o `index.html` e as pastas `css/`, `js/`,
+`pages/` (demais páginas, com `pages/conta/` para as configurações da conta), `assets/` (imagens e sons) e `legacy/`.
+O `data-root` de cada página é `""` no `index.html`, `"../"` em `pages/` e `"../../"` em `pages/conta/`.
+Os caminhos das abas no `shell.js` são sempre relativos à pasta `frontend/` (ex.: `pages/neuraplace.html`).
+
 **Casca compartilhada.** Toda página tem só três "buracos" (`#nf-sidebar`, `#nf-topbar`, `#nf-footer`) e declara no `<body>`:
 
 | atributo        | exemplo       | para quê                                   |
 |-----------------|---------------|--------------------------------------------|
-| `data-root`     | `""` ou `"../"` | caminho até a pasta `frontend/`           |
+| `data-root`     | `""`, `"../"` ou `"../../"` | caminho até a pasta `frontend/`  |
 | `data-section`  | `platform` / `settings` | qual menu lateral mostrar        |
 | `data-page`     | `hub`, `planos`... | aba marcada como ativa                 |
 | `data-crumb`    | `NeuraHub`    | texto do caminho no topo                   |
 
-`assets/js/ui/shell.js` desenha a barra lateral, a barra superior e o **dropdown da conta**.
+`js/ui/shell.js` desenha a barra lateral, a barra superior e o **dropdown da conta**.
 Para adicionar uma aba nova, edite só a lista `PLATFORM` ou `SETTINGS` nesse arquivo.
 
-**Design tokens.** Cores, fontes e raios ficam em `assets/css/tokens.css`. Os temas (escuro, claro, alto contraste),
+**Design tokens.** Cores, fontes e raios ficam em `css/tokens.css`. Os temas (escuro, claro, alto contraste),
 o estilo da fonte e o "reduzir animações" são variações desses tokens, ligadas por atributos no `<html>`.
 
 **Acessibilidade.** `ui/preferences.js` roda no `<head>` e aplica as preferências salvas antes da página aparecer.

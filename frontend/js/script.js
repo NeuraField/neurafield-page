@@ -1,10 +1,10 @@
 // ─── SONS ───────────────────────────────────────────────
 
-const soundclick        = new Audio('./assets/sounds/click.mp3');
-const soundhover        = new Audio('./assets/sounds/hover.mp3');
-const sounderror        = new Audio('./assets/sounds/error.mp3');
-const soundnotification = new Audio('./assets/sounds/notification.mp3');
-const soundsubmit       = new Audio('./assets/sounds/submit.mp3');
+const soundclick        = new Audio('../assets/sounds/click.mp3');
+const soundhover        = new Audio('../assets/sounds/hover.mp3');
+const sounderror        = new Audio('../assets/sounds/error.mp3');
+const soundnotification = new Audio('../assets/sounds/notification.mp3');
+const soundsubmit       = new Audio('../assets/sounds/submit.mp3');
 
 // ─── ELEMENTOS ──────────────────────────────────────────
 

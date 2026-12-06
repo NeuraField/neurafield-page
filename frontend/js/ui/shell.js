@@ -3,7 +3,7 @@
  * Monta a "casca" comum de todas as páginas: barra lateral, barra superior,
  * dropdown da conta e rodapé. Cada página só declara no <body>:
  *
- *   data-root="../"         caminho até a pasta frontend/ ("" na raiz)
+ *   data-root="../"         caminho até a pasta frontend/ ("" no index, "../" em pages/, "../../" em pages/conta/)
  *   data-section="platform" | "settings"
  *   data-page="hub"         chave da aba ativa
  *   data-crumb="NeuraHub"   nome exibido no breadcrumb
@@ -18,18 +18,18 @@
   // ─── Rotas ────────────────────────────────────────────────
   const PLATFORM = [
     { key: 'hub',      label: 'NeuraHub',           href: 'index.html',              icon: 'hub' },
-    { key: 'place',    label: 'NeuraPlace',         href: 'neuraplace.html',         icon: 'place' },
-    { key: 'partners', label: 'NeuraPartners',      href: 'neurapartners.html',      icon: 'partners' },
-    { key: 'collab',   label: 'NeuraCollaborators', href: 'neuracollaborators.html', icon: 'collab' },
-    { key: 'manager',  label: 'NeuraManager',       href: 'neuramanager.html',       icon: 'manager', requiresProduct: true },
+    { key: 'place',    label: 'NeuraPlace',         href: 'pages/neuraplace.html',        icon: 'place' },
+    { key: 'partners', label: 'NeuraPartners',      href: 'pages/neurapartners.html',     icon: 'partners' },
+    { key: 'collab',   label: 'NeuraCollaborators', href: 'pages/neuracollaborators.html', icon: 'collab' },
+    { key: 'manager',  label: 'NeuraManager',       href: 'pages/neuramanager.html',      icon: 'manager', requiresProduct: true },
   ];
   const SETTINGS = [
-    { key: 'perfil',        label: 'Minha conta',                href: 'conta/perfil.html',        icon: 'user',   sub: 'Perfil, foto e senha' },
-    { key: 'acessibilidade',label: 'Acessibilidade e aparência', href: 'conta/acessibilidade.html', icon: 'access', sub: 'Fonte, cores e leitura em voz alta' },
-    { key: 'seguranca',     label: 'Privacidade e segurança',    href: 'conta/seguranca.html',     icon: 'shield', sub: '2FA, chaves de acesso e dados' },
-    { key: 'api-keys',      label: 'API Keys',                   href: 'conta/api-keys.html',      icon: 'key',    sub: 'Integração com sites permitidos' },
-    { key: 'plugins',       label: 'Plugins e extensões',        href: 'conta/plugins.html',       icon: 'plug',   sub: 'Recursos adicionais do site' },
-    { key: 'planos',        label: 'Planos',                     href: 'conta/planos.html',        icon: 'card',   sub: 'Planos e pacotes' },
+    { key: 'perfil',        label: 'Minha conta',                href: 'pages/conta/perfil.html',        icon: 'user',   sub: 'Perfil, foto e senha' },
+    { key: 'acessibilidade',label: 'Acessibilidade e aparência', href: 'pages/conta/acessibilidade.html', icon: 'access', sub: 'Fonte, cores e leitura em voz alta' },
+    { key: 'seguranca',     label: 'Privacidade e segurança',    href: 'pages/conta/seguranca.html',     icon: 'shield', sub: '2FA, chaves de acesso e dados' },
+    { key: 'api-keys',      label: 'API Keys',                   href: 'pages/conta/api-keys.html',      icon: 'key',    sub: 'Integração com sites permitidos' },
+    { key: 'plugins',       label: 'Plugins e extensões',        href: 'pages/conta/plugins.html',       icon: 'plug',   sub: 'Recursos adicionais do site' },
+    { key: 'planos',        label: 'Planos',                     href: 'pages/conta/planos.html',        icon: 'card',   sub: 'Planos e pacotes' },
   ];
   NF.routes = { PLATFORM, SETTINGS };
 
@@ -72,7 +72,7 @@
       </nav>
       <div class="sidebar-foot">
         ${logged ? `<div class="plan-box"><small>Plano atual</small><strong>${esc(user.plano || 'Gratuito')}</strong>
-          <a class="btn btn-ghost btn-sm btn-block" href="${R}conta/planos.html" style="color:var(--accent)">Gerenciar plano</a></div>` : ''}
+          <a class="btn btn-ghost btn-sm btn-block" href="${R}pages/conta/planos.html" style="color:var(--accent)">Gerenciar plano</a></div>` : ''}
         <div class="status"><span class="status-dot"></span>Sistemas operacionais</div>
       </div>`;
   }
@@ -80,8 +80,8 @@
   // ─── Barra superior + dropdown da conta ───────────────────
   function accountArea() {
     if (!logged) {
-      return `<a class="btn btn-ghost" href="${R}login.html">Entrar</a>
-              <a class="btn btn-primary" href="${R}cadastro.html">Criar conta</a>`;
+      return `<a class="btn btn-ghost" href="${R}pages/login.html">Entrar</a>
+              <a class="btn btn-primary" href="${R}pages/cadastro.html">Criar conta</a>`;
     }
     const ini = NF.session.initials(user.nome);
     const avatar = (cls = '') => user.foto
@@ -112,7 +112,7 @@
         ${I('search')}<input id="nf-search" class="input" type="search" placeholder="Pesquisar produtos, parceiros, configurações...">
       </form>` : ''}
       <div class="topbar-actions">
-        ${SECTION === 'platform' ? `<a class="btn btn-ghost" href="${R}conta/planos.html" style="color:var(--accent)">Planos</a>
+        ${SECTION === 'platform' ? `<a class="btn btn-ghost" href="${R}pages/conta/planos.html" style="color:var(--accent)">Planos</a>
           <button type="button" class="btn btn-ghost btn-icon" aria-label="Notificações">${I('bell')}</button>` : ''}
         ${accountArea()}
       </div>`;
@@ -120,7 +120,7 @@
 
   function footer() {
     return `<span>© NeuraField · Inovação &amp; Tecnologia</span>
-      <nav aria-label="Rodapé"><a href="${R}conta/seguranca.html">Privacidade</a><a href="#">Termos de uso</a><a href="#">Suporte</a></nav>`;
+      <nav aria-label="Rodapé"><a href="${R}pages/conta/seguranca.html">Privacidade</a><a href="#">Termos de uso</a><a href="#">Suporte</a></nav>`;
   }
 
   // ─── Comportamento ────────────────────────────────────────

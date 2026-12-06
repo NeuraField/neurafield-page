@@ -102,7 +102,7 @@ async function handleLogin(e) {
 
     localStorage.setItem('nc_token', data.token);
     localStorage.setItem('nc_user',  JSON.stringify(data.usuario));
-  window.location.href = 'index.html';
+  window.location.href = '../index.html';
 
   } catch {
     showAlert('error', 'Erro de conexão. Tente novamente.');
@@ -147,7 +147,7 @@ async function handleCadastro(e) {
     localStorage.setItem('nc_user',  JSON.stringify(data.usuario));
 
     showAlert('success');
-    setTimeout(() => window.location.href = 'index.html', 1500);
+    setTimeout(() => window.location.href = '../index.html', 1500);
 
   } catch {
     showAlert('error', 'Erro de conexão. Tente novamente.');

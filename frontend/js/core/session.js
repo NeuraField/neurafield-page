@@ -31,7 +31,7 @@
     logout(root = '') {
       localStorage.removeItem(S.token);
       localStorage.removeItem(S.user);
-      window.location.href = root + 'login.html';
+      window.location.href = root + 'pages/login.html';
     },
 
     /**
