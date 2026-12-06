@@ -5,6 +5,8 @@
  *     e o logo vira o ícone daquele módulo (com um giro e uma onda de luz).
  *   - Passar o mouse no logo: ele dá uma cambalhota e todas as órbitas se afastam e aceleram.
  *   - Clicar num nome leva ao módulo.
+ * Os nomes giram todos no mesmo ritmo (como um bloco só), para nunca se encostarem;
+ * só as bolinhas azuis têm velocidades diferentes.
  * Com "Reduzir animações" ligado, tudo fica parado (regra global em tokens.css).
  */
 import { useState } from 'react';
@@ -17,15 +19,15 @@ interface Modulo { nome: string; to: string; icon: LucideIcon; texto: string; an
 interface Anel { tamanho: number; duracao: number; pontoDuracao: number; reverso?: boolean; modulos: Modulo[] }
 
 const ANEIS: Anel[] = [
-  { tamanho: 86, duracao: 64, pontoDuracao: 22, modulos: [
+  { tamanho: 90, duracao: 70, pontoDuracao: 22, modulos: [
     { nome: 'NeuraPlace', to: '/neuraplace', icon: ShoppingBag, texto: 'Produtos e serviços', angulo: -40 },
     { nome: 'NeuraCollaborators', to: '/neuracollaborators', icon: Users, texto: 'Nossa equipe', angulo: 140 },
   ] },
-  { tamanho: 62, duracao: 46, pontoDuracao: 15, reverso: true, modulos: [
+  { tamanho: 68, duracao: 70, pontoDuracao: 15, reverso: true, modulos: [
     { nome: 'NeuraPartners', to: '/neurapartners', icon: Link2, texto: 'Alianças estratégicas', angulo: 200 },
     { nome: 'NeuraManager', to: '/neuramanager', icon: SlidersHorizontal, texto: 'Gestão dos produtos', angulo: 20 },
   ] },
-  { tamanho: 38, duracao: 30, pontoDuracao: 9, modulos: [
+  { tamanho: 46, duracao: 70, pontoDuracao: 9, reverso: true, modulos: [
     { nome: 'NeuraHub', to: '/', icon: LayoutGrid, texto: 'O núcleo da plataforma', angulo: 270 },
   ] },
 ];

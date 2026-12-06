@@ -43,7 +43,7 @@ ligadas por `data-theme` no `<html>`. O `index.html` aplica as preferências sal
 - fonte Inter no texto e nos títulos; Exo 2 só no logotipo;
 - animações curtas de entrada (até 12px de deslocamento);
 - a exceção é a **órbita** da página inicial (`components/home/Orbit.tsx`): os módulos giram em volta do logo,
-  cada órbita com uma bolinha azul. Passar o mouse num nome para as órbitas, abre a descrição e transforma o
+  todos no mesmo ritmo (para os nomes nunca se encostarem), e cada órbita tem uma bolinha azul com velocidade própria. Passar o mouse num nome para as órbitas, abre a descrição e transforma o
   logo no ícone do módulo; passar o mouse no logo afasta as órbitas e faz os nomes balançarem.
   Tudo fica parado com "Reduzir animações";
 - a página inicial mostra uma prévia ilustrativa do NeuraManager e só promete o que o sistema já faz

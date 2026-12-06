@@ -209,13 +209,11 @@ a.list-row:hover { border-color: var(--border-strong); }
 .orbit-ring { position: absolute; top: 50%; left: 50%; translate: -50% -50%; border-radius: 50%;
   border: 1px dashed var(--border-strong); animation: spin var(--dur) linear infinite;
   transition: scale .6s var(--ease), border-color .4s; }
-.orbit-ring.is-reverse { animation-direction: reverse; }
 .orbit-track { position: absolute; inset: 0; border-radius: 50%; animation: spin var(--dur) linear infinite; pointer-events: none; }
 .orbit-ring.is-reverse .orbit-track { animation-direction: reverse; }
 .orbit-dot { position: absolute; top: -4px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
   background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 12px var(--accent); }
-.orbit-item { position: absolute; translate: -50% -50%; z-index: 2; animation: spin var(--dur) linear infinite reverse; }
-.orbit-ring.is-reverse .orbit-item { animation-direction: normal; }
+.orbit-item { position: absolute; translate: -50% -50%; z-index: 4; animation: spin var(--dur) linear infinite reverse; }
 /* Com um módulo em foco, as órbitas param para facilitar o clique */
 .orbit.has-ativo .orbit-ring, .orbit.has-ativo .orbit-item { animation-play-state: paused; }
 .orbit.has-ativo .orbit-ring { border-color: color-mix(in srgb, var(--accent) 30%, var(--border-strong)); }
@@ -225,17 +223,17 @@ a.list-row:hover { border-color: var(--border-strong); }
   box-shadow: var(--shadow); transition: scale .35s var(--ease), border-color .25s, color .25s, background .25s, box-shadow .25s; }
 .orbit-pill .icon { width: 15px; height: 15px; color: var(--accent); transition: rotate .5s var(--ease); }
 .orbit-pill-txt { display: flex; flex-direction: column; }
-.orbit-pill-txt small { display: block; max-height: 0; opacity: 0; overflow: hidden; font-size: 11px; font-weight: 500; color: var(--text-muted);
-  white-space: nowrap; transition: max-height .35s var(--ease), opacity .25s; }
+.orbit-pill-txt small { display: block; max-height: 0; max-width: 0; opacity: 0; overflow: hidden; font-size: 11px; font-weight: 500; color: var(--text-muted);
+  white-space: nowrap; transition: max-height .35s var(--ease), max-width .35s var(--ease), opacity .25s; }
 .orbit-pill.is-active { scale: 1.12; color: var(--text); border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent), var(--shadow-pop); }
 .orbit-pill.is-active .icon { rotate: 360deg; }
-.orbit-pill.is-active small { max-height: 16px; opacity: 1; }
+.orbit-pill.is-active small { max-height: 16px; max-width: 220px; opacity: 1; }
 .orbit.has-ativo .orbit-pill:not(.is-active) { opacity: .55; }
 
 /* Logo no centro */
-.orbit-core { position: absolute; top: 50%; left: 50%; z-index: 3; width: 30%; aspect-ratio: 1; translate: -50% -50%;
+.orbit-core { position: absolute; top: 50%; left: 50%; z-index: 3; width: 23%; aspect-ratio: 1; translate: -50% -50%;
   display: grid; place-items: center; border-radius: 50%; perspective: 600px;
   background: radial-gradient(circle, var(--bg-elevated) 55%, transparent 72%); }
 .orbit-logo { width: 78%; height: 78%; object-fit: contain; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent) 45%, transparent)); }
@@ -252,7 +250,7 @@ a.list-row:hover { border-color: var(--border-strong); }
 @keyframes wiggle { 25% { rotate: -6deg; } 75% { rotate: 6deg; } }
 
 @media (max-width: 640px) {
-  .orbit { max-width: 360px; }
+  .orbit { max-width: 296px; }
   .orbit-pill { padding: 5px 9px; font-size: 11px; }
   .orbit-pill .icon { display: none; }
 }
