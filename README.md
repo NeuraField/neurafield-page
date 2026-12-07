@@ -63,7 +63,8 @@ npm test                     # 28 testes: cadastro, login, perfil, checkout, web
 
 ### Banco — Neon
 
-1. Crie um projeto em [neon.tech](https://neon.tech) (região São Paulo, se disponível).
+1. Crie um projeto em [neon.tech](https://neon.tech) na região **AWS US East 1 (N. Virginia)**, a mesma da API no
+   Render (`region: virginia` no `render.yaml`). Banco e API na mesma região deixam cada consulta muito mais rápida.
 2. Em **Connection string**, marque **Pooled connection** e copie o endereço (`postgresql://…?sslmode=require`).
 3. Ele vai na variável `DATABASE_URL` do Render. **Não precisa criar tabelas:** a API roda as migrations
    (`backend/src/db/migrations/*.sql`) toda vez que inicia.
