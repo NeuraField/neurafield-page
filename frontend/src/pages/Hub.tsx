@@ -6,6 +6,7 @@ import {
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { Orbit } from '../components/home/Orbit';
 import { Button } from '../components/ui/Button';
+import { SupportLink } from '../components/ui/SupportLink';
 import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { SpotlightCard } from '../components/ui/Spotlight';
 
@@ -139,16 +140,18 @@ export default function Hub() {
         </section>
 
         <section>
-          <Reveal><h2 className="section-title">Módulos da plataforma</h2></Reveal>
+          <Reveal><h2 className="section-title" id="modulos" style={{ scrollMarginTop: 'calc(var(--topbar-h) + 24px)' }}>Módulos da plataforma</h2></Reveal>
           <Stagger className="cards-grid">
             {MODULOS.map((m) => (
               <StaggerItem key={m.nome} style={{ display: 'flex' }}>
-                <SpotlightCard to={m.to} style={{ flex: 1 }}>
+                <SpotlightCard to={m.to === '/' ? undefined : m.to} style={{ flex: 1 }}>
                   <span className="icon-tile"><m.icon className="icon icon-lg" /></span>
                   <span className="card-title">{m.nome}</span>
                   <p className="card-text">{m.texto}</p>
                   <span className="card-foot"><span className={`tag ${m.tag[1]}`}>{m.tag[0]}</span>
-                    <span className="link">Acessar <ArrowRight className="icon icon-sm" /></span></span>
+                    {m.to === '/'
+                      ? <span className="tag tag-muted tag-dot">Você está aqui</span>
+                      : <span className="link">Acessar <ArrowRight className="icon icon-sm" /></span>}</span>
                 </SpotlightCard>
               </StaggerItem>
             ))}
@@ -157,7 +160,7 @@ export default function Hub() {
                 <span className="icon-tile"><LifeBuoy className="icon icon-lg" /></span>
                 <span className="card-title">Precisa de ajuda?</span>
                 <p className="card-text">Nossa equipe orienta você em cada etapa, do cadastro à configuração dos produtos.</p>
-                <a className="link" href="#">Falar com o suporte <ArrowRight className="icon icon-sm" /></a>
+                <SupportLink className="link">Falar com o suporte <ArrowRight className="icon icon-sm" /></SupportLink>
               </div>
             </StaggerItem>
           </Stagger>

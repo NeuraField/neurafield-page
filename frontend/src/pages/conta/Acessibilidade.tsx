@@ -22,7 +22,7 @@ const SWITCHES: [keyof Preferences, string, string, typeof Volume2][] = [
   ['readAloud', 'Leitura em voz alta', 'Mostra o botão “Ouvir esta página” para pessoas com deficiência visual', Volume2],
   ['reduceMotion', 'Reduzir animações', 'Diminui movimentos e transições na tela', PauseCircle],
   ['underlineLinks', 'Destacar links', 'Sublinha todos os links para encontrá-los mais fácil', Link2],
-  ['sounds', 'Sons da interface', 'Toca sons curtos ao passar o mouse, clicar e enviar formulários', Music],
+  ['sounds', 'Sons da interface', 'Sons curtos só nas ações importantes: comprar, salvar, enviar, erros e avisos', Music],
 ];
 
 export default function Acessibilidade() {

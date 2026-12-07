@@ -2,6 +2,8 @@
 export const config = {
   API_URL: (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:3000',
   DEMO_MODE: import.meta.env.VITE_DEMO_MODE === 'true',
+  // E-mail de suporte (opcional). Sem ele, "Suporte" leva ao formulário de contato do NeuraPartners.
+  SUPPORT_EMAIL: (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() || '',
   BASE: import.meta.env.BASE_URL,
   VERSION: '4.0.0',
   STORAGE: { token: 'nf_token', user: 'nf_user', prefs: 'nf_prefs' },

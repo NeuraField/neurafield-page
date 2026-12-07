@@ -4,7 +4,7 @@
  *   - Passar o mouse num nome: a órbita dele para, o nome "abre" mostrando ícone e descrição,
  *     e o logo vira o ícone daquele módulo (com um giro e uma onda de luz).
  *   - Passar o mouse no logo: ele dá uma cambalhota e todas as órbitas se afastam e aceleram.
- *   - Clicar num nome leva ao módulo.
+ *   - Clicar num nome leva ao módulo (o NeuraHub, que é esta página, desce até a lista de módulos).
  * Os nomes giram todos no mesmo ritmo (como um bloco só), para nunca se encostarem;
  * só as bolinhas azuis têm velocidades diferentes.
  * Com "Reduzir animações" ligado, tudo fica parado (regra global em tokens.css).
@@ -19,15 +19,15 @@ interface Modulo { nome: string; to: string; icon: LucideIcon; texto: string; an
 interface Anel { tamanho: number; duracao: number; pontoDuracao: number; reverso?: boolean; modulos: Modulo[] }
 
 const ANEIS: Anel[] = [
-  { tamanho: 90, duracao: 70, pontoDuracao: 22, modulos: [
+  { tamanho: 84, duracao: 70, pontoDuracao: 22, modulos: [
     { nome: 'NeuraPlace', to: '/neuraplace', icon: ShoppingBag, texto: 'Produtos e serviços', angulo: -40 },
     { nome: 'NeuraCollaborators', to: '/neuracollaborators', icon: Users, texto: 'Nossa equipe', angulo: 140 },
   ] },
-  { tamanho: 68, duracao: 70, pontoDuracao: 15, reverso: true, modulos: [
+  { tamanho: 64, duracao: 70, pontoDuracao: 15, reverso: true, modulos: [
     { nome: 'NeuraPartners', to: '/neurapartners', icon: Link2, texto: 'Alianças estratégicas', angulo: 200 },
     { nome: 'NeuraManager', to: '/neuramanager', icon: SlidersHorizontal, texto: 'Gestão dos produtos', angulo: 20 },
   ] },
-  { tamanho: 46, duracao: 70, pontoDuracao: 9, reverso: true, modulos: [
+  { tamanho: 44, duracao: 70, pontoDuracao: 9, reverso: true, modulos: [
     { nome: 'NeuraHub', to: '/', icon: LayoutGrid, texto: 'O núcleo da plataforma', angulo: 270 },
   ] },
 ];
@@ -53,7 +53,13 @@ export function Orbit() {
             <div key={m.nome} className="orbit-item" style={posicao(m.angulo)}>
               <Link to={m.to} className={`orbit-pill${ativo?.nome === m.nome ? ' is-active' : ''}`}
                 onMouseEnter={() => setAtivo(m)} onMouseLeave={() => setAtivo(null)}
-                onFocus={() => setAtivo(m)} onBlur={() => setAtivo(null)}>
+                onFocus={() => setAtivo(m)} onBlur={() => setAtivo(null)}
+                onClick={(e) => {
+                  // NeuraHub é esta página: em vez de "recarregar", desce até os módulos
+                  if (m.to !== '/') return;
+                  e.preventDefault();
+                  document.getElementById('modulos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}>
                 <m.icon className="icon" aria-hidden />
                 <span className="orbit-pill-txt">
                   <span>{m.nome}</span>

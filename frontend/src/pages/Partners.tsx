@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Check, Send } from 'lucide-react';
 import { Button } from '../components/ui/Button';
@@ -54,7 +55,7 @@ export default function Partners() {
                     </div>
                   </div>
                   <p className="card-text">Descrição curta da parceria e do que ela entrega aos usuários da NeuraField.</p>
-                  <div className="card-foot"><a className="link" href="#">Ver parceria <ArrowRight className="icon icon-sm" /></a></div>
+                  <div className="card-foot"><Link className="link" to="#parceiro">Falar sobre parceria <ArrowRight className="icon icon-sm" /></Link></div>
                 </SpotlightCard>
               </StaggerItem>
             ))}
@@ -77,7 +78,7 @@ export default function Partners() {
         </section>
 
         <Reveal>
-          <section className="split" id="parceiro">
+          <section className="split" id="parceiro" style={{ scrollMarginTop: 'calc(var(--topbar-h) + 24px)' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div className="eyebrow">Parcerias</div>
               <h2 className="card-title" style={{ fontSize: 30, fontWeight: 800 }}>Seja um parceiro NeuraField</h2>
