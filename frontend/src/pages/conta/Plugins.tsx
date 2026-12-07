@@ -50,7 +50,7 @@ export default function Plugins() {
               </div>
               <p className="card-text" style={{ flex: 1 }}>{p.desc}</p>
               <div className="card-foot"><span className={`tag tag-dot ${p.on ? 'tag-green' : 'tag-muted'}`}>{p.on ? 'Ativo' : 'Disponível'}</span>
-                <a className="link" href="#">Configurar</a></div>
+                <span className="card-text" style={{ fontSize: 12.5 }}>Configuração em breve</span></div>
             </motion.article>
           ))}
         </AnimatePresence>

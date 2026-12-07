@@ -14,6 +14,7 @@ import { AccountMenu } from './AccountMenu';
 import { CommandPalette } from './CommandPalette';
 import { ReadAloud } from './ReadAloud';
 import { Sidebar } from './Sidebar';
+import { SupportLink } from '../ui/SupportLink';
 
 export function Backdrop() {
   return (
@@ -24,7 +25,7 @@ export function Backdrop() {
 }
 
 export function AppShell() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const outlet = useOutlet();
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -35,7 +36,19 @@ export function AppShell() {
   const crumb = [...PLATFORM, ...SETTINGS].find((i) => i.to === pathname)?.label
     ?? (pathname.startsWith('/pagamento') ? 'Pagamento' : 'Página');
 
-  useEffect(() => { setMenuOpen(false); window.scrollTo({ top: 0 }); }, [pathname]);
+  useEffect(() => {
+    setMenuOpen(false);
+    if (!hash) { window.scrollTo({ top: 0 }); return; }
+    // Espera a página nova aparecer (ela carrega sob demanda) e rola até a seção pedida (ex.: /neurapartners#parceiro)
+    let tentativas = 0;
+    const t = setInterval(() => {
+      const alvo = document.getElementById(hash.slice(1));
+      tentativas += 1;
+      if (alvo && tentativas >= 4) { clearInterval(t); alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else if (tentativas > 40) clearInterval(t);
+    }, 100);
+    return () => clearInterval(t);
+  }, [pathname, hash]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -92,7 +105,7 @@ export function AppShell() {
 
           <footer className="footer">
             <span>© {new Date().getFullYear()} NeuraField · Inovação &amp; Tecnologia</span>
-            <nav aria-label="Rodapé"><Link to="/conta/seguranca">Privacidade</Link><a href="#">Termos de uso</a><a href="#">Suporte</a></nav>
+            <nav aria-label="Rodapé"><Link to="/conta/seguranca">Privacidade</Link><SupportLink>Suporte</SupportLink></nav>
           </footer>
         </div>
       </div>

@@ -29,10 +29,17 @@ React 19 + Vite + TypeScript estrito. Animações com `motion` (respeitam "reduz
 **Provedores** (`src/main.tsx`), de fora para dentro: `Prefs` (tema, fonte, contraste, sons; salvos em
 `localStorage` e sincronizados com a API) → `Sound` → `Toast` → `Auth` → rotas.
 
-**Sons** (`context/SoundContext.tsx`): os arquivos de `public/assets/sounds/` tocam pela Web Audio API.
-O hover toca sozinho em qualquer elemento clicável (só com mouse), o clique em todo botão ou link, e o envio,
-erro e notificação nos formulários e avisos. Respeita a opção "Sons da interface" em Acessibilidade.
-Use `data-sound="off"` num elemento para silenciá-lo.
+**Sons** (`context/SoundContext.tsx`): os arquivos de `public/assets/sounds/` tocam pela Web Audio API,
+só onde informam algo, para não cansar:
+- **clique**: só em ações importantes (botões principais `.btn-primary`, interruptores e elementos com
+  `data-sound="click"`). Navegar por menus e links é silencioso e não há som ao passar o mouse;
+- **envio, erro e aviso**: nos formulários e nos avisos (toasts);
+- dois sons em menos de 350 ms viram um só (ex.: "enviado" seguido do aviso de sucesso).
+
+Respeita a opção "Sons da interface" em Acessibilidade. Use `data-sound="off"` num elemento para silenciá-lo.
+
+**Suporte**: os links "Suporte" abrem o e-mail de `VITE_SUPPORT_EMAIL` (opcional); sem ele, levam ao formulário
+de contato do NeuraPartners (`/neurapartners#parceiro`). O `AppShell` rola até a âncora quando o endereço tem `#`.
 
 **Design tokens** em `src/styles/tokens.css`. Temas escuro, claro e alto contraste são variações dos tokens,
 ligadas por `data-theme` no `<html>`. O `index.html` aplica as preferências salvas antes da primeira pintura.
