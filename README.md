@@ -172,3 +172,4 @@ neurafield-page/
 ```
 
 Detalhes técnicos, banco de dados e o mapa completo de rotas: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+Onde o projeto está e o que falta fazer, passo a passo: [docs/ROTEIRO.md](docs/ROTEIRO.md).
