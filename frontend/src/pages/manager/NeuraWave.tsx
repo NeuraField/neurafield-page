@@ -1,0 +1,505 @@
+/** NeuraWave no NeuraManager: criar posts com IA, agendar, conectar Instagram/TikTok e definir o perfil da marca. */
+import { useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { BarChart3, CalendarClock, Copy, ExternalLink, MessageSquareOff, RefreshCw, Sparkles } from 'lucide-react';
+import { ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
+import { Button } from '../../components/ui/Button';
+import { Switch } from '../../components/ui/Switch';
+import { useSound } from '../../context/SoundContext';
+import { useToast } from '../../context/ToastContext';
+import { api } from '../../lib/api';
+import { date, dateTime } from '../../lib/format';
+import type {
+  Briefing, Canal, Desempenho as DadosDesempenho, OpcoesConexao, PlanoConteudo, PostAgendado, PostGerado, Rede, StatusPost,
+} from '../../lib/neuraflow';
+
+const ABAS = [
+  { id: 'criar', label: 'Criar posts' },
+  { id: 'agenda', label: 'Agenda' },
+  { id: 'desempenho', label: 'Desempenho' },
+  { id: 'contas', label: 'Contas' },
+  { id: 'marca', label: 'Perfil da marca' },
+] as const;
+type Aba = (typeof ABAS)[number]['id'];
+
+type Marca = Pick<Briefing, 'negocio' | 'segmento' | 'publico' | 'objetivo' | 'tom' | 'evitar' | 'redes'> & {
+  /** Fase de lançamento: novos posts saem com os comentários escondidos. */
+  ocultar_comentarios: boolean;
+  /** Instagram: reabre os comentários quando o post passar de N curtidas (0 = só manualmente). */
+  liberar_com: number;
+};
+const MARCA_PADRAO: Marca = { negocio: '', segmento: '', publico: '', objetivo: 'atrair novos clientes',
+  tom: 'próximo, animado e profissional', evitar: '', redes: ['instagram'], ocultar_comentarios: false, liberar_com: 30 };
+const NOMES: Record<Rede, string> = { instagram: 'Instagram', tiktok: 'TikTok' };
+
+export default function NeuraWave() {
+  const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const [aba, setAba] = useState<Aba>(params.get('conectado') || params.get('erro') ? 'contas' : 'criar');
+  const [marca, setMarca] = useState<Marca>(MARCA_PADRAO);
+  const [rascunho, setRascunho] = useState<PostGerado | null>(null);
+
+  useEffect(() => {
+    api.neuraflow.preferencias.ler<Marca>('neurawave').then((m) => setMarca({ ...MARCA_PADRAO, ...m })).catch(() => {});
+  }, []);
+
+  // Volta do login do Instagram/TikTok
+  useEffect(() => {
+    const ok = params.get('conectado'); const erro = params.get('erro');
+    if (!ok && !erro) return;
+    if (ok) toast(`${NOMES[ok as Rede] || ok} conectado!`, 'success'); else toast(erro!, 'error');
+    setParams({}, { replace: true });
+  }, [params, setParams, toast]);
+
+  return (
+    <ProdutoPage slug="neurawave" nome="NeuraWave" abas={ABAS} aba={aba} onAba={setAba}
+      subtitulo="Posts prontos para Instagram e TikTok, escritos pela IA e publicados no horário certo.">
+      {aba === 'criar' && <Criar marca={marca} onAgendar={(p) => { setRascunho(p); setAba('agenda'); }} onMarca={() => setAba('marca')} />}
+      {aba === 'agenda' && <Agenda marca={marca} rascunho={rascunho} onUsado={() => setRascunho(null)} />}
+      {aba === 'desempenho' && <Desempenho onCriar={() => setAba('criar')} />}
+      {aba === 'contas' && <Contas />}
+      {aba === 'marca' && <PerfilMarca marca={marca} onSalvo={setMarca} />}
+    </ProdutoPage>
+  );
+}
+
+// ─── Criar posts ────────────────────────────────────────────
+function Criar({ marca, onAgendar, onMarca }: { marca: Marca; onAgendar: (p: PostGerado) => void; onMarca: () => void }) {
+  const toast = useToast();
+  const { play } = useSound();
+  const [tema, setTema] = useState('');
+  const [quantidade, setQuantidade] = useState(3);
+  const [redes, setRedes] = useState<Rede[]>(marca.redes);
+  const [plano, setPlano] = useState<PlanoConteudo | null>(null);
+  const [gerando, setGerando] = useState(false);
+  const [aprendeu, setAprendeu] = useState(false);
+
+  useEffect(() => setRedes(marca.redes), [marca.redes]);
+  useEffect(() => { api.neuraflow.wave.desempenho().then((d) => setAprendeu(Boolean(d.aprendizados))).catch(() => {}); }, []);
+
+  const gerar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!marca.negocio) { toast('Preencha o perfil da marca primeiro.', 'error'); onMarca(); return; }
+    setGerando(true); setPlano(null);
+    const { negocio, segmento, publico, objetivo, tom, evitar } = marca;
+    try {
+      setPlano(await api.neuraflow.wave.plano({ negocio, segmento, publico, objetivo, tom, evitar, redes, quantidade, tema }));
+      play('submit');
+    }
+    catch (err) { play('error'); toast((err as Error).message, 'error'); } finally { setGerando(false); }
+  };
+
+  const alternar = (r: Rede) => setRedes((l) => (l.includes(r) ? (l.length > 1 ? l.filter((x) => x !== r) : l) : [...l, r]));
+
+  return (
+    <>
+      <form className="panel" onSubmit={gerar}>
+        <h2>Sobre o que vamos postar?</h2>
+        {!marca.negocio && (
+          <div className="notice notice-warn"><p>Conte primeiro sobre a sua marca em <button type="button" className="link" onClick={onMarca}>Perfil da marca</button>.</p></div>
+        )}
+        {aprendeu && (
+          <div className="notice notice-success"><p><BarChart3 className="icon icon-sm" /> Os posts vão seguir o que mais funcionou
+            na sua última análise de desempenho.</p></div>
+        )}
+        <div className="field"><label htmlFor="nw-tema">Tema, promoção ou data especial</label>
+          <textarea id="nw-tema" className="textarea" rows={3} maxLength={500} value={tema} onChange={(e) => setTema(e.target.value)}
+            placeholder="Ex.: Lançamento do bolo de pote de Natal, 20% de desconto até sexta" /></div>
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
+          <div className="row" style={{ gap: 8 }}>
+            {(['instagram', 'tiktok'] as Rede[]).map((r) => (
+              <button key={r} type="button" className="chip" aria-pressed={redes.includes(r)} onClick={() => alternar(r)}
+                style={redes.includes(r) ? { background: 'var(--accent)', color: 'var(--accent-ink, #fff)' } : undefined}>{NOMES[r]}</button>
+            ))}
+            <label className="row" style={{ gap: 6 }}>Posts:
+              <input className="input" type="number" min={1} max={10} style={{ width: 72 }} value={quantidade}
+                onChange={(e) => setQuantidade(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} /></label>
+          </div>
+          <Button type="submit" loading={gerando}><Sparkles className="icon" />Criar posts</Button>
+        </div>
+      </form>
+
+      {plano && (
+        <>
+          <div className="panel"><h2>Estratégia</h2><p>{plano.estrategia}</p></div>
+          <div className="cards-grid">
+            {plano.posts.map((p, i) => <CartaoPost key={i} post={p} onAgendar={() => onAgendar(p)} />)}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function CartaoPost({ post, onAgendar }: { post: PostGerado; onAgendar: () => void }) {
+  const toast = useToast();
+  const texto = `${post.legenda}\n\n${post.hashtags.map((h) => (h.startsWith('#') ? h : `#${h}`)).join(' ')}`;
+  return (
+    <div className="panel" style={{ gap: 10 }}>
+      <div className="row" style={{ gap: 8 }}><TagCanal tipo={post.rede} /><span className="tag tag-muted">{post.formato}</span></div>
+      <h3 style={{ margin: 0 }}>{post.titulo}</h3>
+      <p style={{ margin: 0 }}><strong>Gancho:</strong> {post.gancho}</p>
+      <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{texto}</p>
+      {!!post.roteiro.length && (
+        <div><strong>Roteiro</strong><ol style={{ margin: '4px 0 0', paddingLeft: 18 }}>{post.roteiro.map((r) => <li key={r}>{r}</li>)}</ol></div>
+      )}
+      <p className="card-text" style={{ margin: 0 }}><strong>Visual:</strong> {post.ideia_visual}</p>
+      <p className="card-text" style={{ margin: 0 }}><strong>Melhor horário:</strong> {post.melhor_horario}</p>
+      <div className="row" style={{ marginTop: 'auto' }}>
+        <Button variant="ghost" size="sm" onClick={() => { void navigator.clipboard.writeText(texto); toast('Legenda copiada.'); }}><Copy className="icon" />Copiar</Button>
+        <Button size="sm" onClick={onAgendar}><CalendarClock className="icon" />Agendar</Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Agenda ─────────────────────────────────────────────────
+const STATUS: Record<StatusPost, [string, string]> = {
+  agendado: ['Agendado', 'tag-cyan'], publicando: ['Publicando', 'tag-warn'], processando: ['Processando', 'tag-warn'],
+  publicado: ['Publicado', 'tag-green'], erro: ['Erro', 'tag-danger'], cancelado: ['Cancelado', 'tag-muted'],
+};
+
+/** "agora + 1 h" no formato do <input type="datetime-local"> */
+function daquiAUmaHora() {
+  const d = new Date(Date.now() + 3600_000);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
+function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGerado | null; onUsado: () => void }) {
+  const toast = useToast();
+  const { play } = useSound();
+  const [posts, setPosts] = useState<PostAgendado[] | null>(null);
+  const [rede, setRede] = useState<Rede>(rascunho?.rede || 'instagram');
+  const [legenda, setLegenda] = useState(rascunho?.legenda || '');
+  const [hashtags, setHashtags] = useState(rascunho?.hashtags.join(' ') || '');
+  const [midia, setMidia] = useState('');
+  const [tipo, setTipo] = useState<'imagem' | 'video'>(rascunho?.rede === 'tiktok' ? 'video' : 'imagem');
+  const [quando, setQuando] = useState(daquiAUmaHora);
+  const [ocultar, setOcultar] = useState(marca.ocultar_comentarios);
+  const [liberarCom, setLiberarCom] = useState(marca.liberar_com);
+  const [salvando, setSalvando] = useState(false);
+
+  const carregar = () => api.neuraflow.wave.posts().then(setPosts).catch((e) => toast(e.message, 'error'));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void carregar(); onUsado(); }, []);
+
+  const agendar = async (e: FormEvent) => {
+    e.preventDefault();
+    setSalvando(true);
+    try {
+      await api.neuraflow.wave.agendar({
+        rede, legenda, midia_url: midia, tipo_midia: rede === 'tiktok' ? 'video' : tipo,
+        hashtags: hashtags.split(/[\s,]+/).filter(Boolean),
+        agendado_para: new Date(quando).toISOString(),
+        ocultar_comentarios: ocultar,
+        liberar_com: rede === 'instagram' && ocultar && liberarCom > 0 ? liberarCom : null,
+      });
+      play('submit'); toast('Post agendado!', 'success');
+      setLegenda(''); setHashtags(''); setMidia(''); void carregar();
+    } catch (err) { play('error'); toast((err as Error).message, 'error'); } finally { setSalvando(false); }
+  };
+
+  const cancelar = async (p: PostAgendado) => {
+    try { await api.neuraflow.wave.cancelar(p.id); toast('Post cancelado.'); void carregar(); }
+    catch (err) { toast((err as Error).message, 'error'); }
+  };
+
+  return (
+    <div className="two-col">
+      <div className="col-main">
+        <form className="panel" onSubmit={agendar}>
+          <h2>Agendar um post</h2>
+          <div className="form-grid">
+            <div className="field"><label htmlFor="nw-rede">Rede</label>
+              <select id="nw-rede" className="input" value={rede} onChange={(e) => setRede(e.target.value as Rede)}>
+                <option value="instagram">Instagram</option><option value="tiktok">TikTok</option></select></div>
+            <div className="field"><label htmlFor="nw-quando">Quando</label>
+              <input id="nw-quando" className="input" type="datetime-local" required value={quando} onChange={(e) => setQuando(e.target.value)} /></div>
+          </div>
+          <div className="field"><label htmlFor="nw-legenda">Legenda</label>
+            <textarea id="nw-legenda" className="textarea" rows={5} required maxLength={2200} value={legenda} onChange={(e) => setLegenda(e.target.value)} /></div>
+          <div className="field"><label htmlFor="nw-hashtags">Hashtags</label>
+            <input id="nw-hashtags" className="input" value={hashtags} onChange={(e) => setHashtags(e.target.value)} placeholder="#padaria #docesdenatal" /></div>
+          <div className="form-grid">
+            <div className="field"><label htmlFor="nw-midia">Link da imagem ou do vídeo</label>
+              <input id="nw-midia" className="input" type="url" required pattern="https://.*" value={midia} onChange={(e) => setMidia(e.target.value)}
+                placeholder="https://..." />
+              <span className="field-hint">Um link público (https), por exemplo do Google Drive público, Dropbox ou do seu site.</span></div>
+            {rede === 'instagram' && (
+              <div className="field"><label htmlFor="nw-tipo">Tipo</label>
+                <select id="nw-tipo" className="input" value={tipo} onChange={(e) => setTipo(e.target.value as 'imagem' | 'video')}>
+                  <option value="imagem">Imagem</option><option value="video">Vídeo (Reels)</option></select></div>
+            )}
+          </div>
+          <label className="check-row">
+            <input type="checkbox" checked={ocultar} onChange={(e) => setOcultar(e.target.checked)} />
+            <span>Publicar com os comentários escondidos</span>
+          </label>
+          {ocultar && rede === 'instagram' && (
+            <div className="field"><label htmlFor="nw-liberar">Reabrir os comentários quando passar de quantas curtidas? (0 = só manualmente)</label>
+              <input id="nw-liberar" className="input" type="number" min={0} style={{ maxWidth: 160 }} value={liberarCom}
+                onChange={(e) => setLiberarCom(Math.max(0, Number(e.target.value) || 0))} /></div>
+          )}
+          {ocultar && rede === 'tiktok' && (
+            <p className="field-hint">No TikTok os comentários só podem ser escolhidos na hora de publicar: depois, abra pelo app.</p>
+          )}
+          {rede === 'instagram' && (
+            <p className="field-hint">Para esconder também o número de curtidas: no app do Instagram, abra o post → ⋯ → “Ocultar número de curtidas”.
+              O Instagram não deixa apps fazerem isso.</p>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando}><CalendarClock className="icon" />Agendar</Button></div>
+        </form>
+      </div>
+      <div className="col-side">
+        <div className="panel">
+          <h2>Próximos e recentes</h2>
+          {!posts && <div className="skeleton" style={{ height: 120 }} />}
+          {posts && !posts.length && <p className="card-text">Nada agendado ainda.</p>}
+          {posts?.map((p) => (
+            <div key={p.id} className="list-row" style={{ alignItems: 'flex-start' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="row" style={{ gap: 6 }}><TagCanal tipo={p.rede} />
+                  <span className={`tag ${STATUS[p.status]?.[1] || 'tag-muted'}`}>{STATUS[p.status]?.[0] || p.status}</span></div>
+                <div className="card-text" style={{ fontSize: 13, marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.legenda}</div>
+                <div className="card-text" style={{ fontSize: 12 }}>{dateTime(p.publicado_em || p.agendado_para)}</div>
+                {p.erro && <div className="card-text" style={{ fontSize: 12, color: 'var(--danger)' }}>{p.erro}</div>}
+              </div>
+              {p.status === 'agendado' && <Button variant="ghost" size="sm" onClick={() => cancelar(p)}>Cancelar</Button>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Desempenho ─────────────────────────────────────────────
+const num = (v?: number | null) => (typeof v === 'number' ? v.toLocaleString('pt-BR') : '—');
+
+function Desempenho({ onCriar }: { onCriar: () => void }) {
+  const toast = useToast();
+  const { play } = useSound();
+  const [dados, setDados] = useState<DadosDesempenho | null>(null);
+  const [atualizando, setAtualizando] = useState(false);
+  const [analisando, setAnalisando] = useState(false);
+
+  useEffect(() => { api.neuraflow.wave.desempenho().then(setDados).catch((e) => toast(e.message, 'error')); }, [toast]);
+
+  const atualizar = async () => {
+    setAtualizando(true);
+    try { setDados(await api.neuraflow.wave.atualizarDesempenho()); toast('Números atualizados.'); }
+    catch (err) { toast((err as Error).message, 'error'); } finally { setAtualizando(false); }
+  };
+  const analisar = async () => {
+    setAnalisando(true);
+    try {
+      const aprendizados = await api.neuraflow.wave.analisar();
+      setDados((d) => (d ? { ...d, aprendizados } : d)); play('submit');
+      toast('Análise pronta: os próximos posts já usam esses aprendizados.', 'success');
+    } catch (err) { play('error'); toast((err as Error).message, 'error'); } finally { setAnalisando(false); }
+  };
+  const comentarios = async (id: string, abertos: boolean) => {
+    try {
+      await api.neuraflow.wave.comentarios(id, abertos);
+      setDados((d) => d && { ...d, posts: d.posts.map((p) => (p.id === id ? { ...p, comentarios: abertos ? 'abertos' : 'ocultos' } : p)) });
+      toast(abertos ? 'Comentários abertos.' : 'Comentários escondidos.');
+    } catch (err) { toast((err as Error).message, 'error'); }
+  };
+
+  if (!dados) return <div className="skeleton" style={{ height: 240 }} />;
+  const t = dados.totais;
+  const a = dados.aprendizados;
+  return (
+    <>
+      <div className="stats">
+        <div className="stat"><b>{num(t.visualizacoes)}</b><span>visualizações</span></div>
+        <div className="stat"><b>{num(t.curtidas)}</b><span>curtidas</span></div>
+        <div className="stat"><b>{num(t.comentarios)}</b><span>comentários</span></div>
+        <div className="stat"><b>{num(t.compartilhamentos)}</b><span>compartilhamentos</span></div>
+        <div className="stat"><b>{t.engajamento_medio ?? '—'}</b><span>engajamento médio</span></div>
+      </div>
+
+      <div className="panel">
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+          <div><h2>O que o público mais gosta</h2>
+            <p className="card-text">A Neura compara seus posts e adapta os próximos ao que mais foi visto, curtido e comentado.</p></div>
+          <div className="row">
+            <Button variant="ghost" onClick={atualizar} loading={atualizando}><RefreshCw className="icon" />Atualizar números</Button>
+            <Button onClick={analisar} loading={analisando} disabled={!dados.posts.length}><Sparkles className="icon" />Analisar com IA</Button>
+          </div>
+        </div>
+        {!a && <p className="card-text">Publique alguns posts, atualize os números e clique em “Analisar com IA”.</p>}
+        {a && (
+          <>
+            <p>{a.resumo}</p>
+            <div className="form-grid">
+              <Lista titulo="Repetir" itens={a.o_que_funciona} />
+              <Lista titulo="Evitar" itens={a.o_que_evitar} />
+              <Lista titulo="Temas" itens={a.temas_recomendados} />
+              <Lista titulo="Formatos" itens={a.formatos_recomendados} />
+              <Lista titulo="Instagram" itens={a.estrategia_instagram} />
+              <Lista titulo="TikTok (curtidas visíveis)" itens={a.estrategia_tiktok} />
+              <Lista titulo="Melhores horários" itens={a.melhores_horarios} />
+              <Lista titulo="Próximos passos" itens={a.proximos_passos} />
+            </div>
+            <div><Button onClick={onCriar}><Sparkles className="icon" />Criar posts com esses aprendizados</Button></div>
+          </>
+        )}
+      </div>
+
+      <div className="panel">
+        <h2>Posts publicados</h2>
+        {!dados.posts.length && <p className="card-text">Nenhum post publicado ainda.</p>}
+        {!!dados.posts.length && (
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th>Post</th><th>Visualizações</th><th>Curtidas</th><th>Coment.</th><th>Compart.</th><th>Salvos</th><th>Engaj.</th><th>Comentários</th></tr></thead>
+            <tbody>{dados.posts.map((p) => (
+              <tr key={p.id}>
+                <td style={{ maxWidth: 280 }}>
+                  <div className="row" style={{ gap: 6 }}><TagCanal tipo={p.rede} />
+                    {p.metricas.link && <a className="link" href={p.metricas.link} target="_blank" rel="noreferrer"><ExternalLink className="icon icon-sm" /></a>}</div>
+                  <div className="card-text" style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.legenda}</div>
+                  <div className="card-text" style={{ fontSize: 12 }}>{dateTime(p.publicado_em)}</div>
+                  {p.erro && <div className="card-text" style={{ fontSize: 12 }}>{p.erro}</div>}
+                </td>
+                <td>{num(p.metricas.visualizacoes)}</td><td>{num(p.metricas.curtidas)}</td><td>{num(p.metricas.comentarios)}</td>
+                <td>{num(p.metricas.compartilhamentos)}</td><td>{num(p.metricas.salvos)}</td><td>{p.engajamento ?? '—'}</td>
+                <td>
+                  {p.comentarios === 'ocultos'
+                    ? <span className="tag tag-warn"><MessageSquareOff className="icon icon-sm" />Ocultos{p.liberar_com ? ` até ${p.liberar_com} curtidas` : ''}</span>
+                    : <span className="tag tag-green">Abertos</span>}
+                  {p.rede === 'instagram' && (
+                    <div><button type="button" className="link" style={{ fontSize: 12.5 }} onClick={() => comentarios(p.id, p.comentarios === 'ocultos')}>
+                      {p.comentarios === 'ocultos' ? 'Abrir agora' : 'Esconder'}</button></div>
+                  )}
+                </td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+        <p className="field-hint">Os números são lidos sozinhos a cada 6 horas. O Instagram pode levar até 48 h para fechar os dados de um post.
+          No TikTok, só vídeos públicos têm números pela API.</p>
+      </div>
+    </>
+  );
+}
+
+function Lista({ titulo, itens }: { titulo: string; itens: string[] }) {
+  if (!itens.length) return null;
+  return (
+    <div><h3 style={{ fontSize: 15, margin: '0 0 6px' }}>{titulo}</h3>
+      <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>{itens.map((i) => <li key={i}>{i}</li>)}</ul></div>
+  );
+}
+
+// ─── Contas ─────────────────────────────────────────────────
+function Contas() {
+  const toast = useToast();
+  const [opcoes, setOpcoes] = useState<OpcoesConexao | null>(null);
+  const [canais, setCanais] = useState<Canal[]>([]);
+  const [indo, setIndo] = useState<Rede | null>(null);
+
+  const carregar = () => api.neuraflow.canais.listar()
+    .then((l) => setCanais(l.filter((c) => c.tipo === 'instagram' || c.tipo === 'tiktok')))
+    .catch((e) => toast(e.message, 'error'));
+  useEffect(() => {
+    api.neuraflow.conectar.opcoes().then(setOpcoes).catch((e) => toast(e.message, 'error'));
+    void carregar();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const conectar = async (r: Rede) => {
+    setIndo(r);
+    try { window.location.href = (await api.neuraflow.conectar.iniciar(r)).url; }
+    catch (err) { toast((err as Error).message, 'error'); setIndo(null); }
+  };
+
+  const remover = async (c: Canal) => {
+    if (!confirm(`Desconectar ${c.nome}? Posts agendados para essa rede vão falhar.`)) return;
+    try { await api.neuraflow.canais.remover(c.id); toast('Conta desconectada.'); void carregar(); }
+    catch (err) { toast((err as Error).message, 'error'); }
+  };
+
+  return (
+    <div className="two-col">
+      <div className="col-main">
+        {(['instagram', 'tiktok'] as Rede[]).map((r) => (
+          <div key={r} className="panel">
+            <h2>{NOMES[r]}</h2>
+            <p className="card-text">
+              {r === 'instagram'
+                ? 'Clique, entre com o seu Instagram (conta Profissional: Comercial ou Criador de conteúdo) e autorize. Você volta para cá já conectado.'
+                : 'Clique, entre com o seu TikTok e autorize. Você volta para cá já conectado.'}
+            </p>
+            {opcoes?.[r]
+              ? <div><Button onClick={() => conectar(r)} loading={indo === r}>Conectar {NOMES[r]}</Button></div>
+              : <div className="notice notice-warn"><p>A conexão com o {NOMES[r]} está sendo liberada e chega em breve.</p></div>}
+          </div>
+        ))}
+        <p className="card-text" style={{ fontSize: 13 }}>
+          A NeuraField nunca vê a sua senha: o login acontece no próprio site da rede, e você pode desconectar quando quiser.
+        </p>
+      </div>
+      <div className="col-side">
+        <div className="panel">
+          <h2>Contas conectadas</h2>
+          {!canais.length && <p className="card-text">Nenhuma conta ainda.</p>}
+          {canais.map((c) => (
+            <div key={c.id} className="list-row">
+              <div style={{ flex: 1 }}><TagCanal tipo={c.tipo} /><div><strong>{c.nome || c.externo_id}</strong></div>
+                <div className="card-text" style={{ fontSize: 12.5 }}>Desde {date(c.criado_em)}</div></div>
+              <Button variant="ghost" size="sm" onClick={() => remover(c)}>Desconectar</Button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Perfil da marca ────────────────────────────────────────
+function PerfilMarca({ marca, onSalvo }: { marca: Marca; onSalvo: (m: Marca) => void }) {
+  const toast = useToast();
+  const [m, setM] = useState(marca);
+  const [salvando, setSalvando] = useState(false);
+  const campo = (k: keyof Marca) => (e: { target: { value: string } }) => setM({ ...m, [k]: e.target.value });
+
+  const salvar = async (e: FormEvent) => {
+    e.preventDefault();
+    setSalvando(true);
+    try { onSalvo(await api.neuraflow.preferencias.salvar('neurawave', m)); toast('Perfil da marca salvo.', 'success'); }
+    catch (err) { toast((err as Error).message, 'error'); } finally { setSalvando(false); }
+  };
+
+  return (
+    <form className="panel" onSubmit={salvar}>
+      <div><h2>Sua marca</h2><p className="card-text">A IA usa isso em todos os posts. Preencha uma vez e ajuste quando quiser.</p></div>
+      <div className="form-grid">
+        <div className="field"><label htmlFor="nm-negocio">Nome do negócio</label>
+          <input id="nm-negocio" className="input" required maxLength={120} value={m.negocio} onChange={campo('negocio')} /></div>
+        <div className="field"><label htmlFor="nm-segmento">Segmento</label>
+          <input id="nm-segmento" className="input" maxLength={120} value={m.segmento} onChange={campo('segmento')} placeholder="Ex.: confeitaria artesanal" /></div>
+        <div className="field"><label htmlFor="nm-publico">Público</label>
+          <input id="nm-publico" className="input" maxLength={300} value={m.publico} onChange={campo('publico')} placeholder="Ex.: famílias do bairro, 25 a 45 anos" /></div>
+        <div className="field"><label htmlFor="nm-objetivo">Objetivo</label>
+          <input id="nm-objetivo" className="input" maxLength={200} value={m.objetivo} onChange={campo('objetivo')} /></div>
+        <div className="field"><label htmlFor="nm-tom">Tom de voz</label>
+          <input id="nm-tom" className="input" maxLength={200} value={m.tom} onChange={campo('tom')} /></div>
+        <div className="field"><label htmlFor="nm-evitar">Evitar</label>
+          <input id="nm-evitar" className="input" maxLength={300} value={m.evitar} onChange={campo('evitar')} placeholder="Ex.: gírias, falar de concorrentes" /></div>
+      </div>
+      <div className="setting-row">
+        <div><strong>Fase de lançamento</strong>
+          <p className="card-text" style={{ margin: 0 }}>Novos posts já saem com os comentários escondidos, enquanto a conta cresce.</p></div>
+        <Switch checked={m.ocultar_comentarios} onChange={(v) => setM({ ...m, ocultar_comentarios: v })} label="Fase de lançamento" />
+      </div>
+      {m.ocultar_comentarios && (
+        <div className="field"><label htmlFor="nm-liberar">Instagram: reabrir comentários a partir de quantas curtidas? (0 = só manualmente)</label>
+          <input id="nm-liberar" className="input" type="number" min={0} style={{ maxWidth: 160 }} value={m.liberar_com}
+            onChange={(e) => setM({ ...m, liberar_com: Math.max(0, Number(e.target.value) || 0) })} /></div>
+      )}
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando}>Salvar perfil</Button></div>
+    </form>
+  );
+}

@@ -23,6 +23,8 @@ export interface User {
   planoExpiraEm?: string | null;
   produtos: string[];
   temAcessoManager: boolean;
+  /** Conta da própria NeuraField: plano máximo e todos os produtos. */
+  proprietario?: boolean;
   preferencias: Partial<Preferences>;
   twoFactorAtivo: boolean;
 }

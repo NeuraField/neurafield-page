@@ -70,6 +70,7 @@ async function iniciar() {
 
   return {
     api,
+    url: (path) => base + path,
     db,
     pagamentosFalsos,
     async encerrar() { await new Promise((r) => server.close(r)); await db.close(); },

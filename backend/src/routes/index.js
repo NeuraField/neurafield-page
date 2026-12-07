@@ -17,6 +17,7 @@ router.use('/manager', require('./manager.routes'));
 router.use('/seguranca', require('./security.routes'));
 router.use('/api-keys', require('./apiKeys.routes'));
 router.use('/plugins', require('./plugins.routes'));
+router.use('/neuraflow', require('./neuraflow.routes'));
 router.use('/', require('./catalog.routes'));
 
 module.exports = router;

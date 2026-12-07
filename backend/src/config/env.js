@@ -33,6 +33,13 @@ const env = {
   // E-mails com permissão de administrador (criar, editar e excluir produtos, pacotes e planos)
   ADMIN_EMAILS: list(process.env.ADMIN_EMAILS, '').map((e) => e.toLowerCase()),
 
+  // Contas da própria NeuraField: plano máximo e todos os produtos, sem pagar.
+  OWNER_EMAILS: list(process.env.OWNER_EMAILS, '').map((e) => e.toLowerCase()),
+
+  // NeuraFlow (neura-api): NeuraBot, NeuraSheet e NeuraWave
+  NEURAFLOW_URL: (process.env.NEURAFLOW_URL || 'http://localhost:8000').replace(/\/$/, ''),
+  NEURAFLOW_CHAVE_SERVICO: process.env.NEURAFLOW_CHAVE_SERVICO || '',
+
   // Envio de e-mails (Resend). Sem a chave, os e-mails só aparecem no log da API.
   RESEND_API_KEY: process.env.RESEND_API_KEY || '',
   EMAIL_FROM: process.env.EMAIL_FROM || 'NeuraField <onboarding@resend.dev>',

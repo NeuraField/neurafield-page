@@ -54,21 +54,34 @@ exports.productSlugs = async (userId) =>
 /** Papel efetivo: quem está em ADMIN_EMAILS é sempre administrador. */
 exports.papel = (u) => (require('../config/env').ADMIN_EMAILS.includes(String(u.email).toLowerCase()) ? 'admin' : u.role);
 
+/** Produtos da NeuraFlow (slugs do catálogo). */
+exports.PRODUTOS_NEURAFLOW = ['neurabot', 'neurasheet', 'neurawave'];
+/** Plano mais completo do catálogo, usado pelas contas da própria NeuraField. */
+exports.PLANO_MAXIMO = 'empresarial';
+
+/** Contas da NeuraField (OWNER_EMAILS): plano máximo e todos os produtos, sem pagar. */
+exports.ehProprietario = (u) => require('../config/env').OWNER_EMAILS.includes(String(u.email).toLowerCase());
+
 /** Formato devolvido para o frontend (nunca inclui senha nem segredo do 2FA). */
-exports.toPublic = (u, produtos = []) => ({
-  id: u.id,
-  nome: u.nome,
-  email: u.email,
-  foto: u.foto_url,
-  role: exports.papel(u),
-  emailVerificado: u.email_verificado,
-  plano: u.plano,
-  planoExpiraEm: u.plano_expira_em,
-  produtos,
-  // Liberado com qualquer produto ativo OU um plano pago
-  temAcessoManager: produtos.length > 0 || (u.plano !== 'gratuito'
-    && (!u.plano_expira_em || new Date(u.plano_expira_em) > new Date())),
-  preferencias: u.preferencias || {},
-  twoFactorAtivo: u.two_factor_ativo,
-  criadoEm: u.created_at,
-});
+exports.toPublic = (u, produtos = []) => {
+  const dona = exports.ehProprietario(u);
+  const todos = dona ? [...new Set([...produtos, ...exports.PRODUTOS_NEURAFLOW])] : produtos;
+  return {
+    id: u.id,
+    nome: u.nome,
+    email: u.email,
+    foto: u.foto_url,
+    role: exports.papel(u),
+    emailVerificado: u.email_verificado,
+    plano: dona ? exports.PLANO_MAXIMO : u.plano,
+    planoExpiraEm: dona ? null : u.plano_expira_em,
+    produtos: todos,
+    proprietario: dona,
+    // Liberado com qualquer produto ativo OU um plano pago
+    temAcessoManager: todos.length > 0 || (u.plano !== 'gratuito'
+      && (!u.plano_expira_em || new Date(u.plano_expira_em) > new Date())),
+    preferencias: u.preferencias || {},
+    twoFactorAtivo: u.two_factor_ativo,
+    criadoEm: u.created_at,
+  };
+};

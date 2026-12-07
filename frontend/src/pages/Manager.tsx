@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ChevronRight, KeyRound, Lock, Package, Plug, Shield } from 'lucide-react';
+import { BarChart3, Bot, ChevronRight, KeyRound, Lock, Megaphone, Package, Plug, Shield } from 'lucide-react';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { Button } from '../components/ui/Button';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -11,6 +11,7 @@ import { Switch } from '../components/ui/Switch';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import { capitalize, date, money } from '../lib/format';
+import { PRODUTOS } from '../lib/neuraflow';
 import type { OrderStatus } from '../lib/types';
 
 type Resumo = Awaited<ReturnType<typeof api.manager.resumo>>;
@@ -73,6 +74,26 @@ export default function Manager() {
 
         <div className="two-col">
           <div className="col-main">
+            <Reveal className="panel">
+              <div className="row-between"><h2>Produtos NeuraFlow</h2>
+                {user!.proprietario && <span className="tag tag-cyan">Proprietária · plano máximo</span>}</div>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {PRODUTOS.map((p) => {
+                  const tem = user!.produtos.includes(p.slug);
+                  const Icone = { neurabot: Bot, neurasheet: BarChart3, neurawave: Megaphone }[p.slug];
+                  return (
+                    <li key={p.slug} className="list-row">
+                      <span className="mono" style={{ width: 46, height: 46 }}><Icone className="icon" /></span>
+                      <div style={{ flex: '1 1 180px' }}><strong>{p.nome}</strong>
+                        <div className="card-text" style={{ fontSize: 12.5 }}>{p.descricao}</div></div>
+                      {tem
+                        ? <Button size="sm" to={`/neuramanager/${p.slug}`}>Abrir e configurar</Button>
+                        : <Button size="sm" variant="ghost" to="/neuraplace">Conhecer</Button>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Reveal>
             <Reveal className="panel">
               <div className="row-between"><h2>Seus produtos</h2><Link className="link" to="/neuraplace">Ver no NeuraPlace</Link></div>
               {!resumo && <div className="skeleton" style={{ height: 74 }} />}

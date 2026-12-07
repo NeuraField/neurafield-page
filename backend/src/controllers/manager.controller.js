@@ -1,5 +1,6 @@
 /** NeuraManager: resumo dos produtos e plano do usuário. */
 const db = require('../db');
+const users = require('../repositories/users.repo');
 
 exports.resumo = async (req, res) => {
   const { rows: produtos } = await db.query(
@@ -14,8 +15,9 @@ exports.resumo = async (req, res) => {
   const { rows: [chaves] } = await db.query(
     'SELECT count(*)::int AS total FROM api_keys WHERE user_id = $1 AND revogada_em IS NULL', [req.user.id]);
 
+  const dona = users.ehProprietario(req.user);
   res.json({
-    plano: { slug: req.user.plano, expiraEm: req.user.plano_expira_em },
+    plano: dona ? { slug: users.PLANO_MAXIMO, expiraEm: null } : { slug: req.user.plano, expiraEm: req.user.plano_expira_em },
     estatisticas: {
       produtosAtivos: produtos.filter((p) => p.status === 'ativo').length,
       apiKeys: chaves.total,

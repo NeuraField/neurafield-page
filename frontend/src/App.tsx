@@ -13,6 +13,9 @@ const Place = lazy(() => import('./pages/Place'));
 const Partners = lazy(() => import('./pages/Partners'));
 const Collaborators = lazy(() => import('./pages/Collaborators'));
 const Manager = lazy(() => import('./pages/Manager'));
+const NeuraBot = lazy(() => import('./pages/manager/NeuraBot'));
+const NeuraSheet = lazy(() => import('./pages/manager/NeuraSheet'));
+const NeuraWave = lazy(() => import('./pages/manager/NeuraWave'));
 const PagamentoResultado = lazy(() => import('./pages/PagamentoResultado'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Login = lazy(() => import('./pages/auth/Login'));
@@ -42,6 +45,9 @@ const router = createBrowserRouter([
       { path: '/neurapartners', element: <Page><Partners /></Page> },
       { path: '/neuracollaborators', element: <Page><Collaborators /></Page> },
       { path: '/neuramanager', element: <Page><Manager /></Page> },
+      { path: '/neuramanager/neurabot', element: <Page auth><NeuraBot /></Page> },
+      { path: '/neuramanager/neurasheet', element: <Page auth><NeuraSheet /></Page> },
+      { path: '/neuramanager/neurawave', element: <Page auth><NeuraWave /></Page> },
       { path: '/pagamento/:resultado', element: <Page auth><PagamentoResultado /></Page> },
       { path: '/conta', element: <Navigate to="/conta/perfil" replace /> },
       { path: '/conta/perfil', element: <Page auth><Perfil /></Page> },
