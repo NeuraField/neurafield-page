@@ -15,55 +15,43 @@ de cada serviço no [README](../README.md).
   produtos, pacotes e planos pelo menu ⋯ de cada card.
 - No ar na **Vercel** (conta pessoal), publicando a branch `main`.
 
+**Produtos NeuraFlow e conta** (integrados em dezembro de 2026)
+- NeuraBot, NeuraSheet e NeuraWave no NeuraPlace e no NeuraManager, com ativação depois da compra.
+- Checkout dentro do site (formulário do Mercado Pago), 2FA e passkeys, painel da NF e chat de suporte
+  ("Ajuda") que responde o FAQ. Detalhes em [SUPORTE.md](SUPORTE.md).
+
 **API (backend)**
 - Node + Express + PostgreSQL (SQL puro). As tabelas são criadas sozinhas quando a API liga.
 - Cadastro com checagem real do e-mail, login, recuperação de senha e perfil.
 - Compras pelo **Mercado Pago** (Pix, cartão e boleto), com webhook. A compra libera o NeuraManager.
 - Envio de e-mails pelo **Resend** (boas-vindas e recuperação de senha).
-- 28 testes automáticos (`cd backend && npm test`).
-- Pronta para o **Render** (`render.yaml`), mas **ainda não está no ar**.
+- 48 testes automáticos (`cd backend && npm test`).
+
+**No ar**
+- Banco no **Neon**, região AWS US East 1 (N. Virginia).
+- API no **Render**: `https://neurafield-api-fc01.onrender.com` (Blueprint do `render.yaml`).
+- Site na **Vercel**: `https://neurafield-plataform.vercel.app`, com `VITE_API_URL` apontando para a API.
+- Monitor do **UptimeRobot** em `/health` a cada 5 min, para a API grátis do Render não dormir.
+  O site também acorda a API ao abrir e mostra "Conectando ao servidor…" quando ela demora.
 
 ## ⏳ Próximos passos, em ordem
 
-### 1. Neon (banco): refazer na região certa (5 min)
-A região não muda depois de criada, e o banco precisa ficar perto da API.
-1. console.neon.tech → abra o projeto criado em South America → **Settings** → **Delete project**.
-   Ele está vazio, então não se perde nada.
-2. **New Project**:
-   - Name: `neurafield`;
-   - Region: **AWS US East 1 (N. Virginia)**.
-3. Botão **Connect** → deixe **Connection pooling** ligado → copie a linha `postgresql://...`.
-4. Guarde num bloco de notas. É a `DATABASE_URL` e **não vai no chat nem no GitHub**.
-
-### 2. Render (API): colocar no ar (10 min)
-1. render.com → **Sign up with GitHub** → autorize a organização **NeuraField**.
-2. **New +** → **Blueprint** → repositório `neurafield-page`, branch `main`.
-3. Preencha:
-   - `DATABASE_URL`: a linha do Neon;
-   - `ADMIN_EMAILS`: os e-mails que podem editar o catálogo, separados por vírgula;
-   - os outros podem ficar para depois.
-4. **Apply** e espere de 3 a 5 minutos.
-5. Teste: abra `https://ENDERECO-DA-API/health`. Tem que aparecer `"banco":"conectado"`.
-6. Mande no chat **só o endereço da API** e **o endereço do site na Vercel**. Com eles, o CORS
-   (permissão para o site falar com a API) e o `FRONTEND_URL` são ajustados no `render.yaml`.
+### 1. Render: Manual Sync do Blueprint
+Depois de cada mudança no `render.yaml` (como a `CHAVE_CIFRA`, que o código novo exige):
+Render → **Blueprints** → o blueprint → **Manual Sync**. Variáveis com `sync: false` continuam com o valor
+que você colou; as outras seguem o `render.yaml`.
 
 > Variáveis podem ser mudadas a qualquer hora: Render → serviço `neurafield-api` → aba **Environment** →
 > **Save Changes**. Ele reinicia sozinho.
 
-### 3. Vercel: ligar o site à API (3 min)
-Projeto → **Settings** → **Environment Variables** → `VITE_API_URL` = endereço da API →
-**Deployments** → **⋯** → **Redeploy**.
-
-### 4. Teste juntos
-Criar conta → sair → entrar → "esqueci a senha" → editar um produto com um e-mail administrador.
-
-### 5. Mercado Pago, com a conta de um responsável maior de 18 anos (15 min)
+### 2. Mercado Pago, com a conta de um responsável maior de 18 anos (15 min)
 1. mercadopago.com.br/developers → **Suas integrações** → **Criar aplicação**:
    - Pagamentos online;
    - Checkout Pro.
-2. **Credenciais de teste** → copie o **Access Token** (`TEST-...`) → Render: `MP_ACCESS_TOKEN`.
+2. **Credenciais de teste** → copie o **Access Token** (`TEST-...`) → Render: `MP_ACCESS_TOKEN`;
+   e a **Public Key** → Render: `MP_PUBLIC_KEY` (abre o pagamento dentro do site).
 3. **Webhooks** → **Configurar notificações**:
-   - URL: `https://ENDERECO-DA-API/pagamentos/webhook`;
+   - URL: `https://neurafield-api-fc01.onrender.com/pagamentos/webhook`;
    - evento: **Pagamentos**;
    - salve e copie a **Assinatura secreta** → Render: `MP_WEBHOOK_SECRET`.
 4. Teste uma compra com os cartões de teste do Mercado Pago.
@@ -71,7 +59,7 @@ Criar conta → sair → entrar → "esqueci a senha" → editar um produto com 
 > A conta fica no nome do responsável, e é para ela que vai o dinheiro. Os códigos de recuperação do 2FA ficam
 > guardados com o responsável também.
 
-### 6. Resend, para os e-mails (5 min)
+### 3. Resend, para os e-mails (5 min)
 resend.com → **API Keys** → **Create API Key** (Sending access) → copie na hora → Render: `RESEND_API_KEY`.
 Sem domínio próprio, ele só entrega no e-mail da própria conta Resend. Para testar, serve.
 
@@ -83,7 +71,6 @@ Sem domínio próprio, ele só entrega no e-mail da própria conta Resend. Para 
 
 ## 🧩 Depois do deploy (código)
 1. Confirmação de e-mail por link no cadastro.
-2. Verificação em duas etapas (app autenticador + códigos de recuperação).
 3. Foto de perfil (guardar as imagens, por exemplo no Cloudinary).
 4. API Keys de verdade (hoje só simulam no navegador).
 5. Configurações dos produtos no NeuraManager (hoje os interruptores são visuais).
@@ -91,8 +78,8 @@ Sem domínio próprio, ele só entrega no e-mail da própria conta Resend. Para 
 7. Páginas de Termos de uso e Privacidade, com ajuda de um responsável ou advogado.
 
 ## ❓ Pendências para decidir
-- **NeuraFlow/NeuraBot:** há trabalho em andamento na branch `backend/0002-ms-integracao-neuraflow`, que usa o
-  mesmo banco e a mesma API. Antes de mexer no backend, confirmar de quem é e em qual branch seguir.
+- **NeuraFlow no ar:** quando a neura-api estiver publicada, preencher `NEURAFLOW_URL` e
+  `NEURAFLOW_CHAVE_SERVICO` no Render (e `SUPORTE_USUARIO_ID` para o NeuraBot responder o chat de suporte).
 - **Hospedagem do site:** a Vercel grátis (Hobby) é só para uso não comercial. Antes de vender de verdade,
   migrar para a **Cloudflare Pages** (grátis e permite uso comercial; leva uns 10 min).
 - **Conta antiga da Vercel:** pedir ao suporte (vercel.com/help), pelo Gmail da NF, para apagar a conta.
