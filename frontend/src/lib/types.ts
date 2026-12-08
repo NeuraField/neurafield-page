@@ -22,7 +22,11 @@ export interface User {
   plano: string;
   planoExpiraEm?: string | null;
   produtos: string[];
+  /** Nível que vale para limites: essencial (plano ou produto avulso), core ou proprietario. */
+  nivel?: 'essencial' | 'core' | 'proprietario' | null;
   temAcessoManager: boolean;
+  /** Conta da própria NeuraField: plano máximo e todos os produtos. */
+  proprietario?: boolean;
   preferencias: Partial<Preferences>;
   twoFactorAtivo: boolean;
 }
@@ -57,17 +61,46 @@ export type PlanInput = Pick<Plan, 'nome' | 'descricao' | 'precoMensal' | 'preco
 
 export type OrderStatus = 'pendente' | 'pago' | 'em_analise' | 'recusado' | 'cancelado' | 'reembolsado';
 
+/** Conta que o NeuraBot / a NeuraWave vai gerenciar (informada na compra, sem chave de API). */
+export type RedeGerenciada = 'whatsapp' | 'telegram' | 'instagram' | 'tiktok';
+export interface Ativacao { usuario: string; email: string; redes: RedeGerenciada[] }
+
 export interface Order {
   id: string;
   status: OrderStatus;
   total: number;
   moeda: string;
   checkoutUrl: string | null;
+  /** Preferência do Mercado Pago (habilita "pagar com a conta Mercado Pago" no formulário) */
+  preferenceId: string | null;
   pagoEm: string | null;
   criadoEm: string;
-  itens: { tipo: 'plano' | 'produto'; descricao: string; ciclo: string | null; quantidade: number; precoUnit: number }[];
+  itens: { tipo: 'plano' | 'produto'; descricao: string; ciclo: string | null; quantidade: number; precoUnit: number;
+    ativacao: Ativacao | null }[];
 }
 
 export type CartItem =
   | { tipo: 'plano'; slug: string; ciclo: 'mensal' | 'anual' }
-  | { tipo: 'produto'; slug: string; quantidade?: number };
+  | { tipo: 'produto'; slug: string; quantidade?: number; ativacao?: Ativacao };
+
+/** O que o checkout do site pode oferecer (GET /pagamentos/config). */
+export interface PagamentoConfig { publicKey: string | null; configurado: boolean; simulado: boolean }
+
+/** Resultado de um pagamento feito no formulário do site. */
+export interface Pagamento {
+  id: string;
+  status: string;            // approved | pending | in_process | rejected ...
+  statusDetalhe: string;
+  metodo: string;
+  pix: { qrCode: string; qrCodeBase64: string; link: string } | null;
+  boletoUrl: string | null;
+}
+
+/** Configuração de cada produto no NeuraManager (aba Personalizar e Acessibilidade). */
+export interface ConfigProduto {
+  notificacoes?: { email?: boolean; resumoSemanal?: boolean; alertas?: boolean };
+  personalizacao?: { apelido?: string; cor?: string; densidade?: 'confortavel' | 'compacta'; periodoMetricas?: 7 | 30 | 90 };
+  acessibilidade?: { textoMaior?: boolean; altoContraste?: boolean; reduzirAnimacoes?: boolean; leituraSimples?: boolean;
+    descreverGraficos?: boolean };
+}
+export interface ProdutoSettings { ativacao: Ativacao | null; config: ConfigProduto; atualizadoEm: string | null }

@@ -4,7 +4,18 @@
  * e os erros chegam como ApiError com a mensagem em português vinda da API.
  */
 import { config } from './config';
-import type { CartItem, Order, Plan, PlanInput, Preferences, Product, ProductInput, User } from './types';
+import type {
+  AnaliseSheet, Aprendizados, Briefing, Canal, ConfigBot, Conversa, Mensagem, NovoPost, OpcoesConexao, PlanoConteudo, PostAgendado,
+  ProdutoNeura, RespostaChat, Desempenho, UsoIA, MetricasProduto,
+} from './neuraflow';
+import type {
+  Ativacao, CartItem, ConfigProduto, Order, Pagamento, PagamentoConfig, Plan, PlanInput, Preferences, Product, ProductInput,
+  ProdutoSettings, User,
+} from './types';
+import type {
+  Backup, Chamado, DadosPlanilha, Despesa, Escopo, ListaFontes, ListaMemorias, ListaPlanilhas, Memoria, NeuraConfig, NovaFonte,
+  PainelNF, Planilha, RecursosPlano, RespostaSuporte, ResumoSeguranca, TabelaPlanos, VersaoPlanilha, Fonte,
+} from './neura';
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public campo?: string) { super(message); }
@@ -18,40 +29,87 @@ let onUnauthorized: (() => void) | null = null;
 export const setToken = (t: string | null) => { token = t; };
 export const setUnauthorizedHandler = (fn: () => void) => { onUnauthorized = fn; };
 
-async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+/**
+ * No plano grátis do Render a API "dorme" após ~15 min sem uso e leva até ~1 min para acordar.
+ * Chamadas que passam de LENTA_MS avisam os ouvintes (o aviso "Conectando ao servidor…").
+ */
+const LENTA_MS = 2500;
+let lentas = 0;
+const ouvintesLentidao = new Set<(lenta: boolean) => void>();
+export const onLentidao = (fn: (lenta: boolean) => void) => { ouvintesLentidao.add(fn); return () => { ouvintesLentidao.delete(fn); }; };
+const avisarLentidao = (delta: number) => {
+  const antes = lentas > 0;
+  lentas += delta;
+  if (antes !== lentas > 0) ouvintesLentidao.forEach((fn) => fn(lentas > 0));
+};
+
+/** Acorda a API assim que o site abre, para ela já estar pronta quando a pessoa clicar em algo. */
+export function acordarApi() {
+  fetch(config.API_URL + '/health', { cache: 'no-store' }).catch(() => { /* sem rede: as telas tratam */ });
+}
+
+/** Faz a chamada e trata erros. Aceita JSON ou FormData (upload de arquivo). */
+async function enviar(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
+  let marcouLenta = false;
+  const timer = setTimeout(() => { marcouLenta = true; avisarLentidao(1); }, LENTA_MS);
+  try {
+    return await enviarAgora(method, path, body, signal);
+  } finally {
+    clearTimeout(timer);
+    if (marcouLenta) avisarLentidao(-1);
+  }
+}
+
+async function enviarAgora(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
+  const form = body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(config.API_URL + path, {
       method,
       signal,
       headers: {
-        'Content-Type': 'application/json',
+        ...(form || body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
     });
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err;
     throw new ApiError('Não foi possível conectar ao servidor. Verifique sua internet ou tente em instantes.', 0);
   }
-
-  let data: any = {};
-  try { data = await res.json(); } catch { /* resposta sem corpo */ }
-
   if (!res.ok) {
+    let data: any = {};
+    try { data = await res.json(); } catch { /* resposta sem corpo */ }
     if (res.status === 401 && token && onUnauthorized) onUnauthorized();
     throw new ApiError(data.erro || 'Erro de comunicação com o servidor.', res.status, data.campo);
   }
-  return data as T;
+  return res;
+}
+
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const res = await enviar(method, path, body, signal);
+  try { return (await res.json()) as T; } catch { return {} as T; }
+}
+
+/** Baixa um arquivo gerado pela API (ex.: relatório .xlsx do NeuraSheet). Sem corpo = GET. */
+async function baixar(path: string, body?: FormData): Promise<{ blob: Blob; nome: string }> {
+  const res = await enviar(body ? 'POST' : 'GET', path, body);
+  const nome = /filename="?([^"]+)"?/.exec(res.headers.get('content-disposition') || '')?.[1] || 'arquivo';
+  return { blob: await res.blob(), nome };
 }
 
 type Sessao = { token: string; usuario: User };
+/** Login com 2FA ligado: a senha só libera a segunda etapa. */
+export type RespostaLogin = Sessao | { precisa2fa: true; etapa: string };
 
 export const api = {
   health: () => request<{ status: string; banco: string }>('GET', '/health'),
 
   auth: {
-    login: (email: string, senha: string) => request<Sessao>('POST', '/auth/login', { email, senha }),
+    login: (email: string, senha: string) => request<RespostaLogin>('POST', '/auth/login', { email, senha }),
+    login2fa: (etapa: string, codigo: string) => request<Sessao>('POST', '/auth/login/2fa', { etapa, codigo }),
+    passkeyOpcoes: () => request<{ desafioId: string; opcoes: any }>('POST', '/auth/passkey/opcoes'),
+    passkey: (desafioId: string, resposta: unknown) => request<Sessao>('POST', '/auth/passkey', { desafioId, resposta }),
     cadastro: (nome: string, email: string, senha: string) => request<Sessao>('POST', '/auth/cadastro', { nome, email, senha }),
     recuperar: (email: string) => request<{ mensagem: string }>('POST', '/auth/recuperar-senha', { email }),
     redefinir: (tokenReset: string, senha: string) => request<{ mensagem: string }>('POST', '/auth/redefinir-senha', { token: tokenReset, senha }),
@@ -60,7 +118,8 @@ export const api = {
   usuario: {
     perfil: () => request<{ usuario: User }>('GET', '/usuarios/perfil'),
     atualizar: (d: { nome?: string; email?: string }) => request<{ usuario: User }>('PATCH', '/usuarios/perfil', d),
-    trocarSenha: (atual: string, nova: string) => request<{ mensagem: string }>('PUT', '/usuarios/senha', { atual, nova }),
+    trocarSenha: (atual: string, nova: string, sairDosOutros = false) =>
+      request<{ mensagem: string; token?: string }>('PUT', '/usuarios/senha', { atual, nova, sairDosOutros }),
     preferencias: (p: Partial<Preferences>) => request<{ preferencias: Partial<Preferences> }>('PUT', '/usuarios/preferencias', p),
   },
 
@@ -68,6 +127,43 @@ export const api = {
     planos: (signal?: AbortSignal) => request<{ planos: Plan[] }>('GET', '/planos', undefined, signal),
     produtos: (avulsos: boolean, signal?: AbortSignal) =>
       request<{ produtos: Product[] }>('GET', `/produtos?avulsos=${avulsos}`, undefined, signal),
+    produto: (slug: string) => request<{ produto: Product }>('GET', `/produtos/${encodeURIComponent(slug)}`),
+    /** O que cada plano libera (créditos de IA, memória, prompts, planilhas...). */
+    recursos: () => request<TabelaPlanos>('GET', '/planos/recursos'),
+  },
+
+  seguranca: {
+    resumo: () => request<ResumoSeguranca>('GET', '/seguranca'),
+    iniciar2fa: () => request<{ segredo: string; url: string }>('POST', '/seguranca/2fa/iniciar'),
+    confirmar2fa: (codigo: string) => request<{ codigos: string[] }>('POST', '/seguranca/2fa/confirmar', { codigo }),
+    desligar2fa: (senha: string, codigo: string) => request<{ mensagem: string }>('POST', '/seguranca/2fa/desligar', { senha, codigo }),
+    novosCodigos: (senha: string) => request<{ codigos: string[] }>('POST', '/seguranca/codigos-recuperacao', { senha }),
+    passkeyOpcoes: () => request<{ desafioId: string; opcoes: any }>('POST', '/seguranca/passkeys/opcoes'),
+    criarPasskey: (desafioId: string, resposta: unknown, nome: string) =>
+      request<ResumoSeguranca['passkeys']>('POST', '/seguranca/passkeys', { desafioId, resposta, nome }),
+    removerPasskey: (id: string) => request<{ removida: boolean }>('DELETE', `/seguranca/passkeys/${id}`),
+    sairDeTodos: () => request<{ token: string }>('POST', '/seguranca/sessoes/sair-de-todos'),
+    exportar: () => baixar('/seguranca/exportar-dados'),
+    backups: () => request<{ dias: number; itens: Backup[] }>('GET', '/seguranca/backups'),
+    criarBackup: () => request<Backup>('POST', '/seguranca/backups'),
+    baixarBackup: (id: string) => baixar(`/seguranca/backups/${id}`),
+    apagarBackup: (id: string) => request<{ removido: boolean }>('DELETE', `/seguranca/backups/${id}`),
+  },
+
+  suporte: {
+    mensagem: (d: { mensagem: string; conversaId: string; email?: string }) => request<RespostaSuporte>('POST', '/suporte/mensagem', d),
+    chamado: (d: { conversaId: string; email: string; mensagem: string }) =>
+      request<{ chamado: string; mensagem: string }>('POST', '/suporte/chamado', d),
+  },
+
+  /** Painel interno da NF (administradores). */
+  painel: {
+    resumo: (meses = 12) => request<PainelNF>('GET', `/nf-painel?meses=${meses}`),
+    despesas: () => request<Despesa[]>('GET', '/nf-painel/despesas'),
+    criarDespesa: (d: Omit<Despesa, 'id'>) => request<{ id: string }>('POST', '/nf-painel/despesas', d),
+    apagarDespesa: (id: string) => request<{ removida: boolean }>('DELETE', `/nf-painel/despesas/${id}`),
+    chamados: () => request<Chamado[]>('GET', '/nf-painel/suporte'),
+    statusChamado: (id: string, status: Chamado['status']) => request<{ ok: boolean }>('PATCH', `/nf-painel/suporte/${id}`, { status }),
   },
 
   /** Só para administradores (e-mails em ADMIN_EMAILS no backend). */
@@ -85,14 +181,98 @@ export const api = {
     listar: () => request<{ pedidos: Order[] }>('GET', '/pedidos'),
     detalhe: (id: string, paymentId?: string | null) =>
       request<{ pedido: Order }>('GET', `/pedidos/${id}${paymentId ? `?payment_id=${encodeURIComponent(paymentId)}` : ''}`),
+    /** Dados do formulário do Mercado Pago (o cartão vira um token no navegador; o número nunca chega aqui). */
+    pagar: (id: string, dados: unknown) => request<{ pedido: Order; pagamento: Pagamento }>('POST', `/pedidos/${id}/pagar`, dados),
+    /** Só em teste (PAGAMENTO_SIMULADO=true no backend). */
+    simular: (id: string) => request<{ pedido: Order }>('POST', `/pedidos/${id}/simular`),
+  },
+
+  pagamentos: {
+    config: () => request<PagamentoConfig>('GET', '/pagamentos/config'),
   },
 
   manager: {
     resumo: () => request<{
       plano: { slug: string; expiraEm: string | null };
       estatisticas: { produtosAtivos: number; apiKeys: number; pedidos: number };
-      produtos: { slug: string; nome: string; categoria: string; status: string; expiraEm: string | null; desde: string }[];
+      produtos: { slug: string; nome: string; categoria: string; status: string; expiraEm: string | null; desde: string;
+        ativacao: Ativacao | null }[];
       atividade: { pedidoId: string; status: string; total: number; data: string }[];
     }>('GET', '/manager/resumo'),
+    config: (slug: string) => request<ProdutoSettings>('GET', `/manager/produtos/${slug}/config`),
+    salvarConfig: (slug: string, d: { config?: ConfigProduto; ativacao?: Ativacao }) =>
+      request<ProdutoSettings>('PATCH', `/manager/produtos/${slug}/config`, d),
+  },
+
+  /** Produtos NeuraFlow. O backend do site confere a compra e repassa para a neura-api. */
+  neuraflow: {
+    status: () => request<{ status: string; ia: 'conectada' | 'demonstracao'; modelo: string }>('GET', '/neuraflow/status'),
+    uso: () => request<UsoIA>('GET', '/neuraflow/uso'),
+    metricas: (p: ProdutoNeura, dias = 30) => request<MetricasProduto>('GET', `/neuraflow/metricas/${p}?dias=${dias}`),
+    bot: {
+      config: () => request<ConfigBot>('GET', '/neuraflow/bot/config'),
+      salvar: (c: ConfigBot) => request<ConfigBot>('PUT', '/neuraflow/bot/config', c),
+      chat: (mensagem: string, conversa_id?: string) => request<RespostaChat>('POST', '/neuraflow/bot/chat', { mensagem, conversa_id }),
+      conversas: () => request<Conversa[]>('GET', '/neuraflow/bot/conversas'),
+      conversa: (id: string) => request<{ conversa_id: string; mensagens: Mensagem[] }>('GET', `/neuraflow/bot/conversas/${encodeURIComponent(id)}`),
+      conectarTelegram: (tokenBot: string) => request<Canal>('POST', '/neuraflow/bot/canais/telegram', { token: tokenBot }),
+    },
+    conectar: {
+      opcoes: () => request<OpcoesConexao>('GET', '/neuraflow/conectar/opcoes'),
+      iniciar: (rede: 'instagram' | 'tiktok') => request<{ url: string }>('POST', `/neuraflow/conectar/${rede}/iniciar`),
+      whatsapp: (d: { code: string; phone_number_id: string; waba_id: string }) => request<Canal>('POST', '/neuraflow/conectar/whatsapp', d),
+    },
+    canais: {
+      listar: () => request<Canal[]>('GET', '/neuraflow/canais'),
+      remover: (id: string) => request<{ removido: boolean }>('DELETE', `/neuraflow/canais/${id}`),
+    },
+    preferencias: {
+      ler: <T extends object>(p: ProdutoNeura) => request<Partial<T>>('GET', `/neuraflow/preferencias/${p}`),
+      salvar: <T extends object>(p: ProdutoNeura, d: T) => request<T>('PUT', `/neuraflow/preferencias/${p}`, d),
+    },
+    neura: {
+      config: () => request<NeuraConfig>('GET', '/neuraflow/neura/config'),
+      salvarPrompt: (escopo: Escopo, prompt: string) => request<NeuraConfig>('PUT', `/neuraflow/neura/prompts/${escopo}`, { prompt }),
+      opcoes: (o: Partial<NeuraConfig['opcoes']>) => request<NeuraConfig>('PATCH', '/neuraflow/neura/opcoes', o),
+      memorias: (produto?: Escopo, busca = '') => request<ListaMemorias>('GET',
+        `/neuraflow/neura/memorias?${new URLSearchParams({ ...(produto ? { produto } : {}), ...(busca ? { busca } : {}) })}`),
+      lembrar: (texto: string, produto: Escopo) => request<Memoria>('POST', '/neuraflow/neura/memorias', { texto, produto }),
+      esquecer: (id: number) => request<{ removida: boolean }>('DELETE', `/neuraflow/neura/memorias/${id}`),
+      limpar: (produto?: Escopo) => request<{ removidas: number }>('DELETE', `/neuraflow/neura/memorias${produto ? `?produto=${produto}` : ''}`),
+      recursos: () => request<RecursosPlano>('GET', '/neuraflow/neura/recursos'),
+    },
+    sheet: {
+      analisar: (f: FormData) => request<AnaliseSheet>('POST', '/neuraflow/sheet/analisar', f),
+      relatorio: (f: FormData) => baixar('/neuraflow/sheet/relatorio', f),
+      planilhas: () => request<ListaPlanilhas>('GET', '/neuraflow/sheet/planilhas'),
+      subir: (f: FormData) => request<Planilha>('POST', '/neuraflow/sheet/planilhas', f),
+      nova: (nome: string) => request<Planilha>('POST', '/neuraflow/sheet/planilhas/nova', { nome }),
+      criarComIa: (pedido: string) => request<Planilha>('POST', '/neuraflow/sheet/planilhas/criar-com-ia', { pedido }),
+      abrir: (id: string) => request<Planilha>('GET', `/neuraflow/sheet/planilhas/${id}`),
+      salvar: (id: string, d: Partial<DadosPlanilha> & { nome?: string }) => request<Planilha>('PUT', `/neuraflow/sheet/planilhas/${id}`, d),
+      apagar: (id: string) => request<{ removida: boolean }>('DELETE', `/neuraflow/sheet/planilhas/${id}`),
+      versoes: (id: string) => request<VersaoPlanilha[]>('GET', `/neuraflow/sheet/planilhas/${id}/versoes`),
+      restaurar: (id: string, versao: number) => request<Planilha>('POST', `/neuraflow/sheet/planilhas/${id}/versoes/${versao}/restaurar`),
+      baixar: (id: string, formato: 'xlsx' | 'csv') => baixar(`/neuraflow/sheet/planilhas/${id}/baixar?formato=${formato}`),
+      relatorioGuardada: (id: string) => baixar(`/neuraflow/sheet/planilhas/${id}/relatorio`),
+      alterarComIa: (id: string, pedido: string) => request<Planilha>('POST', `/neuraflow/sheet/planilhas/${id}/alterar-com-ia`, { pedido }),
+      organizar: (id: string) => request<Planilha>('POST', `/neuraflow/sheet/planilhas/${id}/organizar`, {}),
+      analisarGuardada: (id: string, f: FormData) => request<AnaliseSheet>('POST', `/neuraflow/sheet/planilhas/${id}/analisar`, f),
+      fontes: () => request<ListaFontes>('GET', '/neuraflow/sheet/fontes'),
+      criarFonte: (d: NovaFonte) => request<Fonte>('POST', '/neuraflow/sheet/fontes', d),
+      apagarFonte: (id: string) => request<{ removida: boolean }>('DELETE', `/neuraflow/sheet/fontes/${id}`),
+      buscarFonte: (id: string) => request<{ linhas_recebidas: number; planilha: Planilha }>('POST', `/neuraflow/sheet/fontes/${id}/buscar`),
+    },
+    wave: {
+      plano: (b: Briefing) => request<PlanoConteudo>('POST', '/neuraflow/wave/plano', b),
+      agendar: (p: NovoPost) => request<PostAgendado>('POST', '/neuraflow/wave/posts', p),
+      posts: () => request<PostAgendado[]>('GET', '/neuraflow/wave/posts'),
+      cancelar: (id: string) => request<{ status: string }>('DELETE', `/neuraflow/wave/posts/${id}`),
+      desempenho: () => request<Desempenho>('GET', '/neuraflow/wave/desempenho'),
+      atualizarDesempenho: () => request<Desempenho>('POST', '/neuraflow/wave/desempenho/atualizar'),
+      analisar: () => request<Aprendizados>('POST', '/neuraflow/wave/desempenho/analisar'),
+      comentarios: (id: string, abertos: boolean) =>
+        request<{ comentarios: string }>('POST', `/neuraflow/wave/posts/${id}/comentarios`, { abertos }),
+    },
   },
 };

@@ -10,7 +10,7 @@ function Brand() {
   return (
     <Link to="/" className="brand" aria-label="NeuraField, ir para o início" style={{ padding: 0 }}>
       <img src={asset('assets/imgs/nflogo.png')} alt="" />
-      <span><span className="brand-name">Neura<span>Field</span></span><span className="brand-tag">Plataforma corporativa</span></span>
+      <span><span className="brand-name">Neura<span>Field</span></span><span className="brand-tag">Plataforma</span></span>
     </Link>
   );
 }
@@ -23,13 +23,13 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         <div className="grid-bg" />
         <Brand />
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
-          <h2>Tudo o que o seu projeto precisa, <span className="gradient-text">em um único campo.</span></h2>
-          <p>Produtos, parceiros e gestão em uma plataforma segura e acessível.</p>
+          <h2>Ferramentas simples para <span className="gradient-text">o dia a dia do seu negócio.</span></h2>
+          <p>Atendimento, planilhas e redes sociais, tudo gerenciado em um lugar.</p>
         </motion.div>
         <motion.ul className="auth-features" initial="h" animate="s"
           variants={{ h: {}, s: { transition: { staggerChildren: 0.1, delayChildren: 0.3 } } }}>
-          {([[ShieldCheck, 'Senhas criptografadas e e-mail verificado'], [KeyRound, 'API Keys para integrar seus sites'],
-            [Zap, 'Pagamento seguro pelo Mercado Pago']] as const).map(([Icon, t]) => (
+          {([[ShieldCheck, 'Senha criptografada e e-mail verificado'], [KeyRound, 'Sem chave de API para configurar'],
+            [Zap, 'Pagamento pelo Mercado Pago']] as const).map(([Icon, t]) => (
             <motion.li key={t} variants={{ h: { opacity: 0, x: -12 }, s: { opacity: 1, x: 0 } }}>
               <span className="icon-tile" style={{ width: 34, height: 34 }}><Icon className="icon" /></span>{t}
             </motion.li>

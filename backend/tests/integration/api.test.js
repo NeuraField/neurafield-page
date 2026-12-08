@@ -93,8 +93,8 @@ test('troca de senha confere a senha atual', async () => {
 
 test('catálogo lista planos e separa produtos de pacotes avulsos', async () => {
   const planos = await t.api('GET', '/planos');
-  assert.equal(planos.data.planos.length, 3);
-  assert.equal(planos.data.planos.find((p) => p.destaque).slug, 'profissional');
+  assert.equal(planos.data.planos.length, 2);
+  assert.equal(planos.data.planos.find((p) => p.destaque).slug, 'core');
 
   const produtos = await t.api('GET', '/produtos?avulsos=false');
   assert.ok(produtos.data.produtos.every((p) => p.recorrencia !== 'unico'));
@@ -110,18 +110,18 @@ test('NeuraManager fica bloqueado antes da compra', async () => {
 let pedidoId;
 test('checkout usa o preço do banco e devolve a URL do Mercado Pago', async () => {
   const r = await t.api('POST', '/pedidos/checkout', {
-    token, body: { itens: [{ tipo: 'produto', slug: 'produto-01' }, { tipo: 'plano', slug: 'profissional', ciclo: 'anual' }] },
+    token, body: { itens: [{ tipo: 'produto', slug: 'neurasheet' }, { tipo: 'plano', slug: 'core', ciclo: 'anual' }] },
   });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   assert.match(r.data.checkoutUrl, /mercadopago/);
   assert.equal(r.data.pedido.status, 'pendente');
-  assert.equal(r.data.pedido.total, 4990 + 79900);
+  assert.equal(r.data.pedido.total, 2990 + 299900);
   pedidoId = r.data.pedido.id;
 });
 
 test('checkout recusa dois planos e produto inexistente', async () => {
   let r = await t.api('POST', '/pedidos/checkout', {
-    token, body: { itens: [{ tipo: 'plano', slug: 'essencial' }, { tipo: 'plano', slug: 'profissional' }] },
+    token, body: { itens: [{ tipo: 'plano', slug: 'essencial' }, { tipo: 'plano', slug: 'core' }] },
   });
   assert.equal(r.status, 400);
   r = await t.api('POST', '/pedidos/checkout', { token, body: { itens: [{ tipo: 'produto', slug: 'nao-existe' }] } });
@@ -140,7 +140,7 @@ test('webhook com valor diferente do pedido NÃO libera nada', async () => {
 });
 
 test('webhook aprovado libera produto e plano; repetir o aviso não duplica', async () => {
-  t.pagamentosFalsos.set('222', { id: '222', status: 'approved', pedidoId, valorCentavos: 84890, moeda: 'BRL' });
+  t.pagamentosFalsos.set('222', { id: '222', status: 'approved', pedidoId, valorCentavos: 302890, moeda: 'BRL' });
   for (let i = 0; i < 2; i++) {
     const r = await t.api('POST', '/pagamentos/webhook?data.id=222&type=payment', {
       body: { type: 'payment', action: 'payment.updated', data: { id: '222' } }, headers: { 'x-request-id': `req-${i}` },
@@ -151,8 +151,10 @@ test('webhook aprovado libera produto e plano; repetir o aviso não duplica', as
   assert.equal(p.data.pedido.status, 'pago');
 
   const perfil = await t.api('GET', '/usuarios/perfil', { token });
-  assert.equal(perfil.data.usuario.plano, 'profissional');
-  assert.deepEqual(perfil.data.usuario.produtos, ['produto-01']);
+  assert.equal(perfil.data.usuario.plano, 'core');
+  // O plano Core inclui os três produtos da NeuraFlow
+  assert.deepEqual([...perfil.data.usuario.produtos].sort(), ['neurabot', 'neurasheet', 'neurawave']);
+  assert.equal(perfil.data.usuario.nivel, 'core');
   assert.equal(perfil.data.usuario.temAcessoManager, true);
 
   const expira = new Date(perfil.data.usuario.planoExpiraEm);
@@ -170,7 +172,7 @@ test('NeuraManager libera depois da compra', async () => {
 });
 
 test('reembolso revoga o produto e o plano', async () => {
-  t.pagamentosFalsos.set('222', { id: '222', status: 'refunded', pedidoId, valorCentavos: 84890, moeda: 'BRL' });
+  t.pagamentosFalsos.set('222', { id: '222', status: 'refunded', pedidoId, valorCentavos: 302890, moeda: 'BRL' });
   await t.api('POST', '/pagamentos/webhook?data.id=222&type=payment', { body: { type: 'payment', data: { id: '222' } } });
   const perfil = await t.api('GET', '/usuarios/perfil', { token });
   assert.equal(perfil.data.usuario.plano, 'gratuito');

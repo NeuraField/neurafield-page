@@ -1,102 +1,83 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Briefcase, Code2, Lock, Package, Plug, Plus, Receipt, Sparkles, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bot, Briefcase, Check, Code2, Megaphone, Package, Plug, Plus, Receipt, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useIsAdmin, useProductAdmin } from '../components/admin/CatalogAdmin';
 import { Button } from '../components/ui/Button';
-import { ChipGroup } from '../components/ui/ChipGroup';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Reveal } from '../components/ui/Reveal';
-import { SpotlightCard } from '../components/ui/Spotlight';
+import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../hooks/useCatalog';
 import { useCheckout } from '../hooks/useCheckout';
 import { money } from '../lib/format';
-import type { Categoria } from '../lib/types';
+import { infoProduto } from '../lib/neuraflow';
+import type { Categoria, Product } from '../lib/types';
 
-const CAT: Record<Categoria, { label: string; tag: string; icon: LucideIcon }> = {
-  software:   { label: 'Software',   tag: 'tag-cyan',   icon: Code2 },
-  servico:    { label: 'Serviço',    tag: 'tag-purple', icon: Briefcase },
-  pacote:     { label: 'Pacote',     tag: 'tag-warn',   icon: Package },
-  integracao: { label: 'Integração', tag: 'tag-green',  icon: Plug },
-};
-
-type Filtro = 'all' | Categoria;
-type Ordem = 'relevancia' | 'menor' | 'maior';
+const ICONE_CAT: Record<Categoria, LucideIcon> = { software: Code2, servico: Briefcase, pacote: Package, integracao: Plug };
+const ICONE_NEURA: Record<string, LucideIcon> = { neurabot: Bot, neurasheet: BarChart3, neurawave: Megaphone };
 
 export default function Place() {
   const { data, setData, loading, offline } = useProducts();
+  const { user, isDemo } = useAuth();
   const isAdmin = useIsAdmin();
   const adm = useProductAdmin(setData, { recorrencia: 'mensal' }, (p) => p.recorrencia !== 'unico');
   const { comprar, loadingKey } = useCheckout();
-  const [filtro, setFiltro] = useState<Filtro>('all');
-  const [ordem, setOrdem] = useState<Ordem>('relevancia');
 
+  // Produtos da NeuraFlow primeiro, na ordem em que aparecem no NeuraManager
   const lista = useMemo(() => {
-    const l = (data || []).filter((p) => filtro === 'all' || p.categoria === filtro);
-    if (ordem === 'menor') return [...l].sort((a, b) => a.preco - b.preco);
-    if (ordem === 'maior') return [...l].sort((a, b) => b.preco - a.preco);
-    return l;
-  }, [data, filtro, ordem]);
+    const ordem = (p: Product) => (infoProduto(p.slug) ? ['neurabot', 'neurasheet', 'neurawave'].indexOf(p.slug) : 10);
+    return [...(data || [])].sort((a, b) => ordem(a) - ordem(b));
+  }, [data]);
 
   return (
     <>
-      <PageHeader eyebrow="NeuraPlace · Marketplace" title="Neura" highlight="Place"
-        subtitle="Produtos e serviços tecnológicos de ponta. Escolha, compare e adquira as ferramentas que impulsionam o seu projeto."
+      <PageHeader eyebrow="NeuraPlace" title="Neura" highlight="Place"
+        subtitle="Escolha uma ferramenta, pague em poucos passos e use na hora pelo NeuraManager."
         actions={<>
           {isAdmin && <Button variant="outline" onClick={adm.novo}><Plus className="icon" />Novo produto</Button>}
           <Button variant="ghost" to="/conta/pedidos"><Receipt className="icon" />Meus pedidos</Button>
-          <Button to="/conta/planos">Ver planos</Button>
         </>} />
 
       <div className="content">
-        <Reveal className="notice">
-          <Lock className="icon icon-lg" />
-          <p>Ao concluir a compra de qualquer produto, o <strong>NeuraManager</strong> é liberado automaticamente na sua conta.
-            Pagamento processado com segurança pelo <strong>Mercado Pago</strong> (Pix, cartão ou boleto).</p>
-        </Reveal>
         {offline && (
           <div className="notice notice-warn"><TriangleAlert className="icon" />
-            <p>Não conseguimos falar com o servidor agora. Os produtos abaixo são uma prévia; a compra fica disponível quando a API voltar.</p></div>
+            <p>Não conseguimos falar com o servidor agora. Os produtos abaixo são uma prévia; a compra volta quando a conexão voltar.</p></div>
         )}
 
-        <div className="toolbar">
-          <ChipGroup<Filtro> label="Filtrar por categoria" value={filtro} onChange={setFiltro} options={[
-            { value: 'all', label: 'Todos' }, { value: 'software', label: 'Software' }, { value: 'servico', label: 'Serviços' },
-            { value: 'pacote', label: 'Pacotes' }, { value: 'integracao', label: 'Integrações' },
-          ]} />
-          <div className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <label htmlFor="ordem">Ordenar por</label>
-            <select id="ordem" className="select" style={{ width: 'auto', minHeight: 40 }} value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
-              <option value="relevancia">Mais relevantes</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option>
-            </select>
-          </div>
-        </div>
-
-        <motion.div layout className="cards-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(250px, 100%), 1fr))' }}>
-          {loading && Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton" style={{ height: 330, borderRadius: 20 }} />)}
+        <motion.div layout className="cards-grid place-grid">
+          {loading && Array.from({ length: 3 }, (_, i) => <div key={i} className="skeleton" style={{ height: 380, borderRadius: 16 }} />)}
           <AnimatePresence mode="popLayout">
             {lista.map((p) => {
-              const c = CAT[p.categoria];
+              const info = infoProduto(p.slug);
+              const Icone = ICONE_NEURA[p.slug] || ICONE_CAT[p.categoria];
+              const tem = Boolean(user && !isDemo && user.produtos.includes(p.slug));
               return (
-                <motion.div key={p.slug} layout initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} style={{ display: 'flex' }}>
-                  <SpotlightCard as="article" className="product card-link" style={{ flex: 1 }}>
-                    <div className="product-media">
-                      <c.icon className="icon" aria-hidden />
-                      <span className={`tag ${c.tag}`}>{c.label}</span>
-                      {p.destaque && <span className="tag tag-purple badge-star"><Sparkles className="icon" style={{ width: 12, height: 12 }} />Destaque</span>}
-                    </div>
-                    <div className="product-body">
-                      <div className="card-title-row">
-                        <h3 className="card-title" style={{ fontSize: 18 }}>{p.nome}</h3>
-                        {isAdmin && adm.menu(p)}
-                      </div>
-                      <p className="card-text" style={{ flex: 1 }}>{p.descricao}</p>
-                      <div className="price"><b>{money(p.preco)}</b><span>/ {p.recorrencia === 'anual' ? 'ano' : 'mês'}</span></div>
-                      <Button block disabled={offline} loading={loadingKey === p.slug}
-                        onClick={() => comprar([{ tipo: 'produto', slug: p.slug }], p.slug)}>Comprar</Button>
-                    </div>
-                  </SpotlightCard>
-                </motion.div>
+                <motion.article key={p.slug} layout className="card place-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
+                  <div className="card-title-row">
+                    <span className="place-icon"><Icone className="icon" aria-hidden /></span>
+                    {isAdmin && adm.menu(p)}
+                  </div>
+                  <div>
+                    <h3 className="card-title place-name">{p.nome}</h3>
+                    <p className="card-text">{info?.descricao || p.descricao}</p>
+                  </div>
+                  {info && (
+                    <ul className="check-list">
+                      {info.faz.map((f) => <li key={f}><Check className="icon icon-sm" />{f}</li>)}
+                    </ul>
+                  )}
+                  {info && (
+                    <p className="place-meta">{info.redes.length ? `Funciona em ${info.redes.map((r) => r.nome).join(' e ')}. Sem chave de API.`
+                      : 'Usado direto no NeuraManager.'}</p>
+                  )}
+                  <div className="place-foot">
+                    <div className="price"><b>{money(p.preco)}</b><span>/ {p.recorrencia === 'anual' ? 'ano' : 'mês'}</span></div>
+                    {tem
+                      ? <Button variant="ghost" to={info ? `/neuramanager/${p.slug}` : '/neuramanager'}>Abrir</Button>
+                      : <Button disabled={offline} loading={loadingKey === p.slug}
+                          onClick={() => comprar([{ tipo: 'produto', slug: p.slug }], p.slug)}>Comprar</Button>}
+                  </div>
+                </motion.article>
               );
             })}
           </AnimatePresence>
@@ -105,10 +86,21 @@ export default function Place() {
         {isAdmin && adm.dialogs}
 
         <Reveal>
+          <section className="place-how">
+            <h2 className="section-title">Como funciona</h2>
+            <ol className="steps-inline">
+              <li><b>1</b><span>Escolha o produto e clique em Comprar. Se ainda não tiver conta, você cria uma na hora.</span></li>
+              <li><b>2</b><span>Pague com cartão, Pix ou boleto, sem sair do site. Processado pelo Mercado Pago.</span></li>
+              <li><b>3</b><span>Pagamento aprovado, o produto aparece no NeuraManager, pronto para configurar.</span></li>
+            </ol>
+          </section>
+        </Reveal>
+
+        <Reveal>
           <section className="card dashed row-between" style={{ flexDirection: 'row' }}>
             <div><h2 className="card-title">Precisa de algo sob medida?</h2>
-              <p className="card-text">Conte o que o seu projeto precisa e a equipe NeuraField monta uma proposta personalizada.</p></div>
-            <Button variant="outline" to="/neurapartners">Solicitar proposta</Button>
+              <p className="card-text">Conte o que você precisa e a equipe NeuraField monta uma proposta.</p></div>
+            <Button variant="ghost" to="/neurapartners">Falar com a equipe</Button>
           </section>
         </Reveal>
       </div>

@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Check, Send } from 'lucide-react';
+import { ArrowRight, Send } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { SpotlightCard } from '../components/ui/Spotlight';
 import { useSound } from '../context/SoundContext';
 import { useToast } from '../context/ToastContext';
+import { Lista } from '../components/home/SobreNF';
+import { SOBRE } from '../lib/sobre';
 
 const ESTRATEGICOS = [
   { mono: 'P1', area: 'Tecnologia', tag: 'tag-cyan' },
@@ -83,11 +85,7 @@ export default function Partners() {
               <div className="eyebrow">Parcerias</div>
               <h2 className="card-title" style={{ fontSize: 30, fontWeight: 800 }}>Seja um parceiro NeuraField</h2>
               <p className="card-text" style={{ fontSize: 15 }}>Conte quem você é e como podemos crescer juntos. Nossa equipe responde em breve.</p>
-              <ul className="checklist">
-                {['Visibilidade dentro da plataforma', 'Integração via API Keys', 'Canal direto com a equipe NeuraField'].map((t) => (
-                  <li key={t}><span className="check"><Check className="icon icon-sm" /></span>{t}</li>
-                ))}
-              </ul>
+              <Lista passos={SOBRE.parceiro.passos} beneficios={SOBRE.parceiro.beneficios} />
             </div>
             <form onSubmit={enviar} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div className="field"><label htmlFor="empresa">Nome da empresa</label>

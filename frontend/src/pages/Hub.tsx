@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { Orbit } from '../components/home/Orbit';
+import { SobreNF } from '../components/home/SobreNF';
 import { Button } from '../components/ui/Button';
 import { SupportLink } from '../components/ui/SupportLink';
 import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
@@ -14,21 +15,21 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 const MODULOS = [
   { to: '/', icon: LayoutGrid, nome: 'NeuraHub', tag: ['Núcleo', 'tag-cyan'],
-    texto: 'Centro de integração e controle. O núcleo que conecta todos os sistemas da NeuraField.' },
+    texto: 'O início de tudo: um resumo da plataforma e o caminho para cada parte dela.' },
   { to: '/neuraplace', icon: ShoppingBag, nome: 'NeuraPlace', tag: ['Marketplace', 'tag-purple'],
-    texto: 'Produtos e serviços tecnológicos de ponta. Compare, escolha e adquira as ferramentas da NeuraField.' },
+    texto: 'Onde você compra o NeuraBot, o NeuraSheet e a NeuraWave.' },
   { to: '/neurapartners', icon: Link2, nome: 'NeuraPartners', tag: ['Rede', 'tag-green'],
-    texto: 'Alianças estratégicas que ampliam o alcance e o poder da plataforma no mercado.' },
+    texto: 'Empresas que trabalham com a NeuraField e como virar parceiro.' },
   { to: '/neuracollaborators', icon: Users, nome: 'NeuraCollaborators', tag: ['Equipe', 'tag-cyan'],
-    texto: 'A equipe e os colaboradores que constroem a NeuraField todos os dias.' },
+    texto: 'Quem faz a NeuraField.' },
   { to: '/neuramanager', icon: SlidersHorizontal, nome: 'NeuraManager', tag: ['Após a compra', 'tag-warn'],
-    texto: 'Painel de gerenciamento e configuração dos seus produtos. Liberado após a compra.' },
+    texto: 'Onde você usa e configura o que comprou. Abre depois da primeira compra.' },
 ] as const;
 
 const PASSOS = [
   { to: '/conta/seguranca', n: '01', titulo: 'Crie e proteja sua conta', texto: 'Defina sua senha, ative a verificação em duas etapas e cadastre uma chave de acesso.' },
-  { to: '/neuraplace', n: '02', titulo: 'Escolha um produto', texto: 'Explore o NeuraPlace, compare as opções e adquira o que faz sentido para você.' },
-  { to: '/neuramanager', n: '03', titulo: 'Gerencie no NeuraManager', texto: 'Após a compra, configure e acompanhe seus produtos em um painel único.' },
+  { to: '/neuraplace', n: '02', titulo: 'Escolha um produto', texto: 'No NeuraPlace, veja o que cada produto faz e compre em poucos passos.' },
+  { to: '/neuramanager', n: '03', titulo: 'Gerencie no NeuraManager', texto: 'Pagamento aprovado, o produto aparece no NeuraManager para você usar.' },
 ];
 
 /** Garantias reais da plataforma (sem promessas que o sistema ainda não cumpre). */
@@ -37,6 +38,8 @@ const GARANTIAS = [
   [CreditCard, 'Pagamento pelo Mercado Pago', 'Pix, cartão e boleto. Os dados do cartão não passam pelos nossos servidores.'],
   [Database, 'Banco PostgreSQL gerenciado', 'Dados em PostgreSQL com conexão criptografada (SSL).'],
   [MailCheck, 'E-mail verificado', 'Domínios inexistentes e e-mails temporários são recusados no cadastro.'],
+  [ShieldCheck, '2FA, chaves de acesso e códigos de recuperação', 'Entre com app autenticador ou passkey, e saia de todos os aparelhos com um clique.'],
+  [Database, 'Backups e exportação', 'Backups automáticos dos seus dados e exportação completa quando você quiser.'],
 ] as const;
 
 const BARRAS = [38, 52, 44, 61, 57, 70, 66, 82, 74, 90];
@@ -86,18 +89,18 @@ export default function Hub() {
         <motion.div className="hero-copy" initial="hidden" animate="show"
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}>
           <motion.span className="hero-badge" variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}>
-            <b>Novo</b> Pagamentos integrados e NeuraManager
+            <b>Novo</b> NeuraBot, NeuraSheet e NeuraWave
           </motion.span>
           <motion.h1 variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } } }}>
-            Tecnologia para o seu projeto, <span className="gradient-text">em uma única plataforma.</span>
+            Atendimento, planilhas e redes sociais, <span className="gradient-text">num lugar só.</span>
           </motion.h1>
           <motion.p className="lead" variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
-            A NeuraField reúne produtos, parceiros e ferramentas de gestão em um ambiente seguro,
-            pensado para crescer junto com o seu negócio.
+            Ferramentas simples para o dia a dia de pequenos negócios. Você compra, configura em minutos
+            e acompanha tudo pelo NeuraManager.
           </motion.p>
           <motion.div className="hero-actions" variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
-            <Button size="lg" to="/neuraplace">Explorar o NeuraPlace <ArrowRight className="icon" /></Button>
-            <Button size="lg" variant="ghost" to="/conta/planos">Ver planos e preços</Button>
+            <Button size="lg" to="/neuraplace">Ver os produtos <ArrowRight className="icon" /></Button>
+            <Button size="lg" variant="ghost" to="/conta/planos">Planos</Button>
           </motion.div>
           <motion.ul className="trust" variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}>
             <li><CheckCircle2 className="icon icon-sm" />Pagamento seguro pelo Mercado Pago</li>
@@ -111,22 +114,24 @@ export default function Hub() {
 
       <div className="content">
         <Stagger className="stats">
-          <StaggerItem className="stat"><b><AnimatedNumber value={5} /></b><span>Módulos integrados</span></StaggerItem>
+          <StaggerItem className="stat"><b><AnimatedNumber value={3} /></b><span>Produtos prontos para usar</span></StaggerItem>
           <StaggerItem className="stat"><b>2FA</b><span>Proteção reforçada da conta</span></StaggerItem>
-          <StaggerItem className="stat"><b>API</b><span>Integração com sites permitidos</span></StaggerItem>
-          <StaggerItem className="stat"><b>NI</b><span>Nexo Infinito ativo</span></StaggerItem>
+          <StaggerItem className="stat"><b>0</b><span>Chaves de API para configurar</span></StaggerItem>
+          <StaggerItem className="stat"><b>Pix</b><span>Cartão e boleto também</span></StaggerItem>
         </Stagger>
 
         <section className="showcase">
           <Reveal className="showcase-copy">
             <div className="eyebrow">NeuraManager</div>
-            <h2>Tudo o que você comprou, gerenciado em um só painel.</h2>
-            <p className="card-text">Acompanhe produtos ativos, pedidos e integrações, configure cada ferramenta e controle
-              as chaves de API sem sair da NeuraField. O painel é liberado automaticamente após a primeira compra.</p>
+            <h2>O que você comprou, num painel só.</h2>
+            <p className="card-text">Cada produto tem a sua aba, com métricas, personalização e acessibilidade.
+              O painel abre sozinho depois da primeira compra.</p>
             <Button variant="ghost" to="/neuramanager">Conhecer o NeuraManager <ArrowRight className="icon icon-sm" /></Button>
           </Reveal>
           <ProductPreview />
         </section>
+
+        <SobreNF />
 
         <section>
           <Reveal><h2 className="section-title">Segurança e infraestrutura</h2></Reveal>

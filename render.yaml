@@ -24,14 +24,16 @@ services:
       - key: EMAIL_CHECK_MX
         value: "true"
       - key: CORS_ORIGIN
-        value: https://neurafield.github.io
+        value: https://neurafield-plataform.vercel.app
       - key: FRONTEND_URL
-        value: https://neurafield.github.io/neurafield-page
+        value: https://neurafield-plataform.vercel.app
       - key: API_PUBLIC_URL
-        value: https://neurafield-api.onrender.com
+        value: https://neurafield-api-fc01.onrender.com
       - key: MP_ACCESS_TOKEN
         sync: false
       - key: MP_WEBHOOK_SECRET
+        sync: false
+      - key: MP_PUBLIC_KEY          # chave pública: abre o formulário de pagamento dentro do site
         sync: false
       - key: MP_STATEMENT_DESCRIPTOR
         value: NEURAFIELD
@@ -41,3 +43,13 @@ services:
         sync: false
       - key: EMAIL_FROM
         value: NeuraField <onboarding@resend.dev>
+      - key: CHAVE_CIFRA            # criptografa o 2FA; gerada sozinha. NUNCA troque depois de ter usuários com 2FA
+        generateValue: true
+      - key: OWNER_EMAILS           # contas da NF: plano máximo e todos os produtos de graça
+        sync: false
+      - key: NEURAFLOW_URL          # endereço da neura-api (NeuraBot, NeuraSheet, NeuraWave); pode ficar vazio por enquanto
+        sync: false
+      - key: NEURAFLOW_CHAVE_SERVICO # o mesmo NEURA_CHAVE_SERVICO da neura-api
+        sync: false
+      - key: TAREFAS                # jobs diários (backups e métricas); ligado só nesta instância
+        value: "true"

@@ -15,6 +15,10 @@ async function autenticar(req, res, next) {
   try {
     const user = await users.findById(payload.id);
     if (!user || !user.ativo) return res.status(401).json({ erro: 'Conta não encontrada ou desativada.' });
+    // Token da etapa do 2FA não abre a conta; token de antes de "sair de todos os dispositivos" também não
+    if (payload.etapa || (payload.v ?? 0) !== (user.sessao_versao ?? 0)) {
+      return res.status(401).json({ erro: 'Sessão expirada. Entre novamente.' });
+    }
     user.role = users.papel(user);
     req.user = user;
     req.userId = user.id;
@@ -45,4 +49,13 @@ async function exigirProduto(req, res, next) {
   }
 }
 
-module.exports = { autenticar, autorizar, exigirProduto };
+/** Painel interno da NF: administrador e, em produção, com a verificação em duas etapas ligada. */
+function exigirAdminSeguro(req, res, next) {
+  if (req.user?.role !== 'admin') return res.status(403).json({ erro: 'Acesso negado' });
+  if (require('../config/env').isProd && !req.user.two_factor_ativo) {
+    return res.status(403).json({ erro: 'Ligue a verificação em duas etapas para abrir o painel da NF.' });
+  }
+  next();
+}
+
+module.exports = { autenticar, autorizar, exigirProduto, exigirAdminSeguro };

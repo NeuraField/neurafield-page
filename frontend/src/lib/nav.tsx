@@ -1,6 +1,6 @@
 /** Abas do menu lateral e do menu da conta. Para criar uma aba nova, adicione aqui e em App.tsx. */
 import {
-  Accessibility, CreditCard, KeyRound, LayoutGrid, Link2, Plug, Receipt, Shield, ShoppingBag, SlidersHorizontal, User, Users,
+  Accessibility, Brain, ChartLine, CreditCard, KeyRound, LayoutGrid, Link2, Plug, Receipt, Shield, ShoppingBag, SlidersHorizontal, User, Users,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -12,6 +12,12 @@ export const PLATFORM: NavItem[] = [
   { to: '/neurapartners', label: 'NeuraPartners', icon: Link2, sub: 'Rede de parceiros' },
   { to: '/neuracollaborators', label: 'NeuraCollaborators', icon: Users, sub: 'Equipe NeuraField' },
   { to: '/neuramanager', label: 'NeuraManager', icon: SlidersHorizontal, sub: 'Gerencie seus produtos', requiresProduct: true },
+  { to: '/neuramanager/neura', label: 'Neura · IA e memória', icon: Brain, sub: 'Instruções e memória das IAs', requiresProduct: true },
+];
+
+/** Só aparece para administradores (role "admin"). */
+export const INTERNO: NavItem[] = [
+  { to: '/nf-painel', label: 'Painel da NF', icon: ChartLine, sub: 'Clientes, receita, despesas e IA' },
 ];
 
 export const SETTINGS: NavItem[] = [

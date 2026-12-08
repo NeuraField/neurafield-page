@@ -6,6 +6,8 @@ import { ChipGroup } from '../components/ui/ChipGroup';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Reveal } from '../components/ui/Reveal';
 import { SpotlightCard } from '../components/ui/Spotlight';
+import { Lista } from '../components/home/SobreNF';
+import { SOBRE } from '../lib/sobre';
 
 type Area = 'lead' | 'eng' | 'des' | 'ops';
 const AREA: Record<Area, [string, string]> = {
@@ -47,10 +49,11 @@ export default function Collaborators() {
         </motion.div>
 
         <Reveal>
-          <section className="card dashed row-between" style={{ flexDirection: 'row' }}>
-            <div><h2 className="card-title">Quer fazer parte da equipe?</h2>
-              <p className="card-text">Estamos sempre em busca de pessoas que queiram construir a tecnologia do futuro com a gente.</p></div>
-            <Button variant="outline">Ver oportunidades</Button>
+          <section className="panel" id="fazer-parte" style={{ scrollMarginTop: 'calc(var(--topbar-h) + 24px)' }}>
+            <h2 className="card-title">{SOBRE.colaborador.titulo}</h2>
+            <p className="card-text">Procuramos pessoas que queiram construir IA aplicada a pequenos negócios com a gente.</p>
+            <Lista passos={SOBRE.colaborador.passos} beneficios={SOBRE.colaborador.beneficios} />
+            <div><Button variant="outline" onClick={() => document.querySelector<HTMLButtonElement>('.suporte-fab')?.click()}>Falar com a equipe</Button></div>
           </section>
         </Reveal>
       </div>

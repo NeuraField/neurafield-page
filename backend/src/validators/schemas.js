@@ -19,12 +19,25 @@ exports.login = z.object({ email, senha: z.string({ error: 'Senha é obrigatóri
 
 exports.recuperarSenha = z.object({ email });
 
+// ─── Segurança ──────────────────────────────────────────────
+const codigo2fa = z.string({ error: 'Informe o código' }).trim().min(6, 'Código incompleto').max(20);
+const senhaAtual = z.string({ error: 'Informe sua senha' }).min(1, 'Informe sua senha').max(128);
+exports.login2fa = z.object({ etapa: z.string().min(20).max(1000), codigo: codigo2fa });
+exports.confirmar2fa = z.object({ codigo: codigo2fa });
+exports.desligar2fa = z.object({ senha: senhaAtual, codigo: codigo2fa });
+exports.soSenha = z.object({ senha: senhaAtual });
+const respostaWebauthn = z.object({ id: z.string().max(1500) }).passthrough();
+exports.loginPasskey = z.object({ desafioId: z.string().uuid(), resposta: respostaWebauthn });
+exports.registroPasskey = z.object({ desafioId: z.string().uuid(), resposta: respostaWebauthn,
+  nome: z.string().trim().max(80).optional() });
+
 exports.redefinirSenha = z.object({ token: z.string().min(20).max(200), senha: senhaForte });
 
 exports.atualizarPerfil = z.object({ nome: nome.optional(), email: email.optional() })
   .refine((d) => d.nome || d.email, 'Nada para atualizar');
 
-exports.trocarSenha = z.object({ atual: z.string().min(1, 'Informe a senha atual'), nova: senhaForte });
+exports.trocarSenha = z.object({ atual: z.string().min(1, 'Informe a senha atual'), nova: senhaForte,
+  sairDosOutros: z.boolean().optional() });
 
 exports.preferencias = z.object({
   fontSize: z.union([z.literal(14), z.literal(15), z.literal(18), z.literal(21)]).optional(),
@@ -39,11 +52,47 @@ exports.preferencias = z.object({
 
 const slug = z.string().trim().min(1).max(60).regex(/^[a-z0-9-]+$/, 'Item inválido');
 
+/** Conta que o NeuraBot / a NeuraWave vai gerenciar (pedida na compra, sem chave de API). */
+const ativacao = z.object({
+  usuario: z.string({ error: 'Informe o nome de usuário da conta' }).trim()
+    .transform((u) => u.replace(/^@+/, ''))
+    .pipe(z.string().min(2, 'Nome de usuário muito curto').max(60, 'Nome de usuário muito longo')
+      .regex(/^[\p{L}\p{N}._\- +()]+$/u, 'Use só letras, números, ponto, traço ou o telefone')),
+  email: email,
+  redes: z.array(z.enum(['whatsapp', 'telegram', 'instagram', 'tiktok'], { error: 'Rede inválida' }))
+    .min(1, 'Escolha pelo menos uma rede').max(4),
+});
+exports.ativacao = ativacao;
+
 exports.checkout = z.object({
   itens: z.array(z.discriminatedUnion('tipo', [
     z.object({ tipo: z.literal('plano'), slug, ciclo: z.enum(['mensal', 'anual']).default('mensal') }),
-    z.object({ tipo: z.literal('produto'), slug, quantidade: z.number().int().min(1).max(20).default(1) }),
+    z.object({ tipo: z.literal('produto'), slug, quantidade: z.number().int().min(1).max(20).default(1),
+      ativacao: ativacao.optional() }),
   ])).min(1, 'O carrinho está vazio').max(10, 'Máximo de 10 itens por pedido'),
+});
+
+/**
+ * Dados do formulário de pagamento do Mercado Pago (Payment Brick) dentro do site.
+ * O cartão nunca passa por aqui: chega só o `token` gerado pelo Mercado Pago no navegador.
+ * O valor NÃO é aceito do navegador: vem sempre do pedido no banco.
+ */
+const curto = (max) => z.string().trim().max(max);
+exports.pagamento = z.object({
+  payment_method_id: z.string({ error: 'Escolha a forma de pagamento' }).trim().min(1).max(40),
+  token: curto(300).optional(),
+  issuer_id: z.union([z.string().max(20), z.number().int()]).optional().nullable(),
+  installments: z.number().int().min(1).max(24).optional(),
+  payer: z.object({
+    email: email,
+    first_name: curto(80).optional(),
+    last_name: curto(80).optional(),
+    identification: z.object({ type: curto(10), number: curto(20) }).optional(),
+    address: z.object({
+      zip_code: curto(12), street_name: curto(120), street_number: z.union([curto(12), z.number()]),
+      neighborhood: curto(80), city: curto(80), federal_unit: curto(4),
+    }).partial().optional(),
+  }),
 });
 
 exports.uuidParam = z.object({ id: z.string().uuid('Identificador inválido') });
@@ -94,3 +143,23 @@ exports.planoEdicao = z.object({
 }).strict().refine(algumCampo, 'Nada para atualizar');
 
 exports.slugParam = z.object({ slug });
+
+// ─── Configuração de cada produto no NeuraManager ───────────
+// Cada seção é salva inteira (o frontend sempre manda a seção completa).
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i, 'Cor inválida');
+exports.configProduto = z.object({
+  config: z.object({
+    notificacoes: z.object({
+      email: z.boolean(), resumoSemanal: z.boolean(), alertas: z.boolean(),
+    }).partial().strict(),
+    personalizacao: z.object({
+      apelido: z.string().trim().max(60), cor: hex, densidade: z.enum(['confortavel', 'compacta']),
+      periodoMetricas: z.union([z.literal(7), z.literal(30), z.literal(90)]), abaInicial: z.string().max(30),
+    }).partial().strict(),
+    acessibilidade: z.object({
+      textoMaior: z.boolean(), altoContraste: z.boolean(), reduzirAnimacoes: z.boolean(),
+      leituraSimples: z.boolean(), descreverGraficos: z.boolean(),
+    }).partial().strict(),
+  }).partial().strict().optional(),
+  ativacao: ativacao.optional(),
+}).strict().refine((d) => d.config || d.ativacao, 'Nada para salvar');

@@ -9,8 +9,12 @@ import { useAuth } from '../../context/AuthContext';
 import { usePackages, usePlans } from '../../hooks/useCatalog';
 import { useCheckout } from '../../hooks/useCheckout';
 import { money } from '../../lib/format';
+import { ComparativoPlanos } from '../../components/ComparativoPlanos';
 
 const FAQ = [
+  ['Qual a diferença entre Essencial e Core?', 'Os dois incluem NeuraBot, NeuraSheet e NeuraWave. O Core tem cerca de 3,5 vezes mais IA por mês, memória integrada entre as IAs (o que você faz num produto, os outros lembram), prompts maiores, mais planilhas e conexões, busca automática de dados e backups por mais tempo.'],
+  ['O que acontece quando a IA do mês acaba?', 'Só a IA daquele produto pausa até o dia 1º; o resto continua funcionando (agendamentos, planilhas, histórico). Você pode mudar para o Core a qualquer momento.'],
+  ['O que é a memória da Neura?', 'A Neura lembra do que você já pediu e analisou, para não precisar explicar tudo de novo. Você vê, busca e apaga cada lembrança no NeuraManager. No Core, a memória é compartilhada entre os três produtos.'],
   ['Posso trocar de plano depois?', 'Sim. Ao contratar outro plano ele passa a valer na hora; renovar o mesmo plano soma o novo período ao que ainda falta.'],
   ['Como libero o NeuraManager?', 'Ele é liberado automaticamente assim que o pagamento de qualquer plano ou produto é aprovado.'],
   ['Quais formas de pagamento?', 'Pix, cartão de crédito, cartão de débito e boleto, pelo checkout seguro do Mercado Pago.'],
@@ -33,7 +37,7 @@ export default function Planos() {
       <Reveal style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, textAlign: 'center' }}>
         <div className="eyebrow">Planos e pacotes</div>
         <h1 className="h1-settings" style={{ fontSize: 'clamp(30px, 4vw, 44px)' }}>Escolha o plano <span className="gradient-text">certo para você</span></h1>
-        <p className="card-text" style={{ fontSize: 15, maxWidth: 560 }}>Troque de plano quando quiser. A compra de qualquer plano ou pacote libera o NeuraManager.</p>
+        <p className="card-text" style={{ fontSize: 15, maxWidth: 560 }}>Os dois planos incluem NeuraBot, NeuraSheet e NeuraWave. A diferença está no limite de IA, na memória e nas automações.</p>
         <ChipGroup segmented label="Forma de cobrança" value={ciclo} onChange={setCiclo}
           options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: 'Anual · economize ~17%' }]} />
       </Reveal>
@@ -78,8 +82,10 @@ export default function Planos() {
             </StaggerItem>
           );
         })}
-        {planos.loading && [0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 460, borderRadius: 24 }} />)}
+        {planos.loading && [0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 460, borderRadius: 24 }} />)}
       </Stagger>
+
+      <Reveal><ComparativoPlanos /></Reveal>
 
       <section>
         <Reveal><h2 className="section-title">Pacotes avulsos</h2></Reveal>

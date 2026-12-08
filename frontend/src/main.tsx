@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { ServidorAcordando } from './components/ui/ServidorAcordando';
+import { acordarApi } from './lib/api';
 import { AuthProvider } from './context/AuthContext';
 import { PrefsProvider } from './context/PrefsContext';
 import { SoundProvider } from './context/SoundContext';
@@ -9,6 +11,9 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 import './styles/pages.css';
+import './styles/soft.css';
+
+acordarApi();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -17,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
         <ToastProvider>
           <AuthProvider>
             <App />
+            <ServidorAcordando />
           </AuthProvider>
         </ToastProvider>
       </SoundProvider>

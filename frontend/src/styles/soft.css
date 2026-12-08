@@ -1,0 +1,186 @@
+/* ═══════════════════════════════════════════════════════════
+   NeuraField — camada "soft"
+   Visual mais minimalista e calmo por cima dos tokens originais:
+   fundos menos escuros, contraste suave, cantos mais redondos, sombras leves,
+   sem grades de fundo e sem letras maiúsculas espaçadas.
+   Para voltar ao visual anterior, basta remover o import deste arquivo em main.tsx.
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  --accent:        #7ab8e0;
+  --accent-ink:    #0d1a24;
+  --purple:        #9aa5e6;
+  --success:       #6fbf8e;
+  --success-ink:   #8fd1a8;
+  --warning:       #d9a95b;
+  --warning-ink:   #e6bf80;
+  --danger:        #d77a7a;
+  --danger-ink:    #e89a9a;
+
+  --bg-void:       #111317;
+  --bg-deep:       #131519;
+  --bg-surface:    #171a1f;
+  --bg-card:       #1b1e24;
+  --bg-elevated:   #1e2128;
+  --border:        #24282f;
+  --border-strong: #30353e;
+  --glass:         rgba(19, 21, 25, .86);
+  --glass-border:  #24282f;
+
+  --text:          #e6e8ec;
+  --text-2:        #c7ccd4;
+  --text-muted:    #9da3ae;
+  --text-faint:    #858c98;
+
+  --radius-xs:     6px;
+  --radius-sm:     10px;
+  --radius:        12px;
+  --radius-lg:     16px;
+  --radius-xl:     20px;
+
+  --shadow-sm:     0 1px 2px rgba(0, 0, 0, .18);
+  --shadow:        0 10px 30px -18px rgba(0, 0, 0, .55);
+  --shadow-pop:    0 24px 60px -24px rgba(0, 0, 0, .6);
+  --grid-line:     transparent;
+  --transition:    .22s var(--ease-in-out);
+}
+
+:root[data-theme="light"] {
+  --accent-ink:    #ffffff;
+  --success-ink:   #2f7a4f;
+  --warning-ink:   #8a5a14;
+  --danger-ink:    #a33b3b;
+  --bg-void:       #f7f7f5;
+  --bg-deep:       #fbfbfa;
+  --bg-surface:    #ffffff;
+  --bg-card:       #f6f6f4;
+  --bg-elevated:   #ffffff;
+  --border:        #ebebe7;
+  --border-strong: #dcdcd6;
+  --track-off:     #d6d6d0;
+  --glass:         rgba(251, 251, 250, .88);
+  --glass-border:  #ebebe7;
+  --text:          #1d2025;
+  --text-2:        #3a3f47;
+  --text-muted:    #5d636d;
+  --text-faint:    #6b717b;
+  --shadow-sm:     0 1px 2px rgba(20, 20, 20, .04);
+  --shadow:        0 10px 30px -18px rgba(20, 20, 20, .14);
+  --shadow-pop:    0 24px 60px -24px rgba(20, 20, 20, .18);
+}
+
+/* O alto contraste continua forte de propósito */
+:root[data-theme="contrast"] { --radius-sm: 6px; --radius: 8px; --radius-lg: 10px; }
+
+/* ─── Menos "efeito" ─────────────────────────────────────── */
+.backdrop::after, .grid-bg { background-image: none !important; }
+.eyebrow { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; color: var(--text-muted); }
+.page-head { padding-top: 40px; padding-bottom: 24px; border-bottom-color: transparent; }
+.page-title { font-weight: 600; letter-spacing: -.6px; }
+.page-sub { font-size: 15px; }
+.hero h1, .auth-aside h2, .cta-band h2, .showcase-copy h2 { font-weight: 600; }
+.auth-card h1, .result-card h1, .locked-card h1, .h1-settings { font-weight: 600; }
+.btn { font-weight: 500; }
+.btn-primary { font-weight: 500; box-shadow: none; }
+.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 90%, #fff); }
+.card, .panel { box-shadow: none; }
+.card-link:hover { box-shadow: var(--shadow); }
+.lock-orb { background: var(--bg-card); box-shadow: none; border: 1px solid var(--border); }
+.notice { border-radius: var(--radius); }
+.tag { border-radius: 999px; padding: 2px 10px; }
+.input, .select, .textarea { background: var(--bg-deep); }
+:root[data-theme="light"] .input, :root[data-theme="light"] .select, :root[data-theme="light"] .textarea { background: #fff; }
+.chip { border-radius: 999px; }
+.segmented { border-radius: 999px; }
+.segmented .chip { border-radius: 999px; }
+
+.field-label { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.sub-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+
+/* ─── Abas (produtos no NeuraManager) ────────────────────── */
+.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); }
+.tab { position: relative; padding: 10px 12px; font-size: 14px; color: var(--text-muted); border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition: color var(--transition); }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px;
+  border-radius: 2px; background: var(--accent); }
+.tabs-sep { width: 1px; height: 18px; margin: 0 6px; background: var(--border-strong); }
+
+/* ─── NeuraPlace ─────────────────────────────────────────── */
+.place-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 20px; }
+.place-card { gap: 16px; padding: 24px; }
+.place-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.place-name { font-size: 19px; margin-bottom: 4px; }
+.place-meta { font-size: 13px; color: var(--text-faint); }
+.place-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto;
+  padding-top: 16px; border-top: 1px solid var(--border); }
+.check-list { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--text-2); }
+.check-list li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+.check-list .icon { color: var(--accent); margin-top: 3px; }
+.place-how { padding: 8px 0; }
+.steps-inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.steps-inline li { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; color: var(--text-muted); line-height: 1.55; }
+.steps-inline b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px;
+  font-weight: 600; color: var(--text); background: var(--bg-card); border: 1px solid var(--border); }
+
+/* ─── Checkout ───────────────────────────────────────────── */
+.checkout { max-width: 1040px; }
+.checkout-steps { display: flex; gap: 18px; font-size: 13px; color: var(--text-faint); counter-reset: passo; }
+.checkout-steps li { counter-increment: passo; }
+.checkout-steps li::before { content: counter(passo) ". "; }
+.checkout-steps li[aria-current="step"] { color: var(--text); font-weight: 500; }
+.checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .checkout-grid { grid-template-columns: 1fr; } }
+.checkout-title { font-size: 22px; font-weight: 600; letter-spacing: -.3px; }
+.checkout-total { position: sticky; top: calc(var(--topbar-h) + 20px); gap: 14px; font-size: 14px; }
+.checkout-sum { padding-top: 14px; border-top: 1px solid var(--border); font-size: 16px; }
+.checkout-conta { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--bg-deep); }
+.checkout-conta legend { padding: 0 6px; font-size: 14px; font-weight: 600; }
+.checkout-conta-resumo { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--radius);
+  background: var(--bg-card); }
+.checkout-safe { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--text-faint); line-height: 1.5; }
+.checkout-safe .icon { margin-top: 2px; }
+.mp-form { min-height: 40px; }
+.pay-options { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.pay-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px;
+  color: var(--text-2); background: var(--bg-card); border: 1px solid var(--border); }
+.pix { display: flex; flex-direction: column; gap: 16px; }
+.pix-qr { width: 200px; height: 200px; padding: 10px; border-radius: var(--radius); background: #fff; align-self: center; }
+.pix .field-hint { display: flex; align-items: center; gap: 8px; }
+
+/* ─── Produto no NeuraManager ────────────────────────────── */
+.conta-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radius);
+  background: var(--bg-surface); border: 1px solid var(--border); font-size: 14px; }
+.conta-card > .icon { color: var(--accent); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.kpi { padding: 14px 16px; border-radius: var(--radius); background: var(--bg-card); }
+.kpi b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 12.5px; color: var(--text-muted); }
+.chart { display: flex; flex-direction: column; gap: 8px; }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 140px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.bar { flex: 1; min-width: 2px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: height .4s var(--ease); }
+.bar[data-vazio] { background: var(--border); }
+.por-canal { display: flex; flex-wrap: wrap; gap: 8px; }
+.table-simple { width: 100%; margin-top: 10px; font-size: 13.5px; border-collapse: collapse; }
+.table-simple th, .table-simple td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #10141a;
+  border: 2px solid transparent; outline-offset: 2px; }
+.swatch[aria-checked="true"], .swatch[aria-pressed="true"] { outline: 2px solid var(--text); }
+.swatch-padrao { background: var(--bg-card); border-color: var(--border-strong); color: var(--text); }
+
+/* Personalização e acessibilidade de cada produto (aplicadas por ProdutoPage) */
+.produto-page { display: contents; }
+.pp-texto-maior > .content, .pp-texto-maior > .page-head { zoom: 1.12; }
+.pp-contraste { --text-muted: var(--text-2); --text-faint: var(--text-2); --border: var(--border-strong);
+  --border-strong: color-mix(in srgb, var(--text) 45%, transparent); }
+.pp-leitura > .content, .pp-leitura > .page-head { font-family: 'Atkinson Hyperlegible', var(--font-body); line-height: 1.75; letter-spacing: .01em; }
+.pp-leitura .card-text { max-width: 72ch; }
+.pp-sem-animacao *, .pp-sem-animacao *::before, .pp-sem-animacao *::after {
+  animation: none !important; transition: none !important; }
+.pp-compacto .panel { padding: 16px; gap: 12px; }
+.pp-compacto .content { gap: 14px; }

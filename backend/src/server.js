@@ -15,6 +15,7 @@ async function start() {
     console.log(`\n⬡  NeuraField API rodando na porta ${env.PORT}`);
     console.log(`🌐  http://localhost:${env.PORT}/health\n`);
   });
+  if (env.TAREFAS) require('./jobs/tarefas').iniciar();
 
   const desligar = (sinal) => {
     console.log(`\n${sinal} recebido — encerrando...`);

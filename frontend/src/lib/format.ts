@@ -21,3 +21,13 @@ export function passwordScore(v: string) {
   if (/[^A-Za-z0-9]/.test(v)) s++;
   return s;
 }
+
+/** Salva um arquivo vindo da API no computador do usuário. */
+export function salvarArquivo(blob: Blob, nome: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export const bytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 ** 2 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 ** 2).toFixed(1)} MB`);

@@ -1,33 +1,37 @@
-/** Inicia uma compra: cria o pedido no backend e leva o usuário ao Mercado Pago. */
+/**
+ * Inicia uma compra: leva para a tela de checkout do site (/checkout).
+ * Sem conta, leva antes para o login (ou cadastro) e depois volta direto para o checkout:
+ * não dá para comprar sem estar logado.
+ */
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { api, ApiError } from '../lib/api';
 import type { CartItem } from '../lib/types';
+
+/** Endereço do checkout para um item do catálogo. */
+export function urlCheckout(item: CartItem) {
+  const q = item.tipo === 'plano'
+    ? new URLSearchParams({ plano: item.slug, ciclo: item.ciclo })
+    : new URLSearchParams({ produto: item.slug, ...(item.quantidade && item.quantidade > 1 ? { qtd: String(item.quantidade) } : {}) });
+  return `/checkout?${q}`;
+}
 
 export function useCheckout() {
   const { user, isDemo } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const location = useLocation();
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
 
-  async function comprar(itens: CartItem[], key = itens.map((i) => i.slug).join('+')) {
+  function comprar(itens: CartItem[], key = itens.map((i) => i.slug).join('+')) {
+    const destino = urlCheckout(itens[0]);
     if (!user || isDemo) {
-      toast('Entre na sua conta para concluir a compra.');
-      navigate('/login', { state: { from: location.pathname } });
+      toast('Entre ou crie sua conta para comprar. Depois você volta direto para o pagamento.');
+      navigate('/login', { state: { from: destino, compra: true } });
       return;
     }
     setLoadingKey(key);
-    try {
-      const { checkoutUrl } = await api.pedidos.checkout(itens);
-      toast('Redirecionando para o pagamento seguro do Mercado Pago...', 'success');
-      window.location.assign(checkoutUrl);
-    } catch (err) {
-      toast(err instanceof ApiError ? err.message : 'Não foi possível iniciar a compra.', 'error');
-      setLoadingKey(null);
-    }
+    navigate(destino);
   }
 
   return { comprar, loadingKey };

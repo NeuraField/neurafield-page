@@ -54,7 +54,7 @@ Por padrão o site conversa com `http://localhost:3000`. Para mudar, copie `fron
 
 ```bash
 cd backend
-npm test                     # 28 testes: cadastro, login, perfil, checkout, webhook, e-mails, administração…
+npm test                     # 40 testes: cadastro, login, checkout, pagamento no site, webhook, NeuraManager, administração…
 ```
 
 ---
@@ -80,20 +80,28 @@ npm test                     # 28 testes: cadastro, login, perfil, checkout, web
    - `RESEND_API_KEY` (envio de e-mails).
 
    O `JWT_SECRET` é gerado sozinho.
-3. Se o endereço da API for diferente de `https://neurafield-api.onrender.com`, ajuste `API_PUBLIC_URL`.
+3. A API está em `https://neurafield-api-fc01.onrender.com` e o site em `https://neurafield-plataform.vercel.app` (já configurados no `render.yaml`).
 
-> No plano gratuito do Render a API "dorme" depois de um tempo parada e demora uns segundos para acordar.
+> No plano gratuito do Render a API "dorme" após ~15 min sem uso e leva de 30 s a 1 min para acordar.
+> O site já ajuda: chama `/health` assim que abre (acorda a API antes do primeiro clique) e mostra
+> "Conectando ao servidor…" quando uma chamada passa de 2,5 s. Para ela não dormir, um monitor do
+> [UptimeRobot](https://uptimerobot.com) acessa `https://neurafield-api-fc01.onrender.com/health` a cada 5 min
+> (as 750 h grátis por mês do Render cobrem 1 serviço ligado direto). Para vender de verdade, o plano Starter do Render não dorme.
 
 ### Pagamentos — Mercado Pago
 
 1. [Mercado Pago Developers](https://www.mercadopago.com.br/developers) → **Suas integrações** → crie uma aplicação (Checkout Pro).
-2. **Credenciais de teste** → copie o *Access Token* (`TEST-…`) para `MP_ACCESS_TOKEN`.
+2. **Credenciais de teste** → copie o *Access Token* para `MP_ACCESS_TOKEN` e a *Public Key* para `MP_PUBLIC_KEY`.
+   Com a Public Key, o cliente paga (cartão, Pix ou boleto) num formulário do Mercado Pago **dentro do site**,
+   em `/checkout/:pedido`. Sem ela, o botão leva para a página do Mercado Pago.
 3. **Webhooks** → URL: `https://SEU-ENDERECO-DA-API/pagamentos/webhook`, evento **Pagamentos**.
    Copie a **assinatura secreta** para `MP_WEBHOOK_SECRET`.
 4. Teste com os [cartões de teste](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro/additional-content/your-integrations/test/cards).
    Quando estiver tudo certo, troque pelas credenciais de produção.
 
 Sem `MP_ACCESS_TOKEN` a loja continua aparecendo, mas o botão de compra responde que os pagamentos ainda não estão configurados.
+Para testar o fluxo inteiro sem credenciais, use `PAGAMENTO_SIMULADO=true` no `.env` (só fora de produção): o checkout
+mostra **Simular pagamento aprovado**, que libera o produto e o NeuraManager na hora.
 
 > **Os preços do catálogo são exemplos** (`backend/src/db/migrations/002_seed_catalogo.sql`).
 > O jeito mais fácil de trocar é pelo próprio site, com um e-mail administrador (veja abaixo).
@@ -132,6 +140,29 @@ Importe o repositório e escolha **Root Directory = `frontend`**. O `frontend/ve
 Coloque `VITE_API_URL` nas variáveis do projeto e adicione o domínio da Vercel em `CORS_ORIGIN` no Render.
 
 ---
+
+## Planos, Neura, segurança e a NF usando os próprios produtos
+
+**Planos.** Essencial (R$ 99,90) e Core (R$ 299,90), os dois com NeuraBot, NeuraSheet e NeuraWave. O que cada
+um libera (créditos de IA por produto, memória, tamanho dos prompts, planilhas, canais, posts, backups) fica numa
+tabela só, em `neuraflow/services/neura-api/servicos/planos.py`; o site lê essa tabela (`GET /api/planos/recursos`).
+Produto avulso funciona no nível Essencial. Preços: migração `005`; ajuste pelo site como administrador.
+
+**Neura (NeuraManager › Neura).** Prompt global, prompt por produto e memória semântica. No Core a memória é
+integrada entre os produtos. O NeuraBot, que fala com os clientes do cliente, só usa lembranças fixadas à mão.
+
+**Segurança.** 2FA por app autenticador, códigos de recuperação, passkeys, "sair de todos os aparelhos",
+exportação de dados e backups (automáticos com `TAREFAS=true`). Defina `CHAVE_CIFRA` antes de produção.
+
+**Dogfooding.**
+- Suporte: o chat "Ajuda" do site responde com o NeuraBot da conta da NF (`SUPORTE_USUARIO_ID`, base em
+  [`docs/SUPORTE.md`](docs/SUPORTE.md)); se não resolver, abre um chamado que aparece no painel da NF.
+- Métricas: crie na NeuraSheet da conta da NF uma conexão "Receber dados do seu site" e coloque o endereço e o
+  token em `NF_METRICAS_URL` / `NF_METRICAS_TOKEN`. O job diário envia clientes, receita e uso de IA para lá.
+- Divulgação: a conta da NF usa a NeuraWave como qualquer cliente.
+
+**Painel da NF** (`/nf-painel`, só `role = admin`; em produção exige 2FA): clientes por plano e produto, MRR,
+receita x despesas x custo de IA mês a mês, consumo de IA e maiores consumidores, despesas e chamados.
 
 ## Estrutura
 

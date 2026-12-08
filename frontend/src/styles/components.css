@@ -298,3 +298,24 @@
 .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px; }
 .check-row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-2); cursor: pointer; }
 .check-row input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* Ícone dentro de título fica na mesma linha do texto */
+h2 > .icon, h3 > .icon { display: inline-block; vertical-align: -3px; margin-right: 4px; }
+/* setting-row sem .txt: o texto ocupa o espaço e o interruptor fica alinhado à direita */
+.setting-row > div:first-child { flex: 1; min-width: 0; }
+
+/* Aviso "Conectando ao servidor…" (API acordando no plano grátis do Render) */
+.server-waking {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 90;
+  display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px);
+  padding: 10px 16px; border-radius: var(--radius);
+  background: var(--bg-elevated); color: var(--text);
+  border: 1px solid var(--border-strong); box-shadow: 0 8px 24px rgb(0 0 0 / .35);
+  font-size: .875rem;
+}
+.server-waking-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--accent); animation: server-waking-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes server-waking-pulse { from { opacity: .3 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .server-waking-dot { animation: none } }

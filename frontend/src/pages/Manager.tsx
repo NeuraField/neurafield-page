@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ChevronRight, KeyRound, Lock, Package, Plug, Shield } from 'lucide-react';
+import { AtSign, BarChart3, Bot, Brain, ChevronRight, KeyRound, Lock, Megaphone, Package, Plug, Shield } from 'lucide-react';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { Button } from '../components/ui/Button';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { StatusTag } from '../components/ui/StatusTag';
-import { Switch } from '../components/ui/Switch';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import { capitalize, date, money } from '../lib/format';
+import { PRODUTOS } from '../lib/neuraflow';
 import type { OrderStatus } from '../lib/types';
 
 type Resumo = Awaited<ReturnType<typeof api.manager.resumo>>;
@@ -20,16 +20,16 @@ function Locked({ logado }: { logado: boolean }) {
     <section className="locked grid-bg">
       <motion.div className="locked-card" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-        <span className="lock-orb"><Lock className="icon" style={{ width: 38, height: 38 }} /></span>
-        <h1>O NeuraManager ainda está bloqueado</h1>
-        <p className="card-text" style={{ fontSize: 16, maxWidth: 480 }}>
-          Ele é liberado assim que você concluir a compra de um produto ou plano. A partir daí, você gerencia e configura tudo por aqui.
+        <span className="lock-orb"><Lock className="icon" style={{ width: 28, height: 28 }} /></span>
+        <h1>O NeuraManager abre depois da primeira compra</h1>
+        <p className="card-text" style={{ fontSize: 15.5, maxWidth: 480 }}>
+          É aqui que você usa e configura os produtos que comprou.
         </p>
         <ol className="locked-steps">
-          {!logado && <li>Entre ou crie sua conta NeuraField</li>}
+          {!logado && <li>Entre ou crie sua conta</li>}
           <li>Escolha um produto no NeuraPlace</li>
-          <li>Conclua a compra com segurança pelo Mercado Pago</li>
-          <li>O NeuraManager é liberado na hora</li>
+          <li>Pague com cartão, Pix ou boleto</li>
+          <li>Pronto: o produto aparece aqui</li>
         </ol>
         <div className="row" style={{ justifyContent: 'center' }}>
           {logado ? <Button size="lg" to="/neuraplace">Ir para o NeuraPlace</Button> : <Button size="lg" to="/login">Entrar na conta</Button>}
@@ -44,7 +44,6 @@ export default function Manager() {
   const { user, isDemo } = useAuth();
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [erro, setErro] = useState('');
-  const [config, setConfig] = useState({ email: true, renovacao: true, manutencao: false, api: true });
 
   const liberado = Boolean(user?.temAcessoManager) && !isDemo;
 
@@ -59,7 +58,7 @@ export default function Manager() {
   return (
     <>
       <PageHeader eyebrow="NeuraManager · Gerenciamento e configuração" title="Neura" highlight="Manager"
-        subtitle="Gerencie e configure os seus produtos NeuraField em um só lugar."
+        subtitle="Seus produtos, as contas que eles cuidam e o que aconteceu por último."
         actions={<><Button variant="ghost" to="/conta/perfil">Configurações da conta</Button><Button to="/neuraplace">Adicionar produto</Button></>} />
       <div className="content">
         {erro && <div className="notice notice-error"><p>{erro}</p></div>}
@@ -73,6 +72,32 @@ export default function Manager() {
 
         <div className="two-col">
           <div className="col-main">
+            <Reveal className="panel">
+              <div className="row-between"><h2>Produtos NeuraFlow</h2>
+                {user!.proprietario && <span className="tag tag-cyan">Proprietária · plano máximo</span>}</div>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {PRODUTOS.map((p) => {
+                  const tem = user!.produtos.includes(p.slug);
+                  const Icone = { neurabot: Bot, neurasheet: BarChart3, neurawave: Megaphone }[p.slug];
+                  return (
+                    <li key={p.slug} className="list-row">
+                      <span className="mono" style={{ width: 42, height: 42 }}><Icone className="icon" /></span>
+                      <div style={{ flex: '1 1 180px' }}><strong>{p.nome}</strong>
+                        <div className="card-text" style={{ fontSize: 12.5 }}>{p.descricao}</div></div>
+                      {tem
+                        ? <Button size="sm" to={`/neuramanager/${p.slug}`}>Abrir</Button>
+                        : <Button size="sm" variant="ghost" to={`/checkout?produto=${p.slug}`}>Comprar</Button>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Reveal>
+            <Reveal className="panel">
+              <div className="row-between"><h2>Neura: instruções e memória</h2>
+                <Button size="sm" to="/neuramanager/neura"><Brain className="icon" />Configurar</Button></div>
+              <p className="card-text" style={{ margin: 0 }}>Escreva como a IA deve trabalhar (para todas ou para cada produto), veja o que ela lembra
+                e quanto de IA cada produto já usou este mês.</p>
+            </Reveal>
             <Reveal className="panel">
               <div className="row-between"><h2>Seus produtos</h2><Link className="link" to="/neuraplace">Ver no NeuraPlace</Link></div>
               {!resumo && <div className="skeleton" style={{ height: 74 }} />}
@@ -103,16 +128,19 @@ export default function Manager() {
             </Reveal>
           </div>
           <div className="col-side">
-            <Reveal className="panel" style={{ gap: 4 }}>
-              <h2>Configuração rápida</h2><p className="card-text">Ajustes essenciais dos seus produtos.</p>
-              {([
-                ['email', 'Notificações por e-mail', 'Avisos de compra, renovação e segurança'],
-                ['renovacao', 'Renovação automática', 'Mantém seus produtos sempre ativos'],
-                ['manutencao', 'Modo manutenção', 'Pausa temporariamente o acesso público'],
-                ['api', 'Acesso por API', 'Permite integrações com sites autorizados'],
-              ] as const).map(([k, t, d]) => (
-                <div key={k} className="setting-row"><div className="txt"><strong>{t}</strong><span>{d}</span></div>
-                  <Switch label={t} checked={config[k]} onChange={(v) => setConfig((c) => ({ ...c, [k]: v }))} /></div>
+            <Reveal className="panel" style={{ gap: 10 }}>
+              <h2>Contas gerenciadas</h2>
+              {!resumo && <div className="skeleton" style={{ height: 60 }} />}
+              {resumo && !resumo.produtos.some((p) => p.ativacao) && (
+                <p className="card-text">O NeuraBot e a NeuraWave cuidam de uma conta sua. Ela aparece aqui depois da compra.</p>
+              )}
+              {resumo?.produtos.filter((p) => p.ativacao).map((p) => (
+                <Link key={p.slug} className="list-row" to={`/neuramanager/${p.slug}`}>
+                  <AtSign className="icon" style={{ color: 'var(--accent)' }} />
+                  <div style={{ flex: 1, minWidth: 0 }}><strong>@{p.ativacao!.usuario}</strong>
+                    <div className="card-text" style={{ fontSize: 12.5 }}>{p.nome} · {p.ativacao!.email}</div></div>
+                  <ChevronRight className="icon icon-sm" />
+                </Link>
               ))}
             </Reveal>
             <Reveal className="panel">

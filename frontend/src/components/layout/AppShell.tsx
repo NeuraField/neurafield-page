@@ -8,12 +8,13 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Bell, Menu, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
-import { PLATFORM, SETTINGS } from '../../lib/nav';
+import { INTERNO, PLATFORM, SETTINGS } from '../../lib/nav';
 import { Button } from '../ui/Button';
 import { AccountMenu } from './AccountMenu';
 import { CommandPalette } from './CommandPalette';
 import { ReadAloud } from './ReadAloud';
 import { Sidebar } from './Sidebar';
+import { SuporteChat } from './SuporteChat';
 import { SupportLink } from '../ui/SupportLink';
 
 export function Backdrop() {
@@ -33,8 +34,11 @@ export function AppShell() {
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
 
   const section = pathname.startsWith('/conta') ? 'settings' : 'platform';
-  const crumb = [...PLATFORM, ...SETTINGS].find((i) => i.to === pathname)?.label
-    ?? (pathname.startsWith('/pagamento') ? 'Pagamento' : 'Página');
+  const todos = [...PLATFORM, ...SETTINGS, ...INTERNO];
+  const produto = pathname.match(/^\/neuramanager\/(neurabot|neurasheet|neurawave)/)?.[1];
+  const crumb = todos.find((i) => i.to === pathname)?.label
+    ?? (produto ? { neurabot: 'NeuraBot', neurasheet: 'NeuraSheet', neurawave: 'NeuraWave' }[produto] : undefined)
+    ?? (pathname.startsWith('/pagamento') ? 'Pagamento' : pathname.startsWith('/checkout') ? 'Pagamento' : 'Página');
 
   useEffect(() => {
     setMenuOpen(false);
@@ -104,13 +108,14 @@ export function AppShell() {
           </AnimatePresence>
 
           <footer className="footer">
-            <span>© {new Date().getFullYear()} NeuraField · Inovação &amp; Tecnologia</span>
+            <span>© {new Date().getFullYear()} NeuraField</span>
             <nav aria-label="Rodapé"><Link to="/conta/seguranca">Privacidade</Link><SupportLink>Suporte</SupportLink></nav>
           </footer>
         </div>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <ReadAloud />
+      <SuporteChat />
     </>
   );
 }

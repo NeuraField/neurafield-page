@@ -10,5 +10,7 @@ router.use(autenticar);
 router.get('/', a(c.listar));
 router.post('/checkout', validar(s.checkout), a(c.checkout));
 router.get('/:id', validar(s.uuidParam, 'params'), a(c.detalhe));
+router.post('/:id/pagar', validar(s.uuidParam, 'params'), validar(s.pagamento), a(c.pagar));
+router.post('/:id/simular', validar(s.uuidParam, 'params'), a(c.simular));
 
 module.exports = router;
