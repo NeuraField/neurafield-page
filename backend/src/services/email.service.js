@@ -64,3 +64,15 @@ exports.enviarRecuperacaoSenha = (user, link) => enviar({
     botao: { texto: 'Criar nova senha', link },
   }),
 });
+
+/** Chamado de suporte que o bot passou para a equipe (vai para ADMIN_EMAILS). */
+exports.enviarChamadoSuporte = (para, chamado) => enviar({
+  para,
+  assunto: `Suporte: novo chamado (${chamado.email || 'visitante'})`,
+  html: modelo({
+    titulo: 'O bot de suporte passou um atendimento para a equipe',
+    paragrafos: [`De: ${escapar(chamado.email || 'visitante sem e-mail')}`, escapar(chamado.resumo),
+      'Responda pelo painel da NF (Suporte) ou direto por e-mail.'],
+    botao: { texto: 'Abrir o painel da NF', link: `${env.FRONTEND_URL}/nf-painel` },
+  }),
+});

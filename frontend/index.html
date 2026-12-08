@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#08090c">
-  <title>NeuraField — Inovação e tecnologia em um único campo</title>
-  <meta name="description" content="NeuraField reúne produtos, parceiros e ferramentas de gestão em uma plataforma segura, pensada para crescer junto com o seu projeto.">
+  <meta name="theme-color" content="#111317">
+  <title>NeuraField</title>
+  <meta name="description" content="Atendimento, planilhas e redes sociais do seu negócio, gerenciados em um só lugar.">
   <link rel="icon" type="image/png" href="%BASE_URL%assets/imgs/nflogo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,10 @@
     (function () {
       try {
         var p = JSON.parse(localStorage.getItem('nf_prefs') || '{}'), r = document.documentElement;
-        var LIGHT = { '#38bdf8': '#0369a1', '#818cf8': '#4f46e5', '#22d3a7': '#047857', '#f59e0b': '#b45309', '#f472b6': '#be185d' };
+        // Cores antigas (vivas) viram as novas, suaves; no tema claro usamos o tom mais escuro da mesma cor
+        var ANTIGA = { '#38bdf8': '#7ab8e0', '#818cf8': '#9aa5e6', '#22d3a7': '#7cc4a8', '#f59e0b': '#e0b77a', '#f472b6': '#e09bbd' };
+        var LIGHT = { '#7ab8e0': '#2f6f99', '#9aa5e6': '#4c55b0', '#7cc4a8': '#2f7a5f', '#e0b77a': '#94641f', '#e09bbd': '#a34a76' };
+        if (ANTIGA[p.accent]) p.accent = ANTIGA[p.accent];
         if (p.fontSize) r.style.setProperty('--fs-base', p.fontSize + 'px');
         r.dataset.theme = p.theme || 'dark';
         if (p.accent && p.theme !== 'contrast') r.style.setProperty('--accent', p.theme === 'light' ? (LIGHT[p.accent] || p.accent) : p.accent);

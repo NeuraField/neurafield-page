@@ -8,11 +8,11 @@ import type { Preferences } from '../../lib/types';
 
 const TAMANHOS: [Preferences['fontSize'], string, number][] = [[14, 'Pequena', 14], [15, 'Padrão', 16], [18, 'Grande', 18], [21, 'Muito grande', 21]];
 const TEMAS: [Preferences['theme'], string, React.CSSProperties][] = [
-  ['dark', 'Escuro', { background: '#08090c', border: '1px solid #363d4a' }],
+  ['dark', 'Escuro', { background: '#111317', border: '1px solid #363d4a' }],
   ['light', 'Claro', { background: '#f6f7f9', border: '1px solid #cfd4dc' }],
   ['contrast', 'Alto contraste', { background: '#000', border: '2px solid #ffff00' }],
 ];
-const CORES: [string, string][] = [['#38bdf8', 'Ciano NeuraField'], ['#818cf8', 'Índigo'], ['#22d3a7', 'Verde'], ['#f59e0b', 'Âmbar'], ['#f472b6', 'Rosa']];
+const CORES: [string, string][] = [['#7ab8e0', 'Azul NeuraField'], ['#9aa5e6', 'Lavanda'], ['#7cc4a8', 'Verde'], ['#e0b77a', 'Areia'], ['#e09bbd', 'Rosa']];
 const FONTES: [Preferences['font'], string, string, string][] = [
   ['dm', 'Inter', 'Padrão da NeuraField', "'Inter'"],
   ['atkinson', 'Atkinson Hyperlegible', 'Leitura facilitada', "'Atkinson Hyperlegible'"],

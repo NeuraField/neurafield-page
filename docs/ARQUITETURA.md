@@ -23,6 +23,7 @@ React 19 + Vite + TypeScript estrito. Animações com `motion` (respeitam "reduz
 | `/neuramanager` | NeuraManager (bloqueado até a 1ª compra) | — |
 | `/conta/acessibilidade`, `/conta/planos` | configurações públicas | — |
 | `/conta/perfil`, `/seguranca`, `/pedidos`, `/api-keys`, `/plugins` | conta | sim |
+| `/checkout?produto=…` · `/checkout/:pedido` | resumo + conta gerenciada → formulário de pagamento | sim |
 | `/pagamento/:resultado` | volta do Mercado Pago (sucesso, pendente, falha) | sim |
 | `/login`, `/cadastro`, `/recuperar-senha`, `/redefinir-senha` | autenticação (fora da casca) | — |
 
@@ -62,6 +63,13 @@ Se a API estiver fora do ar, o catálogo usa os dados de `lib/catalog-fallback.t
 **Pasta base** — `BASE_PATH` (variável do build) define o prefixo: `/neurafield-page/` no GitHub Pages e `/` no resto.
 O GitHub Pages não conhece as rotas do React, por isso o deploy copia `index.html` para `404.html`.
 
+### API acordando (plano grátis do Render)
+
+- `acordarApi()` (`lib/api.ts`) chama `/health` quando o site abre, em `main.tsx`.
+- Toda chamada que passa de 2,5 s avisa `onLentidao`; o componente `ServidorAcordando` mostra
+  "Conectando ao servidor…" até a última chamada lenta terminar.
+- Um monitor do UptimeRobot no `/health` a cada 5 min evita que a API durma.
+
 ## Backend (`backend/`)
 
 Express + `pg` (SQL puro, sem ORM) + Zod + JWT + bcrypt (12 rodadas) + helmet + rate limit.
@@ -88,6 +96,7 @@ routes → middlewares (autenticar, validar, limite) → controllers → service
 | `user_products` | o que cada usuário já comprou (e até quando vale) |
 | `payment_events` | cada notificação do Mercado Pago (evita processar a mesma duas vezes) |
 | `api_keys` | chaves de API (só o hash) — rotas ainda por fazer |
+| `product_settings` | por usuário e produto: conta gerenciada (NeuraBot/NeuraWave) e configuração (personalização, avisos, acessibilidade) |
 
 Valores em dinheiro são sempre **inteiros em centavos**.
 
@@ -122,16 +131,24 @@ revelar se o e-mail tem conta.
 
 ### Fluxo de compra
 
+0. "Comprar" no NeuraPlace leva para `/checkout?produto=<slug>`. Sem login, o site manda para `/login`
+   (com link para o cadastro) e depois volta para o checkout: **não dá para comprar sem conta**.
+   NeuraBot e NeuraWave pedem a **conta que vão gerenciar** (nome de usuário, e-mail e redes), sem chave de API.
+   Isso vai no item do pedido (`order_items.ativacao`) e é obrigatório para esses dois produtos.
 1. `POST /pedidos/checkout` com um plano ou produtos. Os preços vêm **sempre do banco**, nunca do navegador.
-   A API cria o pedido como `pendente` e uma preferência no Mercado Pago, e devolve o `checkoutUrl`.
-2. O usuário paga no Mercado Pago e volta para `/pagamento/sucesso|pendente|falha`. A página consulta o pedido.
+   A API cria o pedido como `pendente` e uma preferência no Mercado Pago.
+2. O site abre `/checkout/:pedido` com o **Payment Brick** do Mercado Pago (cartão, Pix, boleto) dentro da página.
+   O cartão é digitado em campos do próprio Mercado Pago, que devolvem um token; `POST /pedidos/:id/pagar` cria o
+   pagamento com o valor do pedido (nunca o do navegador). Cartão recusado pode tentar de novo no mesmo pedido.
+   Pix mostra o QR Code e a tela acompanha até cair. Sem `MP_PUBLIC_KEY`, o site usa o Checkout Pro (redireciona).
 3. O Mercado Pago chama `POST /pagamentos/webhook`. A API:
    - confere a assinatura (`MP_WEBHOOK_SECRET`);
    - busca o pagamento na API do Mercado Pago (nunca confia no corpo da notificação);
    - confere valor e moeda;
    - atualiza o pedido numa transação.
 4. Com o pedido `pago`: o plano ganha validade (renovar soma ao tempo que ainda falta), os produtos entram
-   em `user_products` e o **NeuraManager é liberado**. Com `reembolsado`, os itens são retirados.
+   em `user_products`, a conta gerenciada vai para `product_settings` e o **NeuraManager é liberado**.
+   Com `reembolsado`, os itens são retirados.
 
 Se o valor não bater, o pedido vai para `em_analise`. Todo o processamento é idempotente.
 
@@ -144,10 +161,11 @@ Se o valor não bater, o pedido vai para `em_analise`. Todo o processamento é i
 | Usuário | `GET/PATCH /usuarios/perfil`, `PUT /usuarios/senha`, `PUT /usuarios/preferencias`, `GET /usuarios` (admin) | ✅ |
 | Catálogo | `GET /planos`, `GET /produtos?categoria=`, `GET /produtos/:slug` | ✅ |
 | Catálogo (admin) | `POST /produtos`, `PATCH/DELETE /produtos/:slug`, `POST /planos`, `PATCH/DELETE /planos/:slug` | ✅ |
-| Pedidos | `GET /pedidos`, `POST /pedidos/checkout`, `GET /pedidos/:id` | ✅ |
-| Pagamentos | `POST /pagamentos/webhook` (Mercado Pago) | ✅ |
+| Pedidos | `GET /pedidos`, `POST /pedidos/checkout`, `GET /pedidos/:id`, `POST /pedidos/:id/pagar` | ✅ |
+| Pedidos (teste) | `POST /pedidos/:id/simular` (só com `PAGAMENTO_SIMULADO=true` fora de produção) | ✅ |
+| Pagamentos | `POST /pagamentos/webhook` (Mercado Pago), `GET /pagamentos/config` (chave pública) | ✅ |
 | NeuraManager | `GET /manager/resumo` (exige compra) | ✅ |
-| NeuraManager | `PATCH /manager/produtos/:slug/config` | 501 |
+| NeuraManager | `GET/PATCH /manager/produtos/:slug/config` (conta gerenciada, personalização, acessibilidade) | ✅ |
 | Catálogo | `/parceiros`, `/colaboradores` | 501 |
 | Segurança | `/seguranca/2fa/*`, `/seguranca/passkeys`, `/seguranca/sessoes`, `/seguranca/exportar-dados` | 501 |
 | API Keys | `GET/POST /api-keys`, `DELETE /api-keys/:id` | 501 |
@@ -159,7 +177,7 @@ Rotas 501 respondem "em desenvolvimento". Enquanto isso, as telas de API Keys e 
 
 1. 2FA TOTP (ex.: `otplib`) e passkeys (ex.: `@simplewebauthn/server`).
 2. API Keys: gerar com `crypto.randomBytes`, salvar só o hash e checar o domínio pelo cabeçalho `Origin`.
-3. Configurações dos produtos no NeuraManager (hoje os interruptores são só visuais).
+3. Enviar de verdade os avisos escolhidos em "Personalizar" (e-mail, resumo semanal, alerta de limite): a escolha já fica salva.
 4. Upload de foto de perfil (ex.: Cloudinary ou S3).
 5. Confirmação de e-mail por link (o campo `email_verificado` já existe).
 6. Parceiros e colaboradores vindos do banco.

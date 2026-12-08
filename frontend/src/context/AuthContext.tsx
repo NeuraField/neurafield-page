@@ -18,7 +18,13 @@ interface AuthValue {
   /** true enquanto confere a sessão salva ao abrir o site */
   loading: boolean;
   isDemo: boolean;
-  login: (email: string, senha: string) => Promise<User>;
+  /** Com o 2FA ligado devolve { etapa }: chame login2fa(etapa, codigo) em seguida. */
+  login: (email: string, senha: string) => Promise<User | { etapa: string }>;
+  login2fa: (etapa: string, codigo: string) => Promise<User>;
+  /** Entra com a passkey do aparelho (digital, rosto, PIN ou chave de segurança). */
+  loginPasskey: () => Promise<User>;
+  /** Troca o token (ex.: depois de "sair de todos os dispositivos", que gera um token novo para este aparelho). */
+  trocarToken: (token: string) => void;
   cadastro: (nome: string, email: string, senha: string) => Promise<User>;
   logout: () => void;
   /** Recarrega a conta no backend (ex.: depois de uma compra) */
@@ -65,8 +71,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, senha: string) => {
     const r = await api.auth.login(email, senha);
+    if ('precisa2fa' in r) return { etapa: r.etapa };
     return startSession(r.token, r.usuario);
   }, [startSession]);
+
+  const login2fa = useCallback(async (etapa: string, codigo: string) => {
+    const r = await api.auth.login2fa(etapa, codigo);
+    return startSession(r.token, r.usuario);
+  }, [startSession]);
+
+  const loginPasskey = useCallback(async () => {
+    const { startAuthentication } = await import('@simplewebauthn/browser');
+    const { desafioId, opcoes } = await api.auth.passkeyOpcoes();
+    const resposta = await startAuthentication({ optionsJSON: opcoes });
+    const r = await api.auth.passkey(desafioId, resposta);
+    return startSession(r.token, r.usuario);
+  }, [startSession]);
+
+  const trocarToken = useCallback((token: string) => persist(token, stored.current.user), [persist]);
 
   const cadastro = useCallback(async (nome: string, email: string, senha: string) => {
     const r = await api.auth.cadastro(nome, email, senha);
@@ -103,8 +125,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthValue>(() => ({
     user, loading, isDemo: config.DEMO_MODE && user?.id === 'demo',
-    login, cadastro, logout, refresh, setUser,
-  }), [user, loading, login, cadastro, logout, refresh, setUser]);
+    login, login2fa, loginPasskey, trocarToken, cadastro, logout, refresh, setUser,
+  }), [user, loading, login, login2fa, loginPasskey, trocarToken, cadastro, logout, refresh, setUser]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

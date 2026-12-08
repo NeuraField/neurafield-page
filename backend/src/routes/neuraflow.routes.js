@@ -9,8 +9,10 @@
  *   /neuraflow/sheet/*          → /v1/sheet/*          (exige neurasheet)
  *   /neuraflow/wave/*           → /v1/wave/*           (exige neurawave)
  *   /neuraflow/preferencias/:p  → /v1/preferencias/:p  (exige o produto :p)
+ *   /neuraflow/metricas/:p      → /v1/metricas/:p      (exige o produto :p)
  *   /neuraflow/conectar/*, /neuraflow/canais/*         (exige qualquer produto NeuraFlow)
- *   /neuraflow/uso              → /v1/uso             (cota de IA do mês do cliente)
+ *   /neuraflow/uso              → /v1/uso             (cota de IA do mês do cliente, por produto)
+ *   /neuraflow/neura/*          → /v1/neura/*         (prompts, memória e recursos do plano; qualquer produto)
  *   /neuraflow/status           → /health
  *
  * Cada chamada leva o plano e os produtos do cliente: a neura-api usa isso para o limite de IA
@@ -41,15 +43,15 @@ const limite = rateLimit({
 function produtoExigido(caminho) {
   const [, primeiro, segundo] = caminho.split('/');
   if (PRODUTO[primeiro]) return PRODUTO[primeiro];
-  if (primeiro === 'preferencias') return users.PRODUTOS_NEURAFLOW.includes(segundo) ? segundo : false;
-  if (['conectar', 'canais', 'status', 'uso'].includes(primeiro)) return null;
+  if (['preferencias', 'metricas'].includes(primeiro)) return users.PRODUTOS_NEURAFLOW.includes(segundo) ? segundo : false;
+  if (['conectar', 'canais', 'status', 'uso', 'neura'].includes(primeiro)) return null;
   return false;   // rota desconhecida
 }
 
 function destino(caminho) {
   if (caminho === '/status') return '/health';
   const [, primeiro] = caminho.split('/');
-  return PRODUTO[primeiro] || ['preferencias', 'conectar', 'canais', 'uso'].includes(primeiro) ? `/v1${caminho}` : null;
+  return PRODUTO[primeiro] || ['preferencias', 'metricas', 'conectar', 'canais', 'uso', 'neura'].includes(primeiro) ? `/v1${caminho}` : null;
 }
 
 router.use(autenticar, limite);

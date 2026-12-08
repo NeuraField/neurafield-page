@@ -6,8 +6,13 @@
  * o Mercado Pago pode mandar o mesmo aviso várias vezes sem liberar nada em dobro.
  */
 const db = require('../db');
+const env = require('../config/env');
 const AppError = require('../utils/AppError');
 const mp = require('./mercadopago.service');
+const ativacao = require('./ativacao.service');
+
+/** Modo de teste sem credenciais (PAGAMENTO_SIMULADO=true). Nunca vale em produção. */
+const simulado = () => env.PAGAMENTO_SIMULADO && !env.isProd;
 
 const PRAZO = { mensal: '1 month', anual: '1 year' };
 
@@ -16,12 +21,13 @@ const pedidoToPublic = (o, itens = []) => ({
   status: o.status,
   total: o.total_centavos,
   moeda: o.moeda,
-  checkoutUrl: o.status === 'pendente' ? o.checkout_url : null,
+  checkoutUrl: ['pendente', 'recusado'].includes(o.status) ? o.checkout_url : null,
+  preferenceId: ['pendente', 'recusado'].includes(o.status) ? o.gateway_preference_id : null,
   pagoEm: o.pago_em,
   criadoEm: o.created_at,
   itens: itens.map((i) => ({
     tipo: i.tipo, descricao: i.descricao, ciclo: i.ciclo,
-    quantidade: i.quantidade, precoUnit: i.preco_unit_centavos,
+    quantidade: i.quantidade, precoUnit: i.preco_unit_centavos, ativacao: i.ativacao || null,
   })),
 });
 
@@ -50,6 +56,8 @@ async function montarItens(carrinho) {
         tipo: 'produto', plan_id: null, product_id: produto.id, ciclo: produto.recorrencia,
         quantidade: produto.recorrencia === 'unico' ? item.quantidade || 1 : 1,
         descricao: produto.nome, preco_unit_centavos: produto.preco_centavos,
+        // NeuraBot / NeuraWave: conta que o produto vai gerenciar (obrigatória para eles)
+        ativacao: ativacao.validar(produto.slug, item.ativacao),
       });
     }
   }
@@ -57,9 +65,12 @@ async function montarItens(carrinho) {
   return itens;
 }
 
-/** Cria o pedido + preferência no Mercado Pago e devolve a URL de pagamento. */
+/**
+ * Cria o pedido + preferência no Mercado Pago.
+ * Devolve o pedido (o site abre /checkout/:id com o formulário de pagamento) e a URL do Checkout Pro (reserva).
+ */
 async function criarCheckout(usuario, carrinho) {
-  if (!mp.configurado()) {
+  if (!mp.configurado() && !simulado()) {
     throw new AppError('Pagamentos ainda não estão configurados. Defina MP_ACCESS_TOKEN no .env do backend.', 503);
   }
   const itens = await montarItens(carrinho);
@@ -71,13 +82,17 @@ async function criarCheckout(usuario, carrinho) {
     const o = rows[0];
     for (const i of itens) {
       const r = await tx.query(
-        `INSERT INTO order_items (order_id, tipo, plan_id, product_id, ciclo, descricao, quantidade, preco_unit_centavos)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-        [o.id, i.tipo, i.plan_id, i.product_id, i.ciclo, i.descricao, i.quantidade, i.preco_unit_centavos]);
+        `INSERT INTO order_items (order_id, tipo, plan_id, product_id, ciclo, descricao, quantidade, preco_unit_centavos, ativacao)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb) RETURNING id`,
+        [o.id, i.tipo, i.plan_id, i.product_id, i.ciclo, i.descricao, i.quantidade, i.preco_unit_centavos,
+          i.ativacao ? JSON.stringify(i.ativacao) : null]);
       i.id = r.rows[0].id;
     }
     return o;
   });
+
+  // Modo simulado (sem credenciais): o pedido fica pendente e o checkout oferece "Simular pagamento".
+  if (!mp.configurado()) return { pedido: pedidoToPublic(pedido, itens), checkoutUrl: null };
 
   try {
     const { preferenceId, checkoutUrl } = await mp.criarPreferencia(pedido, itens, usuario);
@@ -131,7 +146,9 @@ async function aplicarPagamento(pagamento) {
 
 async function liberarItens(tx, pedido) {
   const { rows: itens } = await tx.query(
-    `SELECT oi.*, pl.slug AS plano_slug FROM order_items oi LEFT JOIN plans pl ON pl.id = oi.plan_id WHERE oi.order_id = $1`,
+    `SELECT oi.*, pl.slug AS plano_slug, pr.slug AS produto_slug FROM order_items oi
+       LEFT JOIN plans pl ON pl.id = oi.plan_id LEFT JOIN products pr ON pr.id = oi.product_id
+     WHERE oi.order_id = $1`,
     [pedido.id]);
 
   for (const i of itens) {
@@ -154,6 +171,8 @@ async function liberarItens(tx, pedido) {
                             WHEN user_products.expira_em > now() THEN user_products.expira_em + $4::text::interval
                             ELSE now() + $4::text::interval END`,
         [pedido.user_id, i.product_id, pedido.id, prazo]);
+      // A conta informada na compra passa a ser a conta gerenciada pelo produto no NeuraManager
+      if (i.ativacao) await ativacao.salvar(tx, pedido.user_id, i.produto_slug, i.ativacao);
     }
   }
 }
@@ -177,6 +196,51 @@ async function listarDoUsuario(userId) {
   return pedidos.map((p) => pedidoToPublic(p, itens.filter((i) => i.order_id === p.id)));
 }
 
+/**
+ * Paga um pedido pendente com os dados do formulário do Mercado Pago (Payment Brick) no site.
+ * Cartão aprovado libera na hora; Pix e boleto ficam pendentes até o Mercado Pago confirmar (webhook).
+ */
+async function pagar(usuario, pedidoId, dados) {
+  if (!mp.configurado()) throw new AppError('Pagamentos ainda não estão configurados.', 503);
+  const { rows } = await db.query('SELECT * FROM orders WHERE id = $1 AND user_id = $2', [pedidoId, usuario.id]);
+  const pedido = rows[0];
+  if (!pedido) throw new AppError('Pedido não encontrado.', 404);
+  // Recusado pode tentar de novo (ex.: outro cartão); pago, em análise ou reembolsado não.
+  if (!['pendente', 'recusado'].includes(pedido.status)) {
+    throw new AppError('Este pedido não está mais aguardando pagamento.', 409);
+  }
+
+  let pagamento;
+  try {
+    pagamento = await mp.criarPagamento(pedido, dados);
+  } catch (err) {
+    console.error('❌ Mercado Pago recusou o pagamento:', err.message || err);
+    throw new AppError('O Mercado Pago não aceitou os dados do pagamento. Confira e tente novamente.', 502);
+  }
+  await db.query('UPDATE orders SET gateway_payment_id = $2, gateway_status = $3 WHERE id = $1',
+    [pedido.id, pagamento.id, pagamento.status]);
+  await aplicarPagamento(pagamento);
+  return {
+    pedido: await buscarDoUsuario(usuario.id, pedido.id),
+    pagamento: {
+      id: pagamento.id, status: pagamento.status, statusDetalhe: pagamento.statusDetalhe, metodo: pagamento.metodo,
+      pix: pagamento.pix, boletoUrl: pagamento.boletoUrl,
+    },
+  };
+}
+
+/** Só com PAGAMENTO_SIMULADO=true fora de produção: aprova o pedido como se o Mercado Pago tivesse confirmado. */
+async function simularPagamento(usuario, pedidoId) {
+  if (!simulado()) throw new AppError('Rota não encontrada.', 404);
+  const { rows } = await db.query('SELECT * FROM orders WHERE id = $1 AND user_id = $2', [pedidoId, usuario.id]);
+  if (!rows[0]) throw new AppError('Pedido não encontrado.', 404);
+  await aplicarPagamento({
+    id: `simulado-${Date.now()}`, status: 'approved', pedidoId,
+    valorCentavos: rows[0].total_centavos, moeda: rows[0].moeda,
+  });
+  return buscarDoUsuario(usuario.id, pedidoId);
+}
+
 async function buscarDoUsuario(userId, pedidoId) {
   const { rows } = await db.query('SELECT * FROM orders WHERE id = $1 AND user_id = $2', [pedidoId, userId]);
   if (!rows[0]) throw new AppError('Pedido não encontrado.', 404);
@@ -184,4 +248,7 @@ async function buscarDoUsuario(userId, pedidoId) {
   return pedidoToPublic(rows[0], itens);
 }
 
-module.exports = { criarCheckout, aplicarPagamento, listarDoUsuario, buscarDoUsuario, montarItens, pedidoToPublic };
+module.exports = {
+  criarCheckout, pagar, simularPagamento, aplicarPagamento, listarDoUsuario, buscarDoUsuario, montarItens, pedidoToPublic,
+  simulado,
+};

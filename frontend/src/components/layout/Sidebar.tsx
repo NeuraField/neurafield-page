@@ -4,13 +4,13 @@ import { ChevronLeft, Lock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { asset } from '../../lib/config';
 import { capitalize } from '../../lib/format';
-import { PLATFORM, SETTINGS, type NavItem } from '../../lib/nav';
+import { INTERNO, PLATFORM, SETTINGS, type NavItem } from '../../lib/nav';
 
 function Brand() {
   return (
     <NavLink to="/" className="brand" aria-label="NeuraField, ir para o início">
       <img src={asset('assets/imgs/nflogo.png')} alt="" />
-      <span><span className="brand-name">Neura<span>Field</span></span><span className="brand-tag">Inovação &amp; Tecnologia</span></span>
+      <span><span className="brand-name">Neura<span>Field</span></span><span className="brand-tag">Plataforma</span></span>
     </NavLink>
   );
 }
@@ -52,6 +52,10 @@ export function Sidebar({ section, open, apiOnline }: { section: 'platform' | 's
         <nav className="nav" aria-label="Módulos da plataforma">
           <div className="nav-label">Plataforma</div>
           {PLATFORM.map((i) => <Item key={i.to} item={i} locked={Boolean(i.requiresProduct && !hasProduct)} />)}
+          {user?.role === 'admin' && <>
+            <div className="nav-label" style={{ marginTop: 16 }}>Equipe NF</div>
+            {INTERNO.map((i) => <Item key={i.to} item={i} locked={false} />)}
+          </>}
         </nav>
       )}
       <div className="sidebar-foot">

@@ -2,7 +2,7 @@
 const db = require('../db');
 
 const COLUNAS = `id, nome, email, foto_url, role, ativo, email_verificado, plano, plano_expira_em,
-  preferencias, two_factor_ativo, ultimo_login_em, created_at, updated_at`;
+  preferencias, two_factor_ativo, sessao_versao, ultimo_login_em, created_at, updated_at`;
 
 exports.findById = async (id) =>
   (await db.query(`SELECT ${COLUNAS} FROM users WHERE id = $1`, [id])).rows[0] || null;
@@ -57,7 +57,11 @@ exports.papel = (u) => (require('../config/env').ADMIN_EMAILS.includes(String(u.
 /** Produtos da NeuraFlow (slugs do catálogo). */
 exports.PRODUTOS_NEURAFLOW = ['neurabot', 'neurasheet', 'neurawave'];
 /** Plano mais completo do catálogo, usado pelas contas da própria NeuraField. */
-exports.PLANO_MAXIMO = 'empresarial';
+exports.PLANO_MAXIMO = 'core';
+/** Planos que incluem os três produtos da NeuraFlow (os antigos continuam valendo para quem já tem). */
+exports.PLANOS_COM_PRODUTOS = ['essencial', 'core', 'profissional', 'empresarial'];
+
+const planoAtivo = (u) => u.plano !== 'gratuito' && (!u.plano_expira_em || new Date(u.plano_expira_em) > new Date());
 
 /** Contas da NeuraField (OWNER_EMAILS): plano máximo e todos os produtos, sem pagar. */
 exports.ehProprietario = (u) => require('../config/env').OWNER_EMAILS.includes(String(u.email).toLowerCase());
@@ -65,7 +69,14 @@ exports.ehProprietario = (u) => require('../config/env').OWNER_EMAILS.includes(S
 /** Formato devolvido para o frontend (nunca inclui senha nem segredo do 2FA). */
 exports.toPublic = (u, produtos = []) => {
   const dona = exports.ehProprietario(u);
-  const todos = dona ? [...new Set([...produtos, ...exports.PRODUTOS_NEURAFLOW])] : produtos;
+  const ativo = planoAtivo(u);
+  const doPlano = dona || (ativo && exports.PLANOS_COM_PRODUTOS.includes(u.plano)) ? exports.PRODUTOS_NEURAFLOW : [];
+  const todos = [...new Set([...produtos, ...doPlano])];
+  // Nível que vale para limites e recursos: Core, Essencial (plano ou produto avulso) ou nenhum
+  let nivel = null;
+  if (dona) nivel = 'proprietario';
+  else if (ativo && exports.PLANOS_COM_PRODUTOS.includes(u.plano)) nivel = u.plano === 'essencial' ? 'essencial' : 'core';
+  else if (todos.some((p) => exports.PRODUTOS_NEURAFLOW.includes(p))) nivel = 'essencial';
   return {
     id: u.id,
     nome: u.nome,
@@ -76,11 +87,12 @@ exports.toPublic = (u, produtos = []) => {
     plano: dona ? exports.PLANO_MAXIMO : u.plano,
     planoExpiraEm: dona ? null : u.plano_expira_em,
     produtos: todos,
+    nivel,
     proprietario: dona,
     // Liberado com qualquer produto ativo OU um plano pago
-    temAcessoManager: todos.length > 0 || (u.plano !== 'gratuito'
-      && (!u.plano_expira_em || new Date(u.plano_expira_em) > new Date())),
-    preferencias: u.preferencias || {},
+    temAcessoManager: todos.length > 0 || ativo,
+    // Chaves com "_" são internas (ex.: último passo do 2FA)
+    preferencias: Object.fromEntries(Object.entries(u.preferencias || {}).filter(([k]) => !k.startsWith('_'))),
     twoFactorAtivo: u.two_factor_ativo,
     criadoEm: u.created_at,
   };

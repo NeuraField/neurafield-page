@@ -5,6 +5,7 @@ const db = require('../db');
 const env = require('../config/env');
 const users = require('../repositories/users.repo');
 const tokenService = require('../services/token.service');
+const seguranca = require('../services/seguranca.service');
 const emailService = require('../services/email.service');
 const { validarEmail } = require('../services/emailDomain.service');
 const AppError = require('../utils/AppError');
@@ -18,7 +19,7 @@ const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 async function respostaDeSessao(user) {
   const produtos = await users.productSlugs(user.id);
-  return { token: tokenService.gerar(user.id), usuario: users.toPublic(user, produtos) };
+  return { token: tokenService.gerar(user), usuario: users.toPublic(user, produtos) };
 }
 
 exports.cadastro = async (req, res) => {
@@ -39,10 +40,45 @@ exports.login = async (req, res) => {
   const confere = await bcrypt.compare(senha, user?.senha_hash || HASH_FALSO);
   if (!user || !confere) throw new AppError('E-mail ou senha incorretos.', 401);
   if (!user.ativo) throw new AppError('Conta desativada. Entre em contato com o suporte.', 403);
-  // TODO 2FA: se user.two_factor_ativo, devolver { precisa2fa: true } e validar o código TOTP antes do token
-
-  await users.touchLogin(user.id);
   delete user.senha_hash;
+  // Com o 2FA ligado, a senha só libera a segunda etapa (token de 5 minutos que não abre a conta)
+  if (user.two_factor_ativo) {
+    return res.json({ precisa2fa: true, etapa: tokenService.gerarEtapa2fa(user) });
+  }
+  await users.touchLogin(user.id);
+  seguranca.registrar(user.id, 'login', req);
+  res.json({ mensagem: 'Login realizado com sucesso', ...(await respostaDeSessao(user)) });
+};
+
+/** Segunda etapa do login: código do app autenticador ou código de recuperação. */
+exports.login2fa = async (req, res) => {
+  let payload;
+  try {
+    payload = tokenService.verificar(req.body.etapa);
+  } catch {
+    throw new AppError('A etapa expirou. Entre com a senha de novo.', 401);
+  }
+  if (payload.etapa !== '2fa') throw new AppError('Pedido inválido.', 400);
+  const user = await users.findById(payload.id);
+  if (!user?.ativo || !user.two_factor_ativo) throw new AppError('Pedido inválido.', 400);
+  if (!(await seguranca.segundoFator(user.id, req.body.codigo))) {
+    seguranca.registrar(user.id, '2fa_falhou', req);
+    throw new AppError('Código incorreto.', 401, 'codigo');
+  }
+  await users.touchLogin(user.id);
+  seguranca.registrar(user.id, /^\d{6}$/.test(req.body.codigo.replace(/\s/g, '')) ? 'login_2fa' : 'login_codigo_recuperacao', req);
+  res.json({ mensagem: 'Login realizado com sucesso', ...(await respostaDeSessao(user)) });
+};
+
+exports.opcoesPasskey = async (req, res) => {
+  res.json(await seguranca.opcoesLogin());
+};
+
+exports.loginPasskey = async (req, res) => {
+  const user = await seguranca.entrarComPasskey(req.body.desafioId, req.body.resposta);
+  if (!user?.ativo) throw new AppError('Conta não encontrada ou desativada.', 401);
+  await users.touchLogin(user.id);
+  seguranca.registrar(user.id, 'login_passkey', req);
   res.json({ mensagem: 'Login realizado com sucesso', ...(await respostaDeSessao(user)) });
 };
 
@@ -67,7 +103,8 @@ exports.redefinirSenha = async (req, res) => {
       `UPDATE password_resets SET usado_em = now()
        WHERE token_hash = $1 AND usado_em IS NULL AND expira_em > now() RETURNING user_id`, [sha256(token)]);
     if (!rows[0]) throw new AppError('Link inválido ou expirado. Peça uma nova recuperação de senha.', 400);
-    await tx.query('UPDATE users SET senha_hash = $2 WHERE id = $1', [rows[0].user_id, await bcrypt.hash(senha, BCRYPT_ROUNDS)]);
+    // sessao_versao + 1: quem estava logado com a senha antiga (inclusive um invasor) é desconectado
+    await tx.query('UPDATE users SET senha_hash = $2, sessao_versao = sessao_versao + 1 WHERE id = $1', [rows[0].user_id, await bcrypt.hash(senha, BCRYPT_ROUNDS)]);
   });
   res.json({ mensagem: 'Senha redefinida. Você já pode entrar com a nova senha.' });
 };

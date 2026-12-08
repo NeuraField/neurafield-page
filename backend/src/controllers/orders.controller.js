@@ -1,5 +1,6 @@
 /** Pedidos do usuário e webhook do Mercado Pago. */
 const db = require('../db');
+const env = require('../config/env');
 const orders = require('../services/orders.service');
 const mp = require('../services/mercadopago.service');
 const AppError = require('../utils/AppError');
@@ -7,6 +8,25 @@ const AppError = require('../utils/AppError');
 exports.checkout = async (req, res) => {
   const { pedido, checkoutUrl } = await orders.criarCheckout(req.user, req.body.itens);
   res.status(201).json({ pedido, checkoutUrl });
+};
+
+/** POST /pedidos/:id/pagar — formulário do Mercado Pago dentro do site (cartão, Pix, boleto). */
+exports.pagar = async (req, res) => {
+  res.json(await orders.pagar(req.user, req.valid.params.id, req.body));
+};
+
+/** POST /pedidos/:id/simular — só com PAGAMENTO_SIMULADO=true fora de produção. */
+exports.simular = async (req, res) => {
+  res.json({ pedido: await orders.simularPagamento(req.user, req.valid.params.id) });
+};
+
+/** GET /pagamentos/config — o que o checkout do site pode mostrar (só dados públicos). */
+exports.config = (req, res) => {
+  res.json({
+    publicKey: env.MP_PUBLIC_KEY || null,
+    configurado: mp.configurado(),
+    simulado: orders.simulado() && !mp.configurado(),
+  });
 };
 
 exports.listar = async (req, res) => {

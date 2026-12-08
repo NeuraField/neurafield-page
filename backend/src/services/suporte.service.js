@@ -1,0 +1,87 @@
+/**
+ * Suporte da NF: o NeuraBot da própria NeuraField responde primeiro (24 h, na hora); quando o cliente
+ * pede uma pessoa ou o bot não sabe, abre um chamado e avisa a equipe por e-mail.
+ *
+ * O bot é o NeuraBot da conta SUPORTE_USUARIO_ID (uma conta OWNER_EMAILS da NF), configurado no NeuraManager
+ * com a base de conhecimento de docs/SUPORTE.md. Sem ele (ou com a neura-api fora do ar), responde o FAQ abaixo.
+ */
+const db = require('../db');
+const env = require('../config/env');
+const users = require('../repositories/users.repo');
+const neuraflow = require('./neuraflow.service');
+const emailService = require('./email.service');
+
+const FAQ = [
+  { chaves: ['preco', 'preço', 'plano', 'valor', 'custa', 'essencial', 'core'],
+    resposta: 'Temos dois planos: Essencial (os três produtos com limites para começar) e Core (mais limite, memória integrada entre as IAs e automações). Os preços estão em Conta → Planos.' },
+  { chaves: ['pagamento', 'pagar', 'pix', 'boleto', 'cartao', 'cartão', 'cobranca', 'cobrança'],
+    resposta: 'Aceitamos cartão, Pix e boleto pelo Mercado Pago, direto no site. O produto é liberado assim que o pagamento é aprovado (Pix e cartão costumam ser na hora).' },
+  { chaves: ['senha', 'login', 'entrar', 'acesso', '2fa', 'codigo', 'código', 'passkey'],
+    resposta: 'Para recuperar a senha, use "Esqueci minha senha" na tela de login. Se perdeu o app do código de duas etapas, entre com um dos códigos de recuperação que você guardou.' },
+  { chaves: ['bot', 'whatsapp', 'telegram', 'atendente'],
+    resposta: 'O NeuraBot responde seus clientes no WhatsApp e no Telegram. Depois da compra, conecte a conta em NeuraManager → NeuraBot → Canais.' },
+  { chaves: ['planilha', 'sheet', 'excel', 'csv', 'dados'],
+    resposta: 'A NeuraSheet fica no NeuraManager: envie, edite ou peça para a Neura criar planilhas, analisar e gerar relatórios. Em Conexões você pode receber dados do seu site automaticamente.' },
+  { chaves: ['post', 'instagram', 'tiktok', 'wave', 'divulgar'],
+    resposta: 'A NeuraWave cria e agenda posts para Instagram e TikTok. Conecte a conta em NeuraManager → NeuraWave.' },
+  { chaves: ['cancelar', 'reembolso', 'estorno'],
+    resposta: 'Para cancelar ou pedir reembolso, fale com a equipe: vou abrir um chamado para você.', humano: true },
+];
+
+const normalizar = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+function respostaFaq(mensagem) {
+  const m = normalizar(mensagem);
+  if (/(humano|pessoa|atendente de verdade|falar com alguem)/.test(m)) {
+    return { resposta: 'Claro! Vou passar para a nossa equipe. Deixe seu e-mail que respondemos por lá.', transferir: true };
+  }
+  const achado = FAQ.find((f) => f.chaves.some((c) => m.includes(normalizar(c))));
+  if (achado) return { resposta: achado.resposta, transferir: Boolean(achado.humano) };
+  return { resposta: 'Não tenho certeza sobre isso. Toque em "Falar com a equipe" e uma pessoa responde por e-mail.', transferir: false };
+}
+
+async function contaSuporte() {
+  if (!env.SUPORTE_USUARIO_ID) return null;
+  return users.findById(env.SUPORTE_USUARIO_ID).catch(() => null);
+}
+
+async function abrirChamado({ conversaId, usuario, email, resumo }) {
+  const { rows } = await db.query(
+    `INSERT INTO support_tickets (conversa_id, user_id, email, resumo) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (conversa_id) DO UPDATE SET resumo = support_tickets.resumo || E'\n' || EXCLUDED.resumo,
+       email = COALESCE(EXCLUDED.email, support_tickets.email), status = 'aberto'
+     RETURNING id, (xmax = 0) AS novo`,
+    [conversaId, usuario?.id || null, email || usuario?.email || null, resumo.slice(0, 4000)]);
+  if (rows[0].novo) {
+    for (const admin of env.ADMIN_EMAILS) {
+      emailService.enviarChamadoSuporte(admin, { email: email || usuario?.email, resumo }).catch(() => {});
+    }
+  }
+  return rows[0].id;
+}
+
+/** Responde uma mensagem do chat de suporte. */
+exports.responder = async ({ mensagem, conversaId, usuario, email }) => {
+  const conta = await contaSuporte();
+  let r = null;
+  if (conta) {
+    try {
+      const resp = await neuraflow.chamar('POST', '/v1/bot/chat', {
+        user: conta, produtos: await users.productSlugs(conta.id),
+        corpo: { mensagem: usuario ? `[cliente logado: ${usuario.nome}] ${mensagem}` : mensagem, conversa_id: `sup-${conversaId}` },
+      });
+      r = { resposta: resp.resposta, transferir: resp.transferir_para_humano, fonte: 'neurabot' };
+    } catch (err) {
+      console.warn('Suporte: NeuraBot indisponível, usando FAQ:', err.message);
+    }
+  }
+  if (!r) r = { ...respostaFaq(mensagem), fonte: 'faq' };
+  let chamado = null;
+  if (r.transferir) {
+    chamado = await abrirChamado({ conversaId, usuario, email, resumo: `Cliente: ${mensagem}\nBot: ${r.resposta}` });
+  }
+  return { resposta: r.resposta, transferido: Boolean(r.transferir), chamado, fonte: r.fonte };
+};
+
+exports.abrirChamado = abrirChamado;
+exports.respostaFaq = respostaFaq;

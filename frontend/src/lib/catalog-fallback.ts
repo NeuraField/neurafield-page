@@ -1,26 +1,27 @@
 /**
  * Catálogo exibido quando a API está fora do ar (ex.: site no GitHub Pages sem backend).
- * Espelha backend/src/db/migrations/002_seed_catalogo.sql — os preços reais vêm sempre da API.
+ * Espelha backend/src/db/migrations/002, 003 e 005 — os preços reais vêm sempre da API.
  */
 import type { Plan, Product } from './types';
 
 export const PLANOS_FALLBACK: Plan[] = [
-  { id: 'essencial', slug: 'essencial', nome: 'Essencial', descricao: 'Para começar a explorar a plataforma', precoMensal: 2990, precoAnual: 29900,
-    recursos: ['Acesso ao NeuraHub e NeuraPlace', '1 produto ativo', 'Suporte por e-mail', 'Verificação em duas etapas'], destaque: false },
-  { id: 'profissional', slug: 'profissional', nome: 'Profissional', descricao: 'Para quem usa a NeuraField todos os dias', precoMensal: 7990, precoAnual: 79900,
-    recursos: ['Tudo do Essencial', 'Até 5 produtos ativos', 'API Keys e plugins', 'Suporte prioritário'], destaque: true },
-  { id: 'empresarial', slug: 'empresarial', nome: 'Empresarial', descricao: 'Para equipes e operações maiores', precoMensal: 19990, precoAnual: 199900,
-    recursos: ['Tudo do Profissional', 'Produtos ilimitados', 'Gestão de colaboradores', 'Atendimento dedicado'], destaque: false },
+  { id: 'essencial', slug: 'essencial', nome: 'Essencial', descricao: 'Os três produtos da NeuraFlow com limites para começar.', precoMensal: 9990, precoAnual: 99900,
+    recursos: ['NeuraBot, NeuraSheet e NeuraWave', '2.200 créditos de IA por mês', 'Memória de cada produto (30 dias)', 'Prompt global e por produto',
+      '15 planilhas e 1 fonte de dados', '1 canal no NeuraBot e 30 posts/mês', 'Backups por 7 dias'], destaque: false },
+  { id: 'core', slug: 'core', nome: 'Core', descricao: 'Mais limite, memória integrada entre as IAs e automações.', precoMensal: 29990, precoAnual: 299900,
+    recursos: ['Tudo do Essencial', '8.000 créditos de IA por mês', 'Memória integrada entre as IAs, sem prazo', 'Prompts maiores',
+      '200 planilhas, 10 fontes e busca automática', '4 canais no NeuraBot e 200 posts/mês', 'NeuraWave aprende com os resultados',
+      'Backups por 30 dias e suporte prioritário'], destaque: true },
 ];
 
-const desc = 'Descrição curta do produto em até duas linhas, destacando o principal benefício.';
-const p = (n: number, categoria: Product['categoria'], preco: number, destaque = false): Product => ({
-  id: `produto-0${n}`, slug: `produto-0${n}`, nome: `Produto 0${n}`, descricao: desc, categoria, preco, recorrencia: 'mensal', destaque,
+const p = (slug: string, nome: string, descricao: string, preco: number): Product => ({
+  id: slug, slug, nome, descricao, categoria: 'software', preco, recorrencia: 'mensal', destaque: true,
 });
 
 export const PRODUTOS_FALLBACK: Product[] = [
-  p(1, 'software', 4990, true), p(2, 'servico', 9990), p(3, 'software', 2990), p(4, 'pacote', 14990),
-  p(5, 'integracao', 3990), p(6, 'software', 5990), p(7, 'servico', 12990), p(8, 'integracao', 4490),
+  p('neurabot', 'NeuraBot', 'Atendente com IA no WhatsApp e no Telegram: responde clientes 24 h e chama você quando precisa.', 5990),
+  p('neurasheet', 'NeuraSheet', 'Envie sua planilha e receba análise, dados organizados e um relatório pronto em Excel.', 2990),
+  p('neurawave', 'NeuraWave', 'Posts prontos para Instagram e TikTok, com legenda, hashtags e agendamento automático.', 3990),
 ];
 
 export const PACOTES_FALLBACK: Product[] = [

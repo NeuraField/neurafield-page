@@ -42,6 +42,20 @@ async function iniciar() {
     preferenceId: `pref-${pedido.id}`,
     checkoutUrl: `https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=pref-${pedido.id}`,
   });
+  // Formulário do Mercado Pago no site: token "recusar" = cartão recusado; Pix fica pendente; o resto aprova.
+  mp.criarPagamento = async (pedido, dados) => {
+    const id = String(9000 + pagamentosFalsos.size);
+    const pix = dados.payment_method_id === 'pix';
+    const p = {
+      id, pedidoId: pedido.id, valorCentavos: pedido.total_centavos, moeda: 'BRL', metodo: dados.payment_method_id,
+      status: dados.token === 'recusar' ? 'rejected' : pix ? 'pending' : 'approved',
+      statusDetalhe: dados.token === 'recusar' ? 'cc_rejected_insufficient_amount' : 'accredited',
+      pix: pix ? { qrCode: '000201-pix-copia-e-cola', qrCodeBase64: 'iVBORw0KGgo=', link: 'https://mp/pix' } : null,
+      boletoUrl: null,
+    };
+    pagamentosFalsos.set(id, p);
+    return p;
+  };
   mp.buscarPagamento = async (id) => {
     const p = pagamentosFalsos.get(String(id));
     if (!p) throw new Error('pagamento não encontrado');

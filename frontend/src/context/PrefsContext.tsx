@@ -10,7 +10,7 @@ import type { Preferences } from '../lib/types';
 export const DEFAULT_PREFS: Preferences = {
   fontSize: 15,
   theme: 'dark',
-  accent: '#38bdf8',
+  accent: '#7ab8e0',
   font: 'dm',
   readAloud: false,
   reduceMotion: false,
@@ -20,11 +20,16 @@ export const DEFAULT_PREFS: Preferences = {
 
 // No tema claro usamos tons mais escuros da mesma cor, para manter o contraste com o fundo branco
 const LIGHT_ACCENT: Record<string, string> = {
-  '#38bdf8': '#0369a1', '#818cf8': '#4f46e5', '#22d3a7': '#047857', '#f59e0b': '#b45309', '#f472b6': '#be185d',
+  '#7ab8e0': '#2f6f99', '#9aa5e6': '#4c55b0', '#7cc4a8': '#2f7a5f', '#e0b77a': '#94641f', '#e09bbd': '#a34a76',
 };
+// A paleta antiga (cores vivas) foi trocada por tons suaves; quem tinha uma delas salva passa para a equivalente.
+const COR_ANTIGA: Record<string, string> = {
+  '#38bdf8': '#7ab8e0', '#818cf8': '#9aa5e6', '#22d3a7': '#7cc4a8', '#f59e0b': '#e0b77a', '#f472b6': '#e09bbd',
+};
+const atualizarCor = (p: Preferences): Preferences => (COR_ANTIGA[p.accent] ? { ...p, accent: COR_ANTIGA[p.accent] } : p);
 
 function load(): Preferences {
-  try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(config.STORAGE.prefs) || '{}') }; }
+  try { return atualizarCor({ ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(config.STORAGE.prefs) || '{}') }); }
   catch { return { ...DEFAULT_PREFS }; }
 }
 
@@ -37,7 +42,7 @@ function apply(p: Preferences) {
   r.dataset.font = p.font;
   r.dataset.motion = p.reduceMotion ? 'reduced' : 'full';
   r.dataset.links = p.underlineLinks ? 'underline' : 'normal';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.theme === 'light' ? '#ffffff' : '#08090c');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.theme === 'light' ? '#ffffff' : '#111317');
 }
 
 interface PrefsValue {
@@ -66,7 +71,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setState((p) => ({ ...p, ...patch }));
     setVersion((v) => v + 1);
   }, []);
-  const hydrate = useCallback((patch: Partial<Preferences>) => setState((p) => ({ ...p, ...patch })), []);
+  const hydrate = useCallback((patch: Partial<Preferences>) => setState((p) => atualizarCor({ ...p, ...patch })), []);
   const reset = useCallback(() => { setState({ ...DEFAULT_PREFS }); setVersion((v) => v + 1); }, []);
 
   const value = useMemo(() => ({ prefs, setPrefs, hydrate, reset, version }), [prefs, setPrefs, hydrate, reset, version]);

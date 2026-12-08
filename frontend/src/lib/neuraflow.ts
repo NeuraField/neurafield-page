@@ -6,6 +6,9 @@ export type Rede = 'instagram' | 'tiktok';
 /** Cota mensal de IA do cliente (cada um tem a sua). */
 export interface UsoIA {
   plano: string | null;
+  nivel?: 'essencial' | 'core' | 'proprietario' | null;
+  /** Cota de cada produto (cada um tem a sua no plano). */
+  produtos?: Record<ProdutoNeura, Omit<UsoIA, 'plano' | 'renova_em' | 'produtos' | 'nivel'>>;
   ilimitado: boolean;
   limite: number | null;
   usado: number;
@@ -15,11 +18,57 @@ export interface UsoIA {
   renova_em: string;
 }
 
-export const PRODUTOS: { slug: ProdutoNeura; nome: string; descricao: string }[] = [
-  { slug: 'neurabot', nome: 'NeuraBot', descricao: 'Atendente com IA no WhatsApp e no Telegram.' },
-  { slug: 'neurasheet', nome: 'NeuraSheet', descricao: 'Análise de planilhas e relatórios prontos em Excel.' },
-  { slug: 'neurawave', nome: 'NeuraWave', descricao: 'Posts prontos e agendados para Instagram e TikTok.' },
+export interface InfoProduto {
+  slug: ProdutoNeura;
+  nome: string;
+  descricao: string;
+  /** O que o produto faz, em frases curtas (NeuraPlace e checkout). */
+  faz: string[];
+  /** Redes em que o produto atua. Vazio = usado direto no NeuraManager (sem conta gerenciada). */
+  redes: { id: 'whatsapp' | 'telegram' | 'instagram' | 'tiktok'; nome: string }[];
+}
+
+export const PRODUTOS: InfoProduto[] = [
+  {
+    slug: 'neurabot', nome: 'NeuraBot', descricao: 'Atendente que responde seus clientes no WhatsApp e no Telegram.',
+    faz: [
+      'Responde dúvidas a qualquer hora com o que você ensinar: horários, preços, regras',
+      'Passa a conversa para você quando o cliente pede uma pessoa',
+      'Guarda o histórico de todas as conversas',
+    ],
+    redes: [{ id: 'whatsapp', nome: 'WhatsApp' }, { id: 'telegram', nome: 'Telegram' }],
+  },
+  {
+    slug: 'neurasheet', nome: 'NeuraSheet', descricao: 'Envie uma planilha e receba a análise e um relatório em Excel.',
+    faz: [
+      'Aponta vazios, duplicados e datas em formatos diferentes',
+      'Organiza os dados e gera um relatório .xlsx pronto',
+      'Responde perguntas sobre a planilha em português',
+    ],
+    redes: [],
+  },
+  {
+    slug: 'neurawave', nome: 'NeuraWave', descricao: 'Posts prontos e publicados sozinhos no Instagram e no TikTok.',
+    faz: [
+      'Escreve legenda, hashtags e roteiro a partir do perfil da sua marca',
+      'Agenda e publica no horário certo',
+      'Lê os resultados e ajusta os próximos posts',
+    ],
+    redes: [{ id: 'instagram', nome: 'Instagram' }, { id: 'tiktok', nome: 'TikTok' }],
+  },
 ];
+
+export const infoProduto = (slug: string) => PRODUTOS.find((p) => p.slug === slug);
+
+/** Métricas de uso de um produto (GET /neuraflow/metricas/:produto). */
+export interface MetricasProduto {
+  produto: ProdutoNeura;
+  dias: number;
+  totais: Record<string, number | null>;
+  por_canal: Record<string, number>;
+  serie: { dia: string; total: number }[];
+  serie_rotulo: string;
+}
 
 // ─── NeuraBot ───────────────────────────────────────────────
 export interface ConfigBot {

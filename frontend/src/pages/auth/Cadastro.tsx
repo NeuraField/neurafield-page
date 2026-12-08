@@ -15,6 +15,7 @@ export default function Cadastro() {
   const toast = useToast();
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from || '/';
+  const compra = from.startsWith('/checkout');
   const [form, setForm] = useState({ nome: '', email: '', senha: '' });
   const [erro, setErro] = useState('');
   const [erroEmail, setErroEmail] = useState('');
@@ -43,7 +44,8 @@ export default function Cadastro() {
   };
 
   return (
-    <AuthLayout title="Criar conta" subtitle="Junte-se à NeuraField. É rápido e gratuito.">
+    <AuthLayout title="Criar conta"
+      subtitle={compra ? 'Leva um minuto. Depois você volta direto para o pagamento.' : 'Leva um minuto e é gratuito.'}>
       <FormError message={erro} />
       <form onSubmit={enviar}>
         <div className="field"><label htmlFor="nome">Nome completo</label>
@@ -59,7 +61,7 @@ export default function Cadastro() {
         </div>
         <PasswordField label="Senha" required autoComplete="new-password" placeholder="Mínimo 8 caracteres, com letras e números"
           showStrength value={form.senha} onChange={set('senha')} />
-        <Button type="submit" size="lg" block loading={loading}>Criar minha conta</Button>
+        <Button type="submit" size="lg" block loading={loading}>{compra ? 'Criar conta e continuar' : 'Criar conta'}</Button>
       </form>
       <p className="auth-links">Já tem uma conta? <Link to="/login" state={{ from }}>Entrar</Link></p>
     </AuthLayout>

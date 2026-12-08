@@ -54,7 +54,7 @@ test('sem login: 401; sem compra: 403', async () => {
 
 test('conta da NeuraField tem plano máximo e todos os produtos, sem pagar', async () => {
   const { usuario } = await conta('Dona@Example.com');
-  assert.equal(usuario.plano, 'empresarial');
+  assert.equal(usuario.plano, 'core');
   assert.equal(usuario.proprietario, true);
   assert.equal(usuario.temAcessoManager, true);
   assert.deepEqual([...usuario.produtos].sort(), ['neurabot', 'neurasheet', 'neurawave']);

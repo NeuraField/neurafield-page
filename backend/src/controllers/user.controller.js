@@ -27,6 +27,13 @@ exports.trocarSenha = async (req, res) => {
   const hash = await users.findSenhaHash(req.user.id);
   if (!(await bcrypt.compare(req.body.atual, hash))) throw new AppError('Senha atual incorreta.', 401);
   await users.updatePassword(req.user.id, await bcrypt.hash(req.body.nova, BCRYPT_ROUNDS));
+  const seguranca = require('../services/seguranca.service');
+  seguranca.registrar(req.user.id, 'senha_trocada', req);
+  if (req.body.sairDosOutros) {
+    const { rows } = await seguranca.sairDeTodos(req.user.id);
+    const token = require('../services/token.service').gerar({ id: req.user.id, sessao_versao: rows[0].sessao_versao });
+    return res.json({ mensagem: 'Senha atualizada. Os outros aparelhos foram desconectados.', token });
+  }
   res.json({ mensagem: 'Senha atualizada.' });
 };
 
