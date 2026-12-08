@@ -90,7 +90,7 @@ export default function Place() {
           <ChipGroup segmented label="Forma de cobrança" value={ciclo} onChange={setCiclo}
             options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: 'Anual · economize ~17%' }]} />
         </div>
-        <Stagger className="plano-grid">
+        <Stagger key={planos.loading ? "carregando" : "pronto"} className="plano-grid">
           {planos.loading && [0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 460, borderRadius: 16 }} />)}
           {(planos.data || []).map((p) => {
             const preco = ciclo === 'anual' ? p.precoAnual : p.precoMensal;
@@ -131,7 +131,7 @@ export default function Place() {
           <p className="sec-lead">Cada produto também pode ser assinado sozinho. Você paga uma vez no cartão e a renovação
             acontece sozinha todo mês; o acesso continua até o fim do período mesmo se cancelar.</p>
         </Reveal>
-        <Stagger className="prod-grid">
+        <Stagger key={produtos.loading ? "carregando" : "pronto"} className="prod-grid">
           {produtos.loading && [0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 420, borderRadius: 16 }} />)}
           {lista.map((p) => {
             const v = vitrine(p.slug);

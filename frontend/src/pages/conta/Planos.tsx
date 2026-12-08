@@ -67,7 +67,7 @@ export default function Planos() {
       {offline && <div className="notice notice-warn"><TriangleAlert className="icon" />
         <p>Servidor indisponível no momento: os preços abaixo são uma prévia e a compra fica liberada quando a API voltar.</p></div>}
 
-      <Stagger className="plans">
+      <Stagger key={planos.loading ? "carregando" : "pronto"} className="plans">
         {(planos.data || []).map((p) => {
           const preco = ciclo === 'anual' ? p.precoAnual : p.precoMensal;
           const atual = user?.plano === p.slug;
@@ -109,7 +109,7 @@ export default function Planos() {
           <h2>Precisa de um extra? <span className="gradient-text">Compre só uma vez.</span></h2>
           <p className="sec-lead">Pagamento único, com Pix, cartão ou boleto. Soma ao que o seu plano já tem.</p>
         </Reveal>
-        <Stagger className="pac-grid">
+        <Stagger key={pacotes.loading ? "carregando" : "pronto"} className="pac-grid">
           {(pacotes.data || []).map((p) => {
             const Icone = ICONE_PACOTE[p.slug] || Package;
             return (
