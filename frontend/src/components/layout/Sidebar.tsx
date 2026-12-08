@@ -18,7 +18,7 @@ function Brand() {
 function Item({ item, locked }: { item: NavItem; locked: boolean }) {
   const Icon = item.icon;
   return (
-    <NavLink to={item.to} end={item.to === '/'} className={`nav-link${locked ? ' is-locked' : ''}`}>
+    <NavLink to={item.to} end={item.to === '/'} data-tour={`nav:${item.to}`} className={`nav-link${locked ? ' is-locked' : ''}`}>
       {({ isActive }) => (
         <>
           {isActive && <motion.span layoutId="nav-active" className="nav-active" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}

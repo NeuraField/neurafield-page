@@ -26,7 +26,21 @@ exports.config = (req, res) => {
     publicKey: env.MP_PUBLIC_KEY || null,
     configurado: mp.configurado(),
     simulado: orders.simulado() && !mp.configurado(),
+    descontoPrimeiraCompra: env.DESCONTO_PRIMEIRA_COMPRA,
   });
+};
+
+/** GET /pedidos/desconto — % de desconto que a conta logada ainda tem (0 se já comprou antes). */
+exports.desconto = async (req, res) => {
+  res.json({ percentual: await orders.percentualDesconto(req.user.id) });
+};
+
+exports.assinaturas = async (req, res) => {
+  res.json({ assinaturas: await orders.listarAssinaturas(req.user.id) });
+};
+
+exports.cancelarAssinatura = async (req, res) => {
+  res.json({ assinatura: await orders.cancelarAssinatura(req.user, req.valid.params.id) });
 };
 
 exports.listar = async (req, res) => {
@@ -44,7 +58,7 @@ exports.detalhe = async (req, res) => {
   if (paymentId && /^\d{1,20}$/.test(paymentId) && mp.configurado()) {
     try {
       const pagamento = await mp.buscarPagamento(paymentId);
-      if (pagamento.pedidoId === id) await orders.aplicarPagamento(pagamento);
+      if (pagamento.pedidoId === id) await orders.processarPagamento(pagamento);
     } catch (err) {
       console.warn('⚠️  Não foi possível consultar o pagamento', paymentId, err.message);
     }
@@ -60,7 +74,9 @@ exports.webhook = async (req, res) => {
   const tipo = req.body?.type || req.query.type || req.query.topic;
   const dataId = String(req.query['data.id'] || req.body?.data?.id || req.query.id || '');
 
-  if (tipo !== 'payment' || !dataId) return res.sendStatus(200);   // outros eventos são ignorados
+  // payment: pagamento avulso ou cobrança de assinatura; subscription_*: assinaturas (cobrança automática)
+  const TIPOS = ['payment', 'subscription_authorized_payment', 'subscription_preapproval'];
+  if (!TIPOS.includes(tipo) || !dataId) return res.sendStatus(200);   // outros eventos são ignorados
   if (!mp.assinaturaValida(req, dataId)) return res.sendStatus(401);
   if (!mp.configurado()) throw new AppError('Pagamentos não configurados', 503);
 
@@ -72,8 +88,9 @@ exports.webhook = async (req, res) => {
     [eventoId, tipo, dataId, JSON.stringify({ query: req.query, body: req.body })]);
 
   try {
-    const pagamento = await mp.buscarPagamento(dataId);
-    await orders.aplicarPagamento(pagamento);
+    if (tipo === 'payment') await orders.processarPagamento(await mp.buscarPagamento(dataId));
+    else if (tipo === 'subscription_authorized_payment') await orders.processarCobrancaAutorizada(dataId);
+    else await orders.sincronizarAssinatura(dataId);
     await db.query(`UPDATE payment_events SET processado_em = now() WHERE gateway = 'mercadopago' AND evento_id = $1`, [eventoId]);
   } catch (err) {
     // 500 → o Mercado Pago tenta de novo mais tarde

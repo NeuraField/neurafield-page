@@ -69,6 +69,11 @@ export interface Order {
   id: string;
   status: OrderStatus;
   total: number;
+  /** Soma dos itens antes do desconto de primeira compra */
+  subtotal: number;
+  desconto: number;
+  /** true = assinatura: cobrada automaticamente no cartão a cada ciclo */
+  recorrente: boolean;
   moeda: string;
   checkoutUrl: string | null;
   /** Preferência do Mercado Pago (habilita "pagar com a conta Mercado Pago" no formulário) */
@@ -84,7 +89,19 @@ export type CartItem =
   | { tipo: 'produto'; slug: string; quantidade?: number; ativacao?: Ativacao };
 
 /** O que o checkout do site pode oferecer (GET /pagamentos/config). */
-export interface PagamentoConfig { publicKey: string | null; configurado: boolean; simulado: boolean }
+export interface PagamentoConfig { publicKey: string | null; configurado: boolean; simulado: boolean; descontoPrimeiraCompra: number }
+
+/** Assinatura: produto mensal ou plano cobrado automaticamente no cartão. */
+export interface Assinatura {
+  id: string;
+  status: 'pendente' | 'ativa' | 'pausada' | 'cancelada';
+  ciclo: 'mensal' | 'anual';
+  descricao: string;
+  valor: number;
+  proximaCobranca: string | null;
+  canceladaEm: string | null;
+  criadaEm: string;
+}
 
 /** Resultado de um pagamento feito no formulário do site. */
 export interface Pagamento {

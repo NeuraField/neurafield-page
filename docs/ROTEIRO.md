@@ -6,7 +6,7 @@ de cada serviço no [README](../README.md).
 ## ✅ O que já está feito
 
 **Site (frontend)**
-- Refeito em React + TypeScript, com visual corporativo: grafite neutro, fonte Inter e animações discretas.
+- Refeito em React + TypeScript, com visual calmo e humano (grafite quente, títulos em Bricolage Grotesque, logo nova) e tour de boas-vindas no primeiro login.
 - Página inicial com a **órbita interativa**: os módulos giram em volta do logo e reagem ao mouse.
 - Telas: NeuraHub, NeuraPlace, NeuraPartners, NeuraCollaborators, NeuraManager, Planos, login, cadastro,
   recuperar senha, perfil, segurança, pedidos, API Keys, plugins, acessibilidade e resultado do pagamento.
@@ -52,7 +52,7 @@ que você colou; as outras seguem o `render.yaml`.
    e a **Public Key** → Render: `MP_PUBLIC_KEY` (abre o pagamento dentro do site).
 3. **Webhooks** → **Configurar notificações**:
    - URL: `https://neurafield-api-fc01.onrender.com/pagamentos/webhook`;
-   - evento: **Pagamentos**;
+   - eventos: **Pagamentos** e **Planos e assinaturas** (cobranças automáticas mensais);
    - salve e copie a **Assinatura secreta** → Render: `MP_WEBHOOK_SECRET`.
 4. Teste uma compra com os cartões de teste do Mercado Pago.
 

@@ -7,6 +7,9 @@
  *
  * Pagou → o backend libera o produto e o NeuraManager na hora (cartão) ou quando o Mercado Pago
  * confirmar (Pix e boleto, pelo webhook). Esta tela acompanha e leva para /pagamento/sucesso.
+ *
+ * Produtos mensais e planos são assinaturas: só cartão de crédito, e o Mercado Pago cobra sozinho a cada ciclo.
+ * Primeira compra da conta tem desconto (só na primeira cobrança), mostrado no resumo.
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -64,6 +67,9 @@ function Resumo() {
   const [conta, setConta] = useState<Ativacao>({ usuario: '', email: user?.email || '', redes: info?.redes.map((r) => r.id) || [] });
   const [erro, setErro] = useState<{ msg: string; campo?: string }>({ msg: '' });
   const [enviando, setEnviando] = useState(false);
+  const [desconto, setDesconto] = useState(0);
+
+  useEffect(() => { api.pedidos.desconto().then((r) => setDesconto(r.percentual)).catch(() => {}); }, []);
 
   useEffect(() => {
     (async () => {
@@ -163,8 +169,15 @@ function Resumo() {
         <aside className="panel checkout-total">
           <h2>Resumo</h2>
           <div className="row-between"><span>{item.nome}</span><span>{money(item.preco)}</span></div>
-          <div className="row-between checkout-sum"><strong>Total</strong><strong>{money(item.preco)}</strong></div>
-          <p className="field-hint">{item.periodo === 'por mês' ? 'Cobrança mensal. ' : item.periodo === 'por ano' ? 'Cobrança anual. ' : ''}
+          {desconto > 0 && (
+            <div className="row-between checkout-desconto"><span>Desconto de primeira compra ({desconto}%)</span>
+              <span>− {money(Math.floor((item.preco * desconto) / 100))}</span></div>
+          )}
+          <div className="row-between checkout-sum"><strong>{recorrenteItem(item) ? 'Hoje' : 'Total'}</strong>
+            <strong>{money(item.preco - Math.floor((item.preco * desconto) / 100))}</strong></div>
+          <p className="field-hint">{recorrenteItem(item)
+            ? <>Assinatura: depois, {money(item.preco)} {item.periodo}, cobrado automaticamente no cartão. Cancele quando quiser em Pedidos e pagamentos. </>
+            : null}
             Liberado no NeuraManager assim que o pagamento for aprovado.</p>
           <Button type="submit" size="lg" block loading={enviando}>Continuar para o pagamento</Button>
         </aside>
@@ -172,6 +185,9 @@ function Resumo() {
     </Moldura>
   );
 }
+
+/** Produto mensal/anual ou plano: vira assinatura com cobrança automática. */
+const recorrenteItem = (item: Item) => item.periodo === 'por mês' || item.periodo === 'por ano';
 
 // ─── Passo 2: pagamento ──────────────────────────────────────
 
@@ -211,7 +227,7 @@ function Pagar({ pedidoId }: { pedidoId: string }) {
     let cancelado = false;
     montarPagamento({
       publicKey: cfg.publicKey, container: 'mp-pagamento', valor: pedido.total / 100, email: user?.email || '',
-      preferenceId: pedido.preferenceId, tema: prefs.theme === 'dark' ? 'dark' : 'default',
+      preferenceId: pedido.preferenceId, soCartao: pedido.recorrente, tema: prefs.theme === 'dark' ? 'dark' : 'default',
       onPronto: () => setFormPronto(true),
       onErro: (m) => setErro(m),
       onEnviar: async (dados: DadosBrick) => {
@@ -275,13 +291,21 @@ function Pagar({ pedidoId }: { pedidoId: string }) {
                   <div id="mp-pagamento" className="mp-form" />
                 </>
               )}
+              {pedido.recorrente && (
+                <div className="notice"><p><strong>Assinatura com cobrança automática.</strong> Você paga agora com cartão de crédito e o
+                  Mercado Pago cobra o mesmo cartão a cada {pedido.itens[0]?.ciclo === 'anual' ? 'ano' : 'mês'}. Cancele quando quiser em
+                  {' '}<Link className="link" to="/conta/pedidos">Pedidos e pagamentos</Link>.</p></div>
+              )}
               {!cfg.publicKey && pedido.checkoutUrl && (
                 <div className="pay-options">
-                  <p className="card-text">Você vai para a página segura do Mercado Pago para escolher cartão, Pix ou boleto, e volta para cá no final.</p>
+                  {pedido.recorrente
+                    ? <p className="card-text">Você vai para a página segura do Mercado Pago para autorizar a cobrança automática no cartão, e volta para cá no final.</p>
+                    : <p className="card-text">Você vai para a página segura do Mercado Pago para escolher cartão, Pix ou boleto, e volta para cá no final.</p>}
                   <div className="row"><span className="pay-chip"><CreditCard className="icon icon-sm" />Cartão</span>
-                    <span className="pay-chip"><QrCode className="icon icon-sm" />Pix</span>
-                    <span className="pay-chip"><FileText className="icon icon-sm" />Boleto</span></div>
-                  <Button size="lg" onClick={() => window.location.assign(pedido.checkoutUrl!)}>Pagar com Mercado Pago</Button>
+                    {!pedido.recorrente && <><span className="pay-chip"><QrCode className="icon icon-sm" />Pix</span>
+                      <span className="pay-chip"><FileText className="icon icon-sm" />Boleto</span></>}</div>
+                  <Button size="lg" onClick={() => window.location.assign(pedido.checkoutUrl!)}>
+                    {pedido.recorrente ? 'Assinar com Mercado Pago' : 'Pagar com Mercado Pago'}</Button>
                 </div>
               )}
               {cfg.simulado && (
@@ -304,7 +328,14 @@ function Pagar({ pedidoId }: { pedidoId: string }) {
             <div key={i.descricao} className="row-between"><span>{i.descricao}{i.quantidade > 1 ? ` × ${i.quantidade}` : ''}</span>
               <span>{money(i.precoUnit * i.quantidade)}</span></div>
           ))}
-          <div className="row-between checkout-sum"><strong>Total</strong><strong>{money(pedido.total)}</strong></div>
+          {pedido.desconto > 0 && (
+            <div className="row-between checkout-desconto"><span>Desconto de primeira compra</span><span>− {money(pedido.desconto)}</span></div>
+          )}
+          <div className="row-between checkout-sum"><strong>{pedido.recorrente ? 'Hoje' : 'Total'}</strong><strong>{money(pedido.total)}</strong></div>
+          {pedido.recorrente && (
+            <p className="field-hint">Depois, {money(pedido.subtotal)} por {pedido.itens[0]?.ciclo === 'anual' ? 'ano' : 'mês'}, cobrado
+              automaticamente no mesmo cartão.</p>
+          )}
           {conta && (
             <div className="checkout-conta-resumo">
               <span className="field-hint">Conta gerenciada</span>
@@ -348,6 +379,13 @@ function Aguardando({ pagamento }: { pagamento: Pagamento }) {
           liberamos o acesso automaticamente.</p>
         <Button href={pagamento.boletoUrl}>Abrir boleto</Button>
       </div>
+    );
+  }
+  if (pagamento.statusDetalhe === 'assinatura_autorizada') {
+    return (
+      <div className="empty"><Loader2 className="icon spin" />
+        <p><strong>Assinatura confirmada!</strong> O Mercado Pago está fazendo a primeira cobrança no seu cartão. Seu produto é
+          liberado sozinho em instantes, e você pode fechar esta página.</p></div>
     );
   }
   return (

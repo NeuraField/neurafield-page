@@ -106,7 +106,7 @@ export function SuporteChat() {
           </motion.section>
         )}
       </AnimatePresence>
-      <Button className="suporte-fab" aria-expanded={aberto} aria-label={aberto ? 'Fechar suporte' : 'Abrir suporte'} onClick={() => setAberto((a) => !a)}
+      <Button className="suporte-fab" data-tour="ajuda" aria-expanded={aberto} aria-label={aberto ? 'Fechar suporte' : 'Abrir suporte'} onClick={() => setAberto((a) => !a)}
         style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 95, borderRadius: 999, boxShadow: 'var(--shadow-pop)' }}>
         {aberto ? <X className="icon" /> : <Headset className="icon" />}<span className="hide-sm">{aberto ? 'Fechar' : 'Ajuda'}</span>
       </Button>

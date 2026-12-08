@@ -9,7 +9,7 @@ import type {
   ProdutoNeura, RespostaChat, Desempenho, UsoIA, MetricasProduto,
 } from './neuraflow';
 import type {
-  Ativacao, CartItem, ConfigProduto, Order, Pagamento, PagamentoConfig, Plan, PlanInput, Preferences, Product, ProductInput,
+  Assinatura, Ativacao, CartItem, ConfigProduto, Order, Pagamento, PagamentoConfig, Plan, PlanInput, Preferences, Product, ProductInput,
   ProdutoSettings, User,
 } from './types';
 import type {
@@ -185,6 +185,10 @@ export const api = {
     pagar: (id: string, dados: unknown) => request<{ pedido: Order; pagamento: Pagamento }>('POST', `/pedidos/${id}/pagar`, dados),
     /** Só em teste (PAGAMENTO_SIMULADO=true no backend). */
     simular: (id: string) => request<{ pedido: Order }>('POST', `/pedidos/${id}/simular`),
+    /** % de desconto de primeira compra que a conta ainda tem (0 se já comprou). */
+    desconto: () => request<{ percentual: number }>('GET', '/pedidos/desconto'),
+    assinaturas: () => request<{ assinaturas: Assinatura[] }>('GET', '/pedidos/assinaturas'),
+    cancelarAssinatura: (id: string) => request<{ assinatura: Assinatura }>('POST', `/pedidos/assinaturas/${id}/cancelar`),
   },
 
   pagamentos: {

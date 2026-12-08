@@ -37,6 +37,8 @@ services:
         sync: false
       - key: MP_STATEMENT_DESCRIPTOR
         value: NEURAFIELD
+      - key: DESCONTO_PRIMEIRA_COMPRA  # % na primeira compra da conta (0 desliga)
+        value: "20"
       - key: ADMIN_EMAILS           # e-mails que podem editar o catálogo (separados por vírgula)
         sync: false
       - key: RESEND_API_KEY         # resend.com → API Keys (envio de e-mails)

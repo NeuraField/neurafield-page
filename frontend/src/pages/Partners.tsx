@@ -1,21 +1,19 @@
-import { Link } from 'react-router-dom';
+/** NeuraPartners: o que a parceria oferece, como funciona e o formulário. Mesmo estilo da NeuraHub. */
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Send } from 'lucide-react';
+import { ArrowDown, BookOpen, Cpu, Handshake, Send, Server } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { PageHeader } from '../components/ui/PageHeader';
 import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
-import { SpotlightCard } from '../components/ui/Spotlight';
 import { useSound } from '../context/SoundContext';
 import { useToast } from '../context/ToastContext';
-import { Lista } from '../components/home/SobreNF';
 import { SOBRE } from '../lib/sobre';
 
-const ESTRATEGICOS = [
-  { mono: 'P1', area: 'Tecnologia', tag: 'tag-cyan' },
-  { mono: 'P2', area: 'Infraestrutura', tag: 'tag-purple' },
-  { mono: 'P3', area: 'Serviços', tag: 'tag-green' },
-];
-const REDE = ['Tecnologia', 'Educação', 'Serviços', 'Infraestrutura', 'Tecnologia', 'Educação', 'Serviços', 'Infraestrutura'];
+/** Tipos de parceria que a NF procura (a rede ainda está começando: nada de nomes inventados). */
+const AREAS = [
+  [Cpu, 'Tecnologia', 'Sistemas, ERPs e lojas virtuais que querem conectar seus dados aos produtos da Neura.'],
+  [Server, 'Infraestrutura', 'Hospedagem, nuvem e conectividade para quem roda a operação de pequenos negócios.'],
+  [Handshake, 'Serviços', 'Agências, contadores e consultorias que atendem pequenos negócios e querem oferecer automação.'],
+  [BookOpen, 'Educação', 'Escolas e cursos que ensinam empreendedorismo, tecnologia ou marketing digital.'],
+] as const;
 
 export default function Partners() {
   const toast = useToast();
@@ -34,71 +32,75 @@ export default function Partners() {
     play('submit');
     toast('Solicitação registrada! Nossa equipe vai responder em breve.', 'success');
   };
+  const irParaForm = () => document.getElementById('parceiro')?.scrollIntoView({ behavior: 'smooth' });
 
   return (
-    <>
-      <PageHeader eyebrow="NeuraPartners · Rede de parceiros" title="Neura" highlight="Partners"
-        subtitle="Alianças estratégicas que ampliam o alcance e o poder da NeuraField no mercado."
-        actions={<Button onClick={() => document.getElementById('parceiro')?.scrollIntoView({ behavior: 'smooth' })}>
-          Quero ser parceiro</Button>} />
-
-      <div className="content">
-        <section>
-          <Reveal><h2 className="section-title">Parceiros estratégicos</h2></Reveal>
-          <Stagger className="cards-grid">
-            {ESTRATEGICOS.map((p) => (
-              <StaggerItem key={p.mono} style={{ display: 'flex' }}>
-                <SpotlightCard as="article" className="card-link" style={{ flex: 1 }}>
-                  <div className="row" style={{ gap: 14 }}>
-                    <span className="mono">{p.mono}</span>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <h3 className="card-title" style={{ fontSize: 18 }}>[Nome do parceiro]</h3>
-                      <span className={`tag ${p.tag}`}>{p.area}</span>
-                    </div>
-                  </div>
-                  <p className="card-text">Descrição curta da parceria e do que ela entrega aos usuários da NeuraField.</p>
-                  <div className="card-foot"><Link className="link" to="#parceiro">Falar sobre parceria <ArrowRight className="icon icon-sm" /></Link></div>
-                </SpotlightCard>
-              </StaggerItem>
-            ))}
-          </Stagger>
-        </section>
-
-        <section>
-          <Reveal><h2 className="section-title">Rede de parceiros</h2></Reveal>
-          <Stagger className="cards-grid" gap={0.04} style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))' }}>
-            {REDE.map((area, i) => (
-              <StaggerItem key={i} style={{ display: 'flex' }}>
-                <SpotlightCard className="card-link" style={{ flex: 1, alignItems: 'center', textAlign: 'center', padding: '22px 16px' }}>
-                  <span className="mono" style={{ width: 48, height: 48, fontSize: 17, color: '#a5b4fc' }}>R{i + 1}</span>
-                  <strong>[Parceiro]</strong>
-                  <span className="card-text" style={{ fontSize: 12.5 }}>{area}</span>
-                </SpotlightCard>
-              </StaggerItem>
-            ))}
-          </Stagger>
-        </section>
-
-        <Reveal>
-          <section className="split" id="parceiro" style={{ scrollMarginTop: 'calc(var(--topbar-h) + 24px)' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div className="eyebrow">Parcerias</div>
-              <h2 className="card-title" style={{ fontSize: 30, fontWeight: 800 }}>Seja um parceiro NeuraField</h2>
-              <p className="card-text" style={{ fontSize: 15 }}>Conte quem você é e como podemos crescer juntos. Nossa equipe responde em breve.</p>
-              <Lista passos={SOBRE.parceiro.passos} beneficios={SOBRE.parceiro.beneficios} />
-            </div>
-            <form onSubmit={enviar} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div className="field"><label htmlFor="empresa">Nome da empresa</label>
-                <input id="empresa" name="empresa" className="input" required placeholder="Sua empresa" autoComplete="organization" /></div>
-              <div className="field"><label htmlFor="contato">E-mail de contato</label>
-                <input id="contato" name="email" className="input" type="email" required placeholder="contato@empresa.com" autoComplete="email" /></div>
-              <div className="field"><label htmlFor="msg">Como podemos nos conectar?</label>
-                <textarea id="msg" name="mensagem" className="textarea" rows={4} placeholder="Conte brevemente sobre a parceria que você imagina" /></div>
-              <Button type="submit" size="lg" loading={enviando}><Send className="icon" />Enviar solicitação</Button>
-            </form>
-          </section>
+    <div className="content hub pag">
+      <header className="pag-topo">
+        <Reveal className="sec-head">
+          <p className="eyebrow">NeuraPartners</p>
+          <h1 className="pag-titulo">Crescer junto <span className="gradient-text">rende mais.</span></h1>
+          <p className="sec-lead">Conecte sua empresa à NeuraField e leve automação com IA a mais pequenos negócios.</p>
         </Reveal>
-      </div>
-    </>
+        <div className="pag-acoes"><Button onClick={irParaForm}>Quero ser parceiro <ArrowDown className="icon icon-sm" /></Button></div>
+      </header>
+
+      <section className="porque">
+        <Reveal className="porque-texto">
+          <p className="eyebrow">Por que ser parceiro</p>
+          <h2>Uma parceria <span className="gradient-text">que entrega.</span></h2>
+          <p className="sec-lead">Sem contrato complicado: a gente conversa, entende o encaixe e começa pequeno.</p>
+        </Reveal>
+        <Stagger className="porque-lista">
+          {SOBRE.parceiro.beneficios.map(([t, d]) => (
+            <StaggerItem key={t} className="porque-item"><h3>{t}</h3><p>{d}</p></StaggerItem>
+          ))}
+        </Stagger>
+      </section>
+
+      <section className="hub-sec">
+        <Reveal className="sec-head">
+          <p className="eyebrow">Quem procuramos</p>
+          <h2>Quatro caminhos <span className="gradient-text">para somar.</span></h2>
+          <p className="sec-lead">A rede de parceiros está começando agora. Quem entra primeiro ajuda a definir como ela vai funcionar.</p>
+        </Reveal>
+        <Stagger className="seg-grid seg-4">
+          {AREAS.map(([Icone, t, d]) => (
+            <StaggerItem key={t} className="seg-item"><Icone className="icon" aria-hidden /><h3>{t}</h3><p>{d}</p></StaggerItem>
+          ))}
+        </Stagger>
+      </section>
+
+      <section className="hub-sec">
+        <Reveal className="sec-head">
+          <p className="eyebrow">Como funciona</p>
+          <h2>Três passos <span className="gradient-text">até a parceria.</span></h2>
+        </Reveal>
+        <Stagger className="passos">
+          {SOBRE.parceiro.passos.map((p, i) => (
+            <StaggerItem key={p} className="passo"><span className="passo-n">{i + 1}</span><p>{p}</p></StaggerItem>
+          ))}
+        </Stagger>
+      </section>
+
+      <Reveal>
+        <section className="pag-form" id="parceiro" style={{ scrollMarginTop: 'calc(var(--topbar-h) + 24px)' }}>
+          <div className="sec-head">
+            <p className="eyebrow">Fale com a gente</p>
+            <h2>Seja um parceiro <span className="gradient-text">NeuraField.</span></h2>
+            <p className="sec-lead">Conte quem você é e como podemos crescer juntos. A equipe responde por e-mail.</p>
+          </div>
+          <form onSubmit={enviar} noValidate>
+            <div className="field"><label htmlFor="empresa">Nome da empresa</label>
+              <input id="empresa" name="empresa" className="input" required placeholder="Sua empresa" autoComplete="organization" /></div>
+            <div className="field"><label htmlFor="contato">E-mail de contato</label>
+              <input id="contato" name="email" className="input" type="email" required placeholder="contato@empresa.com" autoComplete="email" /></div>
+            <div className="field"><label htmlFor="msg">Como podemos nos conectar?</label>
+              <textarea id="msg" name="mensagem" className="textarea" rows={4} placeholder="Conte brevemente sobre a parceria que você imagina" /></div>
+            <Button type="submit" size="lg" loading={enviando}><Send className="icon" />Enviar solicitação</Button>
+          </form>
+        </section>
+      </Reveal>
+    </div>
   );
 }

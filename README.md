@@ -1,6 +1,6 @@
 # NeuraField — Plataforma (v4.0)
 
-Site e plataforma da NeuraField: **frontend em React** (Vite + TypeScript, visual corporativo com fonte Inter e animações discretas com Motion) e
+Site e plataforma da NeuraField: **frontend em React** (Vite + TypeScript, visual calmo e humano, títulos em Bricolage Grotesque, tour de boas-vindas no primeiro login e animações discretas com Motion) e
 **API em Node/Express com PostgreSQL** (Neon), cadastro com verificação real do domínio do e-mail
 e **compras pelo Mercado Pago** (Checkout Pro — Pix, cartão e boleto).
 
@@ -94,10 +94,16 @@ npm test                     # 40 testes: cadastro, login, checkout, pagamento n
 2. **Credenciais de teste** → copie o *Access Token* para `MP_ACCESS_TOKEN` e a *Public Key* para `MP_PUBLIC_KEY`.
    Com a Public Key, o cliente paga (cartão, Pix ou boleto) num formulário do Mercado Pago **dentro do site**,
    em `/checkout/:pedido`. Sem ela, o botão leva para a página do Mercado Pago.
-3. **Webhooks** → URL: `https://SEU-ENDERECO-DA-API/pagamentos/webhook`, evento **Pagamentos**.
+3. **Webhooks** → URL: `https://SEU-ENDERECO-DA-API/pagamentos/webhook`, eventos **Pagamentos** e **Planos e assinaturas**
+   (o segundo avisa das cobranças automáticas de cada mês).
    Copie a **assinatura secreta** para `MP_WEBHOOK_SECRET`.
 4. Teste com os [cartões de teste](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro/additional-content/your-integrations/test/cards).
    Quando estiver tudo certo, troque pelas credenciais de produção.
+
+**Produtos e planos são assinaturas** (Mercado Pago *PreApproval*): o cliente paga uma vez no cartão e as próximas
+cobranças acontecem sozinhas a cada mês (ou ano). Cada cobrança aprovada renova o acesso; o cliente cancela em
+**Pedidos e assinaturas** e o acesso vai até o fim do período pago. **Pacotes** são pagamento único (Pix, cartão ou boleto).
+A **primeira compra** da conta tem `DESCONTO_PRIMEIRA_COMPRA`% de desconto (padrão 20; `0` desliga), só na primeira cobrança.
 
 Sem `MP_ACCESS_TOKEN` a loja continua aparecendo, mas o botão de compra responde que os pagamentos ainda não estão configurados.
 Para testar o fluxo inteiro sem credenciais, use `PAGAMENTO_SIMULADO=true` no `.env` (só fora de produção): o checkout

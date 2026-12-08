@@ -15,6 +15,7 @@ import { CommandPalette } from './CommandPalette';
 import { ReadAloud } from './ReadAloud';
 import { Sidebar } from './Sidebar';
 import { SuporteChat } from './SuporteChat';
+import { Tour } from '../tour/Tour';
 import { SupportLink } from '../ui/SupportLink';
 
 export function Backdrop() {
@@ -74,13 +75,13 @@ export function AppShell() {
         {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
         <div className="main">
           <header className="topbar">
-            <Button variant="ghost" icon className="menu-toggle" aria-label="Abrir menu" aria-expanded={menuOpen}
+            <Button variant="ghost" icon className="menu-toggle" data-tour="menu" aria-label="Abrir menu" aria-expanded={menuOpen}
               aria-controls="nf-sidebar" onClick={() => setMenuOpen((o) => !o)}><Menu className="icon" /></Button>
             <nav className="crumbs" aria-label="Você está em">
               <span>{section === 'settings' ? 'Configurações' : 'NeuraField'}</span><span aria-hidden>/</span>
               <span aria-current="page">{crumb}</span>
             </nav>
-            <button type="button" className="search-trigger" onClick={() => setPalette(true)} aria-label="Abrir busca rápida">
+            <button type="button" className="search-trigger" data-tour="busca" onClick={() => setPalette(true)} aria-label="Abrir busca rápida">
               <Search className="icon icon-sm" /><span>Pesquisar na plataforma...</span><span className="kbd">Ctrl K</span>
             </button>
             <div className="topbar-actions">
@@ -116,6 +117,7 @@ export function AppShell() {
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <ReadAloud />
       <SuporteChat />
+      <Tour />
     </>
   );
 }

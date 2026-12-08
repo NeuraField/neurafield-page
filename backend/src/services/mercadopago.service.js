@@ -9,10 +9,14 @@
  *      Sem MP_PUBLIC_KEY, o site manda o cliente para `checkoutUrl` (página do Mercado Pago, Checkout Pro);
  *   3. o Mercado Pago chama POST /pagamentos/webhook quando o pagamento muda de status.
  *
+ * Assinaturas (produtos mensais e planos): no passo 2 o cartão vira uma "preapproval" (`criarAssinatura`) e o
+ * Mercado Pago passa a cobrar sozinho a cada ciclo. Cada cobrança chega pelo webhook (tópicos payment,
+ * subscription_authorized_payment e subscription_preapproval) e renova o acesso.
+ *
  * Só preencha MP_ACCESS_TOKEN, MP_PUBLIC_KEY e MP_WEBHOOK_SECRET no .env — nada mais precisa mudar.
  * Use as credenciais de TESTE até validar tudo.
  */
-const { MercadoPagoConfig, Preference, Payment, WebhookSignatureValidator } = require('mercadopago');
+const { MercadoPagoConfig, Preference, Payment, PreApproval, WebhookSignatureValidator } = require('mercadopago');
 const env = require('../config/env');
 
 let client = null;
@@ -37,13 +41,17 @@ async function criarPreferencia(pedido, itens, usuario) {
   const front = env.FRONTEND_URL;
   const pref = await new Preference(getClient()).create({
     body: {
-      items: itens.map((i) => ({
-        id: i.id,
-        title: i.descricao,
-        quantity: i.quantidade,
-        unit_price: i.preco_unit_centavos / 100,
-        currency_id: 'BRL',
-      })),
+      // Com desconto, vai um item só com o total (o Mercado Pago não aceita item de valor negativo)
+      items: pedido.desconto_centavos > 0
+        ? [{ id: pedido.id, title: `Pedido NeuraField (desconto de primeira compra)`, quantity: 1,
+          unit_price: pedido.total_centavos / 100, currency_id: 'BRL' }]
+        : itens.map((i) => ({
+          id: i.id,
+          title: i.descricao,
+          quantity: i.quantidade,
+          unit_price: i.preco_unit_centavos / 100,
+          currency_id: 'BRL',
+        })),
       payer: { name: usuario.nome, email: usuario.email },
       external_reference: pedido.id,
       metadata: { pedido_id: pedido.id },
@@ -117,6 +125,71 @@ async function criarPagamento(pedido, dados) {
   return normalizar(p);
 }
 
+/* ─── Assinaturas (cobrança recorrente no cartão) ─────────────────────────── */
+
+const STATUS_ASSINATURA = { authorized: 'ativa', pending: 'pendente', paused: 'pausada', cancelled: 'cancelada' };
+
+function normalizarAssinatura(a) {
+  return {
+    id: String(a.id),
+    status: STATUS_ASSINATURA[a.status] || 'pendente',
+    statusBruto: a.status,
+    assinaturaId: String(a.external_reference || '').replace(/^sub:/, '') || null,
+    proximaCobranca: a.next_payment_date || null,
+    initPoint: a.init_point || null,
+  };
+}
+
+/**
+ * Cria a assinatura no Mercado Pago.
+ * Com `cardTokenId` (formulário do site) ela já nasce autorizada e o Mercado Pago faz a primeira cobrança em
+ * instantes. Sem token, nasce pendente e `initPoint` leva o cliente para autorizar na página do Mercado Pago.
+ * O primeiro valor é o do pedido (pode ter desconto); depois da 1ª cobrança, `atualizarValorAssinatura` põe o valor cheio.
+ */
+async function criarAssinatura({ assinatura, pedido, email, cardTokenId }) {
+  const a = await new PreApproval(getClient()).create({
+    body: {
+      reason: assinatura.descricao.slice(0, 250),
+      external_reference: `sub:${assinatura.id}`,
+      payer_email: email,
+      ...(cardTokenId ? { card_token_id: cardTokenId, status: 'authorized' } : { status: 'pending' }),
+      auto_recurring: {
+        frequency: assinatura.ciclo === 'anual' ? 12 : 1,
+        frequency_type: 'months',
+        transaction_amount: pedido.total_centavos / 100,
+        currency_id: 'BRL',
+      },
+      back_url: `${env.FRONTEND_URL}/pagamento/sucesso?pedido=${pedido.id}`,
+    },
+    requestOptions: { idempotencyKey: `sub:${assinatura.id}:${cardTokenId || 'link'}` },
+  });
+  return normalizarAssinatura(a);
+}
+
+async function buscarAssinatura(id) {
+  return normalizarAssinatura(await new PreApproval(getClient()).get({ id }));
+}
+
+/** Troca o valor das próximas cobranças (ex.: depois da primeira, que teve desconto). */
+async function atualizarValorAssinatura(id, centavos) {
+  await new PreApproval(getClient()).update({ id, body: { auto_recurring: { transaction_amount: centavos / 100, currency_id: 'BRL' } } });
+}
+
+async function cancelarAssinatura(id) {
+  await new PreApproval(getClient()).update({ id, body: { status: 'cancelled' } });
+}
+
+/** Uma cobrança automática da assinatura (tópico subscription_authorized_payment). */
+async function buscarCobrancaAssinatura(id) {
+  const r = await fetch(`https://api.mercadopago.com/authorized_payments/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}` }, signal: AbortSignal.timeout(10_000),
+  });
+  if (!r.ok) throw new Error(`authorized_payments ${r.status}`);
+  const c = await r.json();
+  return { id: String(c.id), preapprovalId: c.preapproval_id ? String(c.preapproval_id) : null,
+    paymentId: c.payment?.id ? String(c.payment.id) : null };
+}
+
 /**
  * Confere a assinatura do webhook (header x-signature).
  * Se MP_WEBHOOK_SECRET não estiver definido, a checagem é pulada — o pagamento ainda é
@@ -155,4 +228,7 @@ function statusDoPedido(statusMp) {
   })[statusMp] || 'pendente';
 }
 
-module.exports = { configurado, criarPreferencia, criarPagamento, buscarPagamento, assinaturaValida, statusDoPedido };
+module.exports = {
+  configurado, criarPreferencia, criarPagamento, buscarPagamento, assinaturaValida, statusDoPedido,
+  criarAssinatura, buscarAssinatura, atualizarValorAssinatura, cancelarAssinatura, buscarCobrancaAssinatura,
+};

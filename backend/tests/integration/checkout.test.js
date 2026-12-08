@@ -51,17 +51,16 @@ test('pagar no site com cartão libera o NeuraManager e guarda a conta gerenciad
   assert.equal(c.status, 201, JSON.stringify(c.data));
   assert.equal(c.data.pedido.itens[0].ativacao.usuario, 'padaria.exemplo');      // o @ é tirado
   assert.deepEqual(c.data.pedido.itens[0].ativacao.redes, ['whatsapp']);         // só as redes do NeuraBot
-  assert.ok(c.data.pedido.preferenceId);
+  assert.match(c.data.checkoutUrl, /subscriptions/);   // produto mensal: assinatura no Mercado Pago
   assert.equal((await t.api('GET', '/manager/resumo', { token })).status, 403);
 
-  // Cartão recusado: o pedido pode ser pago de novo com outro cartão
+  // Cartão recusado: a assinatura não nasce e o pedido continua esperando outro cartão
   let p = await t.api('POST', `/pedidos/${c.data.pedido.id}/pagar`, { token, body: { ...CARTAO, token: 'recusar' } });
-  assert.equal(p.status, 200, JSON.stringify(p.data));
-  assert.equal(p.data.pagamento.status, 'rejected');
-  assert.equal(p.data.pedido.status, 'recusado');
+  assert.equal(p.status, 502, JSON.stringify(p.data));
+  assert.equal((await t.api('GET', `/pedidos/${c.data.pedido.id}`, { token })).data.pedido.status, 'pendente');
 
-  // O valor enviado pelo navegador é ignorado: vale o do pedido
-  p = await t.api('POST', `/pedidos/${c.data.pedido.id}/pagar`, { token, body: { ...CARTAO, transaction_amount: 0.01 } });
+  // O valor enviado pelo navegador é ignorado: vale o do pedido. O cartão vira assinatura e a 1ª cobrança libera.
+  p = await t.pagarAssinatura(token, c.data.pedido.id, { ...CARTAO, transaction_amount: 0.01 });
   assert.equal(p.status, 200, JSON.stringify(p.data));
   assert.equal(p.data.pedido.status, 'pago');
 
@@ -78,11 +77,17 @@ test('pagar no site com cartão libera o NeuraManager e guarda a conta gerenciad
   assert.equal(p.status, 409);
 });
 
-test('Pix fica pendente e devolve o QR Code; o webhook libera depois', async () => {
+test('assinatura só no cartão; pacote avulso aceita Pix, que fica pendente até o webhook', async () => {
   const token = await conta('pix@example.com');
-  const c = await t.api('POST', '/pedidos/checkout', {
+  const wave = await t.api('POST', '/pedidos/checkout', {
     token, body: { itens: [{ tipo: 'produto', slug: 'neurawave', ativacao: { ...BOT, redes: ['instagram', 'tiktok'] } }] } });
-  const p = await t.api('POST', `/pedidos/${c.data.pedido.id}/pagar`, {
+  let p = await t.api('POST', `/pedidos/${wave.data.pedido.id}/pagar`, {
+    token, body: { payment_method_id: 'pix', payer: { email: 'pix@example.com' } } });
+  assert.equal(p.status, 422, 'produto mensal é cobrado automaticamente no cartão');
+
+  const pacote = await t.api('POST', '/pedidos/checkout', { token, body: { itens: [{ tipo: 'produto', slug: 'pacote-suporte' }] } });
+  assert.equal(pacote.data.pedido.recorrente, false);
+  p = await t.api('POST', `/pedidos/${pacote.data.pedido.id}/pagar`, {
     token, body: { payment_method_id: 'pix', payer: { email: 'pix@example.com' } } });
   assert.equal(p.data.pedido.status, 'pendente');
   assert.equal(p.data.pagamento.pix.qrCode, '000201-pix-copia-e-cola');
@@ -90,8 +95,7 @@ test('Pix fica pendente e devolve o QR Code; o webhook libera depois', async () 
   t.pagamentosFalsos.get(p.data.pagamento.id).status = 'approved';
   await t.api('POST', `/pagamentos/webhook?data.id=${p.data.pagamento.id}&type=payment`, {
     body: { type: 'payment', data: { id: p.data.pagamento.id } } });
-  const perfil = await t.api('GET', '/usuarios/perfil', { token });
-  assert.deepEqual(perfil.data.usuario.produtos, ['neurawave']);
+  assert.equal((await t.api('GET', `/pedidos/${pacote.data.pedido.id}`, { token })).data.pedido.status, 'pago');
 });
 
 test('outro usuário não paga nem simula o pedido alheio; simulação fica desligada por padrão', async () => {
@@ -106,7 +110,7 @@ test('outro usuário não paga nem simula o pedido alheio; simulação fica desl
 test('configuração de cada produto: personalizar, acessibilidade e conta gerenciada', async () => {
   const token = await conta('config@example.com');
   const c = await t.api('POST', '/pedidos/checkout', { token, body: { itens: [{ tipo: 'produto', slug: 'neurasheet' }] } });
-  await t.api('POST', `/pedidos/${c.data.pedido.id}/pagar`, { token, body: CARTAO });
+  await t.pagarAssinatura(token, c.data.pedido.id);
 
   let r = await t.api('PATCH', '/manager/produtos/neurasheet/config', {
     token, body: { config: { acessibilidade: { textoMaior: true, descreverGraficos: true } } } });

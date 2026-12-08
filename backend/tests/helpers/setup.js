@@ -8,6 +8,8 @@ process.env.NODE_ENV = 'test';
 process.env.EMAIL_CHECK_MX = 'false';
 process.env.JWT_SECRET = 'segredo-de-teste';
 process.env.ADMIN_EMAILS = 'chefe@example.com';
+// Desconto de primeira compra desligado por padrão (assinaturas.test.js liga para testar)
+process.env.DESCONTO_PRIMEIRA_COMPRA = '0';
 
 const { PGlite } = require('@electric-sql/pglite');
 const db = require('../../src/db');
@@ -32,6 +34,9 @@ function pgliteDriver(pg) {
 
 /** Pagamentos "aprovados" pelo Mercado Pago falso: { [paymentId]: pagamento } */
 const pagamentosFalsos = new Map();
+/** Assinaturas (preapproval) e cobranças automáticas (authorized_payments) do Mercado Pago falso */
+const assinaturasFalsas = new Map();
+const cobrancasFalsas = new Map();
 
 async function iniciar() {
   db.useDriver(pgliteDriver(new PGlite()));
@@ -55,6 +60,29 @@ async function iniciar() {
     };
     pagamentosFalsos.set(id, p);
     return p;
+  };
+  // Assinatura: cartão "recusar" é recusado; com cartão nasce autorizada; sem cartão, pendente (link do Mercado Pago)
+  mp.criarAssinatura = async ({ assinatura, pedido, cardTokenId }) => {
+    if (cardTokenId === 'recusar') throw new Error('cc_rejected_other_reason');
+    const a = {
+      id: `pre-${assinatura.id}`, assinaturaId: assinatura.id, proximaCobranca: null, valor: pedido.total_centavos,
+      status: cardTokenId ? 'ativa' : 'pendente', statusBruto: cardTokenId ? 'authorized' : 'pending',
+      initPoint: `https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=pre-${assinatura.id}`,
+    };
+    assinaturasFalsas.set(a.id, a);
+    return a;
+  };
+  mp.buscarAssinatura = async (id) => {
+    const a = assinaturasFalsas.get(String(id));
+    if (!a) throw new Error('assinatura não encontrada');
+    return a;
+  };
+  mp.atualizarValorAssinatura = async (id, centavos) => { assinaturasFalsas.get(String(id)).valor = centavos; };
+  mp.cancelarAssinatura = async (id) => Object.assign(assinaturasFalsas.get(String(id)), { status: 'cancelada', statusBruto: 'cancelled' });
+  mp.buscarCobrancaAssinatura = async (id) => {
+    const c = cobrancasFalsas.get(String(id));
+    if (!c) throw new Error('cobrança não encontrada');
+    return c;
   };
   mp.buscarPagamento = async (id) => {
     const p = pagamentosFalsos.get(String(id));
@@ -87,6 +115,21 @@ async function iniciar() {
     url: (path) => base + path,
     db,
     pagamentosFalsos,
+    assinaturasFalsas,
+    cobrancasFalsas,
+    /**
+     * Paga um pedido de assinatura como no site: cartão no formulário → assinatura no Mercado Pago →
+     * o Mercado Pago faz a 1ª cobrança e avisa pelo webhook. Devolve o pedido atualizado.
+     */
+    async pagarAssinatura(token, pedidoId, cartao = { payment_method_id: 'visa', token: 'tok-ok', installments: 1, payer: { email: 'pagador@example.com' } }) {
+      const p = await api('POST', `/pedidos/${pedidoId}/pagar`, { token, body: cartao });
+      if (p.status !== 200) return p;
+      const { rows } = await db.query('SELECT o.total_centavos, o.subscription_id FROM orders o WHERE o.id = $1', [pedidoId]);
+      const id = `cob-${pagamentosFalsos.size + 1}`;
+      pagamentosFalsos.set(id, { id, status: 'approved', pedidoId: `sub:${rows[0].subscription_id}`, valorCentavos: rows[0].total_centavos, moeda: 'BRL' });
+      await api('POST', `/pagamentos/webhook?data.id=${id}&type=payment`, { body: { type: 'payment', data: { id } } });
+      return api('GET', `/pedidos/${pedidoId}`, { token });
+    },
     async encerrar() { await new Promise((r) => server.close(r)); await db.close(); },
   };
 }

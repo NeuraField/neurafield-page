@@ -1,62 +1,72 @@
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { ExternalLink, Mail } from 'lucide-react';
+/** NeuraCollaborators: como é construir a NF e como entrar no time. Mesmo estilo da NeuraHub. */
+import { ArrowRight, Code2, Megaphone, Palette, Workflow } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { ChipGroup } from '../components/ui/ChipGroup';
-import { PageHeader } from '../components/ui/PageHeader';
-import { Reveal } from '../components/ui/Reveal';
-import { SpotlightCard } from '../components/ui/Spotlight';
-import { Lista } from '../components/home/SobreNF';
+import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { SOBRE } from '../lib/sobre';
 
-type Area = 'lead' | 'eng' | 'des' | 'ops';
-const AREA: Record<Area, [string, string]> = {
-  lead: ['Liderança', 'tag-warn'], eng: ['Engenharia', 'tag-cyan'], des: ['Design', 'tag-purple'], ops: ['Operações', 'tag-green'],
-};
-const PESSOAS: Area[] = ['lead', 'lead', 'eng', 'eng', 'eng', 'des', 'ops', 'ops'];
+const AREAS = [
+  [Code2, 'Engenharia', 'Backend em Node, frontend em React e as IAs da NeuraFlow. Código revisado em pull request.'],
+  [Palette, 'Design', 'Telas simples para quem não é técnico: fluxo de compra, NeuraManager e acessibilidade.'],
+  [Megaphone, 'Marketing', 'Conteúdo e redes da NF, feitos com a própria NeuraWave.'],
+  [Workflow, 'Operações', 'Suporte, organização no Trello e o dia a dia de quem usa os produtos.'],
+] as const;
+
+const abrirSuporte = () => document.querySelector<HTMLButtonElement>('.suporte-fab')?.click();
 
 export default function Collaborators() {
-  const [filtro, setFiltro] = useState<'all' | Area>('all');
-  const lista = PESSOAS.map((area, i) => ({ area, id: `C${i + 1}` })).filter((p) => filtro === 'all' || p.area === filtro);
-
   return (
-    <>
-      <PageHeader eyebrow="NeuraCollaborators · Equipe" title="Neura" highlight="Collaborators"
-        subtitle="A equipe e os colaboradores que constroem a NeuraField todos os dias." />
-      <div className="content">
-        <ChipGroup<'all' | Area> label="Filtrar por área" value={filtro} onChange={setFiltro} options={[
-          { value: 'all', label: 'Todos' }, { value: 'lead', label: 'Liderança' }, { value: 'eng', label: 'Engenharia' },
-          { value: 'des', label: 'Design' }, { value: 'ops', label: 'Operações' },
-        ]} />
-
-        <motion.div layout className="cards-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(240px, 100%), 1fr))' }}>
-          <AnimatePresence mode="popLayout">
-            {lista.map((p) => (
-              <motion.div key={p.id} layout initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.3 }} style={{ display: 'flex' }}>
-                <SpotlightCard as="article" className="person card-link" style={{ flex: 1 }}>
-                  <span className="avatar">{p.id}</span>
-                  <div><h3 className="card-title" style={{ fontSize: 18 }}>[Nome Sobrenome]</h3><span className="card-text">[Cargo]</span></div>
-                  <span className={`tag ${AREA[p.area][1]}`} style={{ alignSelf: 'center' }}>{AREA[p.area][0]}</span>
-                  <div className="card-foot" style={{ width: '100%', justifyContent: 'center' }}>
-                    <Button variant="ghost" size="sm" icon aria-label="Enviar e-mail"><Mail className="icon icon-sm" /></Button>
-                    <Button variant="ghost" size="sm" icon aria-label="Abrir perfil externo"><ExternalLink className="icon icon-sm" /></Button>
-                  </div>
-                </SpotlightCard>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </motion.div>
-
-        <Reveal>
-          <section className="panel" id="fazer-parte" style={{ scrollMarginTop: 'calc(var(--topbar-h) + 24px)' }}>
-            <h2 className="card-title">{SOBRE.colaborador.titulo}</h2>
-            <p className="card-text">Procuramos pessoas que queiram construir IA aplicada a pequenos negócios com a gente.</p>
-            <Lista passos={SOBRE.colaborador.passos} beneficios={SOBRE.colaborador.beneficios} />
-            <div><Button variant="outline" onClick={() => document.querySelector<HTMLButtonElement>('.suporte-fab')?.click()}>Falar com a equipe</Button></div>
-          </section>
+    <div className="content hub pag">
+      <header className="pag-topo">
+        <Reveal className="sec-head">
+          <p className="eyebrow">NeuraCollaborators</p>
+          <h1 className="pag-titulo">Quem constrói <span className="gradient-text">a Neura.</span></h1>
+          <p className="sec-lead">Um time pequeno fazendo IA de verdade para pequenos negócios. Tem lugar para você.</p>
         </Reveal>
-      </div>
-    </>
+        <div className="pag-acoes"><Button onClick={abrirSuporte}>Quero colaborar <ArrowRight className="icon icon-sm" /></Button></div>
+      </header>
+
+      <section className="porque">
+        <Reveal className="porque-texto">
+          <p className="eyebrow">Como trabalhamos</p>
+          <h2>Produto real, <span className="gradient-text">jeito profissional.</span></h2>
+          <p className="sec-lead">{SOBRE.hoje.texto}</p>
+        </Reveal>
+        <Stagger className="porque-lista">
+          {SOBRE.colaborador.beneficios.map(([t, d]) => (
+            <StaggerItem key={t} className="porque-item"><h3>{t}</h3><p>{d}</p></StaggerItem>
+          ))}
+        </Stagger>
+      </section>
+
+      <section className="hub-sec">
+        <Reveal className="sec-head">
+          <p className="eyebrow">Áreas</p>
+          <h2>Onde você <span className="gradient-text">pode somar.</span></h2>
+        </Reveal>
+        <Stagger className="seg-grid seg-4">
+          {AREAS.map(([Icone, t, d]) => (
+            <StaggerItem key={t} className="seg-item"><Icone className="icon" aria-hidden /><h3>{t}</h3><p>{d}</p></StaggerItem>
+          ))}
+        </Stagger>
+      </section>
+
+      <section className="hub-sec" id="fazer-parte" style={{ scrollMarginTop: 'calc(var(--topbar-h) + 24px)' }}>
+        <Reveal className="sec-head">
+          <p className="eyebrow">{SOBRE.colaborador.titulo}</p>
+          <h2>Do primeiro contato <span className="gradient-text">ao primeiro commit.</span></h2>
+        </Reveal>
+        <Stagger className="passos">
+          {SOBRE.colaborador.passos.map((p, i) => (
+            <StaggerItem key={p} className="passo"><span className="passo-n">{i + 1}</span><p>{p}</p></StaggerItem>
+          ))}
+        </Stagger>
+      </section>
+
+      <Reveal className="cta-final">
+        <h2>Bora construir <span className="gradient-text">junto?</span></h2>
+        <p>Mande uma mensagem dizendo sua área e o que você quer construir.</p>
+        <div className="hero-actions"><Button onClick={abrirSuporte}>Falar com a equipe <ArrowRight className="icon icon-sm" /></Button></div>
+      </Reveal>
+    </div>
   );
 }

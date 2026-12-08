@@ -45,6 +45,8 @@ interface Opcoes {
   valor: number;              // em reais (só para exibir; o backend cobra o valor do pedido)
   email: string;
   preferenceId?: string | null;
+  /** Assinatura: só cartão de crédito, à vista (o Mercado Pago cobra o mesmo cartão a cada ciclo). */
+  soCartao?: boolean;
   tema: 'default' | 'dark' | 'flat';
   onPronto: () => void;
   onEnviar: (dados: DadosBrick) => Promise<void>;
@@ -61,10 +63,12 @@ export async function montarPagamento(o: Opcoes): Promise<BrickController> {
       ...(o.preferenceId ? { preferenceId: o.preferenceId } : {}),
     },
     customization: {
-      paymentMethods: {
-        creditCard: 'all', debitCard: 'all', bankTransfer: 'all', ticket: 'all', maxInstallments: 12,
-        ...(o.preferenceId ? { mercadoPago: 'all' } : {}),
-      },
+      paymentMethods: o.soCartao
+        ? { creditCard: 'all', maxInstallments: 1 }
+        : {
+          creditCard: 'all', debitCard: 'all', bankTransfer: 'all', ticket: 'all', maxInstallments: 12,
+          ...(o.preferenceId ? { mercadoPago: 'all' } : {}),
+        },
       visual: {
         style: {
           theme: o.tema,

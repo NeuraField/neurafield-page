@@ -12,7 +12,7 @@ const TEMAS: [Preferences['theme'], string, React.CSSProperties][] = [
   ['light', 'Claro', { background: '#f6f7f9', border: '1px solid #cfd4dc' }],
   ['contrast', 'Alto contraste', { background: '#000', border: '2px solid #ffff00' }],
 ];
-const CORES: [string, string][] = [['#7ab8e0', 'Azul NeuraField'], ['#9aa5e6', 'Lavanda'], ['#7cc4a8', 'Verde'], ['#e0b77a', 'Areia'], ['#e09bbd', 'Rosa']];
+const CORES: [string, string][] = [['#8b5cf6', 'Violeta NeuraField'], ['#5b8cff', 'Azul'], ['#22d3ee', 'Ciano'], ['#34d399', 'Verde'], ['#f472b6', 'Rosa']];
 const FONTES: [Preferences['font'], string, string, string][] = [
   ['dm', 'Inter', 'Padrão da NeuraField', "'Inter'"],
   ['atkinson', 'Atkinson Hyperlegible', 'Leitura facilitada', "'Atkinson Hyperlegible'"],

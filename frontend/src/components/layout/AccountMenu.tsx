@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, Compass } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { initials } from '../../lib/format';
+import { abrirTour } from '../tour/Tour';
 import { SETTINGS } from '../../lib/nav';
 import type { User } from '../../lib/types';
 
@@ -39,7 +40,7 @@ export function AccountMenu() {
 
   return (
     <div className="account" ref={root} onKeyDown={onKey}>
-      <button ref={btn} type="button" className="account-btn" aria-haspopup="menu" aria-expanded={open}
+      <button ref={btn} type="button" className="account-btn" data-tour="conta" aria-haspopup="menu" aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setTimeout(() => items()[0]?.focus(), 30); } }}>
         <Avatar user={user} />
@@ -65,6 +66,11 @@ export function AccountMenu() {
                 </Link>
               );
             })}
+            <div className="menu-divider" />
+            <button type="button" className="menu-item" role="menuitem" onClick={() => { setOpen(false); abrirTour(); }}>
+              <span className="mi-icon"><Compass className="icon" /></span>
+              <span><strong>Ver o tour de novo</strong><small>Mostra onde fica cada coisa</small></span>
+            </button>
             <div className="menu-divider" />
             <button type="button" className="menu-item danger" role="menuitem"
               onClick={() => { setOpen(false); logout(); navigate('/'); }}>

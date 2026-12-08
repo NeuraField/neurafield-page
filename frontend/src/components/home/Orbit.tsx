@@ -58,7 +58,7 @@ export function Orbit() {
                   // NeuraHub é esta página: em vez de "recarregar", desce até os módulos
                   if (m.to !== '/') return;
                   e.preventDefault();
-                  document.getElementById('modulos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  document.getElementById('produtos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}>
                 <m.icon className="icon" aria-hidden />
                 <span className="orbit-pill-txt">

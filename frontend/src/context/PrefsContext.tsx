@@ -10,7 +10,7 @@ import type { Preferences } from '../lib/types';
 export const DEFAULT_PREFS: Preferences = {
   fontSize: 15,
   theme: 'dark',
-  accent: '#7ab8e0',
+  accent: '#8b5cf6',
   font: 'dm',
   readAloud: false,
   reduceMotion: false,
@@ -20,12 +20,15 @@ export const DEFAULT_PREFS: Preferences = {
 
 // No tema claro usamos tons mais escuros da mesma cor, para manter o contraste com o fundo branco
 const LIGHT_ACCENT: Record<string, string> = {
-  '#7ab8e0': '#2f6f99', '#9aa5e6': '#4c55b0', '#7cc4a8': '#2f7a5f', '#e0b77a': '#94641f', '#e09bbd': '#a34a76',
+  '#8b5cf6': '#6d28d9', '#5b8cff': '#2f5fd0', '#22d3ee': '#0e7490', '#34d399': '#047857', '#f472b6': '#be185d',
 };
-// A paleta antiga (cores vivas) foi trocada por tons suaves; quem tinha uma delas salva passa para a equivalente.
+// Paletas antigas: quem tinha uma cor salva passa para a equivalente da paleta atual (cores da logo).
 const COR_ANTIGA: Record<string, string> = {
-  '#38bdf8': '#7ab8e0', '#818cf8': '#9aa5e6', '#22d3a7': '#7cc4a8', '#f59e0b': '#e0b77a', '#f472b6': '#e09bbd',
+  '#38bdf8': '#22d3ee', '#818cf8': '#8b5cf6', '#22d3a7': '#34d399', '#f59e0b': '#8b5cf6',
+  '#7ab8e0': '#8b5cf6', '#9aa5e6': '#5b8cff', '#7cc4a8': '#34d399', '#e0b77a': '#8b5cf6', '#e09bbd': '#f472b6',
 };
+// Cores claras pedem texto escuro por cima (ex.: no botão principal)
+const CORES_CLARAS = new Set(['#22d3ee', '#34d399']);
 const atualizarCor = (p: Preferences): Preferences => (COR_ANTIGA[p.accent] ? { ...p, accent: COR_ANTIGA[p.accent] } : p);
 
 function load(): Preferences {
@@ -38,11 +41,13 @@ function apply(p: Preferences) {
   r.style.setProperty('--fs-base', `${p.fontSize}px`);
   if (p.theme === 'contrast') r.style.removeProperty('--accent');
   else r.style.setProperty('--accent', p.theme === 'light' ? LIGHT_ACCENT[p.accent] || p.accent : p.accent);
+  if (p.theme === 'dark' && CORES_CLARAS.has(p.accent)) r.style.setProperty('--accent-ink', '#04121f');
+  else r.style.removeProperty('--accent-ink');
   r.dataset.theme = p.theme;
   r.dataset.font = p.font;
   r.dataset.motion = p.reduceMotion ? 'reduced' : 'full';
   r.dataset.links = p.underlineLinks ? 'underline' : 'normal';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.theme === 'light' ? '#ffffff' : '#111317');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.theme === 'light' ? '#ffffff' : '#0f1013');
 }
 
 interface PrefsValue {

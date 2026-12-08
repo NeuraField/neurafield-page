@@ -45,10 +45,24 @@ de contato do NeuraPartners (`/neurapartners#parceiro`). O `AppShell` rola até 
 **Design tokens** em `src/styles/tokens.css`. Temas escuro, claro e alto contraste são variações dos tokens,
 ligadas por `data-theme` no `<html>`. O `index.html` aplica as preferências salvas antes da primeira pintura.
 
-**Linguagem visual** (sóbria, de produto corporativo):
-- superfícies grafite neutras, bordas de 1px e cantos de 4 a 12px;
-- a cor da marca aparece só em ações, ícones e estados, sem degradês nem brilhos;
-- fonte Inter no texto e nos títulos; Exo 2 só no logotipo;
+**Linguagem visual** (humana e calma; camada `styles/marca.css`, carregada por último em `main.tsx`):
+- a ideia é parecer um produto feito por gente, para gente leiga: grafite levemente quente, nada de neon;
+- títulos em **Bricolage Grotesque**, texto em Inter; Exo 2 só no logotipo;
+- cor só onde ajuda (botões, links, item ativo). As palavras de destaque dos títulos (`.gradient-text`) e o fim
+  dos nomes (Neura**Place**, Neura**Bot**...) usam o degradê roxo → azul da marca (`--brand-grad`);
+- a NeuraHub segue a estrutura de site de empresa: topo com a frase "Seu negócio no automático. Você no controle."
+  e a órbita; depois Produtos (preço vindo do catálogo), Como funciona, NeuraManager, Por que a NeuraField,
+  Segurança, Perguntas frequentes (mesmas respostas do suporte), Sobre e a chamada final;
+- as outras abas usam as mesmas peças (`.pag-topo` + `.sec-head`, `.prod-card`, `.passos`, `.porque`, `.seg-grid`,
+  `.faq-sec`, `.cta-final`): **NeuraPlace** (primeiro os pacotes completos Essencial e Core, com os três produtos juntos e
+  opção mensal/anual; depois os três produtos individuais; faixa de desconto de primeira compra e preço riscado;
+  os pacotes extras de pagamento único ficam em Planos), **Planos**, **NeuraPartners** e **NeuraCollaborators** (sem nomes de exemplo: só o que é real).
+  Os textos dos três produtos ficam em `lib/vitrine.ts`; preço com desconto e a faixa em `components/loja/Preco.tsx`;
+- sem "pílulas" e selos espalhados: a novidade do topo é uma linha de texto;
+- cards lisos que sobem 2px no hover; botão principal violeta (`--accent: #8b5cf6`) sólido;
+- paleta de destaque em Acessibilidade: Violeta NeuraField, Azul, Ciano, Verde e Rosa (cores antigas salvas
+  migram sozinhas em `PrefsContext`);
+- logo: `public/assets/imgs/nflogo.png` (fundo transparente) e favicon `nf-favicon.png`;
 - animações curtas de entrada (até 12px de deslocamento);
 - a exceção é a **órbita** da página inicial (`components/home/Orbit.tsx`): os módulos giram em volta do logo,
   todos no mesmo ritmo (para os nomes nunca se encostarem), e cada órbita tem uma bolinha azul com velocidade própria. Passar o mouse num nome para as órbitas, abre a descrição e transforma o
@@ -62,6 +76,16 @@ Se a API estiver fora do ar, o catálogo usa os dados de `lib/catalog-fallback.t
 
 **Pasta base** — `BASE_PATH` (variável do build) define o prefixo: `/neurafield-page/` no GitHub Pages e `/` no resto.
 O GitHub Pages não conhece as rotas do React, por isso o deploy copia `index.html` para `404.html`.
+
+### Tour de boas-vindas (`components/tour/Tour.tsx`)
+
+- Abre sozinho no primeiro login de cada conta, nas telas da plataforma (fica salvo no navegador em
+  `nf.tour.v1.<id do usuário>`). O menu da conta tem **"Ver o tour de novo"** (evento `nf:tour`).
+- Escurece a tela, destaca um elemento e explica num balão com seta: boas-vindas, NeuraPlace, NeuraManager,
+  busca, conta e o botão Ajuda. No celular, o passo do NeuraPlace/NeuraManager vira "O menu fica aqui".
+- Cada alvo tem `data-tour="..."` (`nav:/neuraplace`, `nav:/neuramanager`, `menu`, `busca`, `conta`, `ajuda`).
+  Passos com alvo invisível são pulados. Para mudar textos ou passos, edite `PASSOS` no componente.
+- Teclado: → avança, ← volta, Esc fecha. Respeita "Reduzir animações".
 
 ### API acordando (plano grátis do Render)
 
@@ -152,6 +176,22 @@ revelar se o e-mail tem conta.
 
 Se o valor não bater, o pedido vai para `em_analise`. Todo o processamento é idempotente.
 
+### Assinaturas e desconto de primeira compra (migração 006)
+
+- **Produtos e planos são recorrentes**; pacotes são únicos. Um pedido não mistura os dois, nem mensal com anual (422).
+  Assinatura só aceita cartão (422 para Pix/boleto).
+- `POST /pedidos/:id/pagar` com cartão cria uma **PreApproval** no Mercado Pago (`external_reference = sub:<id>`),
+  guardada em `subscriptions` (`pendente` → `ativa` → `pausada`/`cancelada`). Sem `MP_PUBLIC_KEY`, o checkout cria a
+  assinatura pendente e manda o cliente para o `init_point` do Mercado Pago.
+- Webhook: `payment`, `subscription_authorized_payment` (cobrança mensal) e `subscription_preapproval` (status).
+  A **primeira cobrança aprovada** paga o pedido inicial; as seguintes criam um **pedido de renovação** com os mesmos
+  itens. Um índice único em `orders.gateway_payment_id` impede pagar a mesma cobrança duas vezes.
+- **Desconto**: `DESCONTO_PRIMEIRA_COMPRA`% (padrão 20) para contas sem nenhum pedido pago. Fica em
+  `orders.subtotal_centavos`/`desconto_centavos`. Reconferido na hora de pagar (409 se já foi usado em outro pedido).
+  Depois da primeira cobrança, o valor da assinatura volta ao preço cheio.
+- `GET /pedidos/desconto`, `GET /pedidos/assinaturas`, `POST /pedidos/assinaturas/:id/cancelar` (para as próximas
+  cobranças; o acesso continua até `expira_em`).
+
 ### Mapa de rotas
 
 | Módulo | Rota | Status |
@@ -162,6 +202,7 @@ Se o valor não bater, o pedido vai para `em_analise`. Todo o processamento é i
 | Catálogo | `GET /planos`, `GET /produtos?categoria=`, `GET /produtos/:slug` | ✅ |
 | Catálogo (admin) | `POST /produtos`, `PATCH/DELETE /produtos/:slug`, `POST /planos`, `PATCH/DELETE /planos/:slug` | ✅ |
 | Pedidos | `GET /pedidos`, `POST /pedidos/checkout`, `GET /pedidos/:id`, `POST /pedidos/:id/pagar` | ✅ |
+| Assinaturas | `GET /pedidos/desconto`, `GET /pedidos/assinaturas`, `POST /pedidos/assinaturas/:id/cancelar` | ✅ |
 | Pedidos (teste) | `POST /pedidos/:id/simular` (só com `PAGAMENTO_SIMULADO=true` fora de produção) | ✅ |
 | Pagamentos | `POST /pagamentos/webhook` (Mercado Pago), `GET /pagamentos/config` (chave pública) | ✅ |
 | NeuraManager | `GET /manager/resumo` (exige compra) | ✅ |
