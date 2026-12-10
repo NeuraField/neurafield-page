@@ -14,6 +14,7 @@ import { Button } from '../ui/Button';
 import { PageHeader } from '../ui/PageHeader';
 import { PainelAcessibilidade, PainelMetricas, PainelPersonalizar } from './PaineisComuns';
 import { PainelNeura } from './PainelNeura';
+import { ManagerNav } from './ManagerNav';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { infoProduto, type ProdutoNeura, type UsoIA } from '../../lib/neuraflow';
@@ -87,8 +88,9 @@ export function ProdutoPage<A extends string>({ slug, nome, subtitulo, abas, aba
     <MotionConfig reducedMotion={acess.reduzirAnimacoes ? 'always' : 'user'}>
       <div className={classes} style={estilo}>
         <PageHeader eyebrow={pers.apelido ? `NeuraManager · ${pers.apelido}` : 'NeuraManager'} title={titulo} highlight={destaque}
-          subtitle={subtitulo} actions={<Button variant="ghost" to="/neuramanager">Voltar</Button>} />
+          subtitle={subtitulo} />
         <div className="content">
+          <ManagerNav />
           {ia === 'demonstracao' && (
             <div className="notice notice-warn"><p>
               <strong>Modo demonstração.</strong> A IA ainda não está ligada no servidor: as respostas são de exemplo.

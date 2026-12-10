@@ -84,8 +84,12 @@ Passo a passo no `NeuraMetrics/README.md`.
 7. Páginas de Termos de uso e Privacidade, com ajuda de um responsável ou advogado.
 
 ## ❓ Pendências para decidir
-- **NeuraFlow no ar:** quando a neura-api estiver publicada, preencher `NEURAFLOW_URL` e
-  `NEURAFLOW_CHAVE_SERVICO` no Render (e `SUPORTE_USUARIO_ID` para o NeuraBot responder o chat de suporte).
+- **NeuraFlow no ar:** o passo a passo está em `neuraflow/infrastructure/docs/deploy-render.md` (serviço `neura-api`
+  no Render grátis + banco `neuraflow` no mesmo projeto do Neon). Depois, no Render do `neurafield-api`, preencher
+  `NEURAFLOW_URL` (sem `/` no fim) e `NEURAFLOW_CHAVE_SERVICO` (igual à `NEURA_CHAVE_SERVICO` da neura-api).
+  Para o NeuraBot responder o chat de suporte do site, preencher também `SUPORTE_USUARIO_ID`.
+  **Não** coloque a neura-api no UptimeRobot: o Render grátis dá 750 h/mês por conta e a API do site já fica acordada.
+  Ela dorme quando parada; o site espera até 120 s, mostra "Conectando ao servidor…" e o NeuraManager já a acorda ao abrir.
 - **Hospedagem do site:** a Vercel grátis (Hobby) é só para uso não comercial. Antes de vender de verdade,
   migrar para a **Cloudflare Pages** (grátis e permite uso comercial; leva uns 10 min).
 - **Conta antiga da Vercel:** pedir ao suporte (vercel.com/help), pelo Gmail da NF, para apagar a conta.

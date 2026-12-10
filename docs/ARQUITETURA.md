@@ -21,6 +21,7 @@ React 19 + Vite + TypeScript estrito. Animações com `motion` (respeitam "reduz
 | `/` | NeuraHub | — |
 | `/neuraplace`, `/neurapartners`, `/neuracollaborators` | módulos | — |
 | `/neuramanager` | NeuraManager (bloqueado até a 1ª compra) | — |
+| `/neuramanager/neurabot`, `/neurasheet`, `/neurawave`, `/neura` | abas do NeuraManager (`components/manager/ManagerNav.tsx`): os três produtos e a **Memória da Neura** (instruções, memória e uso de IA) | sim |
 | `/conta/acessibilidade`, `/conta/planos` | configurações públicas | — |
 | `/conta/perfil`, `/seguranca`, `/pedidos`, `/api-keys`, `/plugins` | conta | sim |
 | `/checkout?produto=…` · `/checkout/:pedido` | resumo + conta gerenciada → formulário de pagamento | sim |

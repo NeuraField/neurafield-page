@@ -8,6 +8,8 @@ export const config = {
   VERSION: '4.0.0',
   // Desconto fixo do plano anual (igual ao DESCONTO_ANUAL da API, que calcula o preço anual a partir do mensal)
   DESCONTO_ANUAL: 17,
+  // Dias do teste grátis do Core (igual ao TESTE_DIAS da API; 0 esconde o convite)
+  TESTE_DIAS: 7,
   STORAGE: { token: 'nf_token', user: 'nf_user', prefs: 'nf_prefs' },
 } as const;
 

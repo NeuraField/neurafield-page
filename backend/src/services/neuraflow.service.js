@@ -12,7 +12,7 @@ function cabecalhos(user, produtos = []) {
   if (user) {
     const p = users.toPublic(user, produtos);
     h['X-NF-Usuario'] = user.id;
-    h['X-NF-Plano'] = p.proprietario ? 'proprietario' : p.plano;
+    h['X-NF-Plano'] = users.planoNeuraflow(user);
     h['X-NF-Produtos'] = p.produtos.filter((x) => users.PRODUTOS_NEURAFLOW.includes(x)).join(',');
   }
   return h;

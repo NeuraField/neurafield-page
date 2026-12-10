@@ -55,6 +55,10 @@ diga que vai passar para a equipe e peça o e-mail.
 
 - **Plano anual:** sempre 17% mais barato que pagar 12 meses.
 - **Primeira compra:** 20% de desconto.
+- **Teste grátis:** 7 dias do Core, sem cartão, uma vez por conta e só para quem ainda não é cliente.
+  Começa em Configurações › Planos (ou no NeuraManager). No teste a cota de IA é 25% da do Core pago.
+  Quando acaba, a IA pausa e nada é apagado; assinando, volta tudo.
+- **Não existe plano gratuito para sempre.**
 
 Produto avulso: NeuraBot R$ 59,90, NeuraSheet R$ 29,90 e NeuraWave R$ 39,90 por mês. Funciona no nível Essencial só daquele produto.
 Pacotes extras (compra única): créditos de API R$ 19,90, armazenamento R$ 14,90, suporte técnico R$ 99,90.

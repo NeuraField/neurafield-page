@@ -39,6 +39,7 @@ export function AppShell() {
   const produto = pathname.match(/^\/neuramanager\/(neurabot|neurasheet|neurawave)/)?.[1];
   const crumb = todos.find((i) => i.to === pathname)?.label
     ?? (produto ? { neurabot: 'NeuraBot', neurasheet: 'NeuraSheet', neurawave: 'NeuraWave' }[produto] : undefined)
+    ?? (pathname === '/neuramanager/neura' ? 'Memória da Neura' : undefined)
     ?? (pathname.startsWith('/pagamento') ? 'Pagamento' : pathname.startsWith('/checkout') ? 'Pagamento' : 'Página');
 
   useEffect(() => {

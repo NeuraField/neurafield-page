@@ -45,3 +45,26 @@ exports.listar = async (req, res) => {
   const lista = await users.listActive();
   res.json({ total: lista.length, usuarios: lista.map((u) => users.toPublic(u)) });
 };
+
+/**
+ * Começa o teste grátis do Core (TESTE_DIAS dias). Uma vez por conta e só para quem nunca pagou nada:
+ * quem já é cliente não precisa de teste. O UPDATE só passa se teste_usado_em ainda for nulo (sem corrida).
+ */
+exports.comecarTeste = async (req, res) => {
+  const env = require('../config/env');
+  const db = require('../db');
+  const u = req.user;
+  if (!env.TESTE_DIAS) throw new AppError('O teste grátis não está disponível agora.', 404);
+  if (users.ehProprietario(u)) throw new AppError('Sua conta da NeuraField já tem o Core.', 409);
+  if (u.teste_usado_em) throw new AppError('Você já usou o seu teste grátis.', 409);
+  if (users.planoAtivo(u)) throw new AppError('Você já tem um plano ativo.', 409);
+  const { rows: pagos } = await db.query("SELECT 1 FROM orders WHERE user_id = $1 AND status = 'pago' LIMIT 1", [u.id]);
+  if (pagos.length) throw new AppError('O teste grátis é para quem ainda não é cliente.', 409);
+  const { rows } = await db.query(
+    `UPDATE users SET plano = $2, plano_expira_em = now() + make_interval(days => $3), teste_usado_em = now()
+     WHERE id = $1 AND teste_usado_em IS NULL RETURNING id`, [u.id, users.PLANO_TESTE, env.TESTE_DIAS]);
+  if (!rows.length) throw new AppError('Você já usou o seu teste grátis.', 409);
+  const atualizado = await users.findById(u.id);
+  require('../services/email.service').enviarTesteComecou(atualizado, env.TESTE_DIAS).catch(() => {});
+  res.status(201).json({ usuario: await publico(atualizado) });
+};

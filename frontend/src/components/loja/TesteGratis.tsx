@@ -1,0 +1,76 @@
+/**
+ * Teste grátis do Core (7 dias): o convite para começar e o aviso de quantos dias faltam.
+ * A API decide quem pode (uma vez por conta, só quem nunca pagou); aqui só escondemos quando já se sabe que não dá.
+ */
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Gift, Hourglass } from 'lucide-react';
+import { Button } from '../ui/Button';
+import { Reveal } from '../ui/Reveal';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { api } from '../../lib/api';
+import { config } from '../../lib/config';
+
+const diasAte = (data: string) => Math.max(0, Math.ceil((new Date(data).getTime() - Date.now()) / 86_400_000));
+const dataBR = (data: string) => new Date(data).toLocaleDateString('pt-BR');
+
+/** Quem ainda pode começar o teste (sem conta também: o convite leva ao cadastro). */
+export function usePodeTestar() {
+  const { user, isDemo } = useAuth();
+  if (!config.TESTE_DIAS || isDemo) return false;
+  if (!user) return true;
+  return !user.proprietario && !user.testeUsado && !user.nivel;
+}
+
+/** Botão que começa o teste e abre o NeuraManager. */
+export function BotaoTeste({ size = 'md' as 'sm' | 'md' | 'lg' }) {
+  const { user, setUser } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [carregando, setCarregando] = useState(false);
+  if (!user) return <Button size={size} to="/cadastro">Criar conta e testar grátis</Button>;
+  const comecar = async () => {
+    setCarregando(true);
+    try {
+      const r = await api.usuario.comecarTeste();
+      setUser(r.usuario);
+      toast(`Seu teste do Core começou! Vai até ${dataBR(r.usuario.teste!.expiraEm)}.`, 'success');
+      navigate('/neuramanager');
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    } finally { setCarregando(false); }
+  };
+  return <Button size={size} loading={carregando} onClick={comecar}>Começar teste grátis</Button>;
+}
+
+/** Faixa da página de planos: convite (quem pode) ou contagem (quem está testando). */
+export function FaixaTeste() {
+  const { user } = useAuth();
+  const pode = usePodeTestar();
+  if (user?.teste) return <AvisoTeste />;
+  if (!pode) return null;
+  return (
+    <Reveal className="loja-desconto">
+      <Gift className="icon" aria-hidden />
+      <p style={{ flex: 1 }}><b>Teste o Core grátis por {config.TESTE_DIAS} dias.</b> Os três produtos e a memória integrada, sem cartão.
+        Depois, se não assinar, a IA pausa e nada do que você criou é apagado.</p>
+      <BotaoTeste size="sm" />
+    </Reveal>
+  );
+}
+
+/** "Faltam N dias do seu teste" (some quando não há teste). */
+export function AvisoTeste() {
+  const { user } = useAuth();
+  if (!user?.teste) return null;
+  const dias = diasAte(user.teste.expiraEm);
+  return (
+    <div className="notice notice-warn" style={{ alignItems: 'center' }}>
+      <Hourglass className="icon" aria-hidden />
+      <p style={{ flex: 1 }}><b>Teste grátis do Core:</b> {dias <= 1 ? 'acaba hoje' : `faltam ${dias} dias`} (até {dataBR(user.teste.expiraEm)}).
+        No teste a cota de IA é menor que a do Core pago.</p>
+      <Button size="sm" to="/conta/planos">Assinar</Button>
+    </div>
+  );
+}

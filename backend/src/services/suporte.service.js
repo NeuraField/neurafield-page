@@ -24,6 +24,8 @@ const FAQ = [
     resposta: 'A NeuraSheet fica no NeuraManager: envie, edite ou peça para a Neura criar planilhas, analisar e gerar relatórios. Em Conexões você pode receber dados do seu site automaticamente.' },
   { chaves: ['post', 'instagram', 'tiktok', 'wave', 'divulgar'],
     resposta: 'A NeuraWave cria e agenda posts para Instagram e TikTok. Conecte a conta em NeuraManager → NeuraWave.' },
+  { chaves: ['teste gratis', 'teste grátis', 'gratis', 'grátis', 'testar', 'trial', 'experimentar'],
+    resposta: 'Temos 7 dias grátis do plano Core, sem cartão, uma vez por conta. É só ir em Conta → Planos e tocar em "Começar teste grátis". Quando acaba, a IA pausa e nada do que você criou é apagado.' },
   { chaves: ['autenticador', 'duas etapas', '2fa', 'google authenticator'],
     resposta: 'A verificação em duas etapas é opcional, mas recomendada. Ligue em Configurações → Privacidade e segurança. Você precisa de um app autenticador grátis no celular (Google Authenticator, Microsoft Authenticator, 2FAS ou Aegis); os links estão na própria página. Guarde os códigos de recuperação que aparecem no final.' },
   { chaves: ['cancelar', 'reembolso', 'estorno'],

@@ -97,3 +97,49 @@ test('repassa upload (multipart) e devolve o arquivo do relatório', async () =>
   assert.match(ultimo.corpo, /filename="vendas.csv"/);
   assert.match(ultimo.corpo, /1,2/);
 });
+
+// ─── Teste grátis do Core ───────────────────────────────────
+
+test('teste grátis: Core por 7 dias, uma vez por conta, e a neura-api recebe o plano "teste"', async () => {
+  const { token } = await conta('testadora@example.com');
+  let r = await t.api('POST', '/usuarios/teste-gratis', { token });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const u = r.data.usuario;
+  assert.equal(u.nivel, 'core');
+  assert.equal(u.temAcessoManager, true);
+  assert.deepEqual([...u.produtos].sort(), ['neurabot', 'neurasheet', 'neurawave']);
+  const dias = (new Date(u.teste.expiraEm) - Date.now()) / 86_400_000;
+  assert.ok(dias > 6.9 && dias <= 7, `dias = ${dias}`);
+
+  recebidos.length = 0;
+  assert.equal((await t.api('GET', '/neuraflow/bot/config', { token })).status, 200);
+  assert.equal(recebidos[0].headers['x-nf-plano'], 'teste');
+
+  r = await t.api('POST', '/usuarios/teste-gratis', { token });
+  assert.equal(r.status, 409);
+  assert.match(r.data.erro, /já usou/);
+});
+
+test('teste acabado: perde o acesso e a neura-api não recebe mais o plano vencido', async () => {
+  const { token, usuario } = await conta('acabou@example.com');
+  await t.api('POST', '/usuarios/teste-gratis', { token });
+  await t.db.query("UPDATE users SET plano_expira_em = now() - interval '1 minute' WHERE id = $1", [usuario.id]);
+  const r = await t.api('GET', '/usuarios/perfil', { token });
+  assert.equal(r.data.usuario.teste, null);
+  assert.equal(r.data.usuario.testeUsado, true);
+  assert.equal(r.data.usuario.temAcessoManager, false);
+  assert.equal((await t.api('POST', '/usuarios/teste-gratis', { token })).status, 409);
+});
+
+test('quem já pagou ou é da NF não começa teste', async () => {
+  const dona = await conta('dona2@example.com');
+  process.env.OWNER_EMAILS = 'dona@example.com,dona2@example.com';
+  require('../../src/config/env').OWNER_EMAILS.push('dona2@example.com');
+  assert.equal((await t.api('POST', '/usuarios/teste-gratis', { token: dona.token })).status, 409);
+
+  const cliente = await conta('pagou@example.com');
+  await t.db.query("INSERT INTO orders (user_id, total_centavos, status) VALUES ($1, 2990, 'pago')", [cliente.usuario.id]);
+  const r = await t.api('POST', '/usuarios/teste-gratis', { token: cliente.token });
+  assert.equal(r.status, 409);
+  assert.match(r.data.erro, /ainda não é cliente/);
+});

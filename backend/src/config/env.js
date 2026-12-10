@@ -38,6 +38,8 @@ const env = {
   // 0 desliga. Limitado a 90%.
   DESCONTO_PRIMEIRA_COMPRA: Math.min(90, Math.max(0, Number.parseInt(process.env.DESCONTO_PRIMEIRA_COMPRA ?? '20', 10) || 0)),
   // Desconto fixo (%) do plano anual sobre 12 mensalidades. O preço anual é sempre calculado a partir do mensal.
+  // Teste grátis do Core: quantos dias (0 desliga). Uma vez por conta, só para quem nunca pagou.
+  TESTE_DIAS: Math.min(30, Math.max(0, Number.parseInt(process.env.TESTE_DIAS ?? '7', 10) || 0)),
   DESCONTO_ANUAL: Math.min(90, Math.max(0, Number.parseInt(process.env.DESCONTO_ANUAL ?? '17', 10) || 0)),
 
   // E-mails com permissão de administrador (criar, editar e excluir produtos, pacotes e planos)

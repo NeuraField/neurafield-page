@@ -1,6 +1,7 @@
 /** Neura no NeuraManager: instruções (prompt global e de cada produto), memória e consumo de IA por produto. */
 import { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
+import { ManagerNav } from '../../components/manager/ManagerNav';
 import { PainelNeura } from '../../components/manager/PainelNeura';
 import { Button } from '../../components/ui/Button';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -21,13 +22,14 @@ export default function Neura() {
         <Button to="/conta/planos">Ver planos</Button></div></div>
     );
   }
-  const nivel = uso?.nivel === 'core' || uso?.nivel === 'proprietario' ? 'Core' : 'Essencial';
+  const nivel = user!.teste ? 'Teste do Core' : user!.proprietario || user!.nivel === 'core' ? 'Core' : 'Essencial';
   return (
     <>
-      <PageHeader eyebrow={`NeuraManager · Plano ${nivel}`} title="Neura" highlight=" · IA e memória"
+      <PageHeader eyebrow={`NeuraManager · Plano ${nivel}`} title="Memória da " highlight="Neura"
         subtitle="Diga como a Neura deve trabalhar para você e veja o que ela lembra. Vale para NeuraBot, NeuraSheet e NeuraWave."
-        actions={<Button variant="ghost" to="/neuramanager">Voltar</Button>} />
+/>
       <div className="content">
+        <ManagerNav />
         {uso && (
           <div className="panel">
             <div className="row-between"><h2>IA usada este mês</h2><span className="card-text">renova em {uso.renova_em}</span></div>

@@ -9,6 +9,7 @@ router.use(autenticar);
 router.get('/perfil', a(c.perfil));
 router.patch('/perfil', validar(s.atualizarPerfil), a(c.atualizarPerfil));
 router.put('/senha', validar(s.trocarSenha), a(c.trocarSenha));
+router.post('/teste-gratis', a(c.comecarTeste));
 router.put('/preferencias', validar(s.preferencias), a(c.salvarPreferencias));
 router.get('/', autorizar('admin'), a(c.listar));
 // TODO: router.post('/foto', upload.single('foto'), a(c.enviarFoto));

@@ -32,6 +32,16 @@ async function backups() {
   return feitos;
 }
 
+/** Avisa por e-mail quem está a 1–2 dias do fim do teste grátis (a tarefa roda 1x por dia: cada um recebe uma vez). */
+async function avisoFimDoTeste() {
+  const { rows } = await db.query(
+    `SELECT id FROM users WHERE ativo AND plano = 'teste'
+       AND plano_expira_em > now() + interval '1 day' AND plano_expira_em <= now() + interval '2 days'`);
+  const email = require('../services/email.service');
+  for (const { id } of rows) await email.enviarTesteAcabando(await users.findById(id));
+  return rows.length;
+}
+
 /** Uma linha por dia com os números principais da NF. */
 async function linhaDoDia() {
   const { rows: [n] } = await db.query(`
@@ -40,6 +50,7 @@ async function linhaDoDia() {
       (SELECT count(*) FROM users WHERE created_at > now() - interval '1 day')::int AS novos_clientes,
       (SELECT count(*) FROM users WHERE plano = 'essencial' AND (plano_expira_em IS NULL OR plano_expira_em > now()))::int AS plano_essencial,
       (SELECT count(*) FROM users WHERE plano = 'core' AND (plano_expira_em IS NULL OR plano_expira_em > now()))::int AS plano_core,
+      (SELECT count(*) FROM users WHERE plano = 'teste' AND plano_expira_em > now())::int AS em_teste,
       (SELECT count(*) FROM orders WHERE status = 'pago' AND pago_em > now() - interval '1 day')::int AS pedidos_pagos,
       (SELECT COALESCE(sum(total_centavos), 0) FROM orders WHERE status = 'pago' AND pago_em > now() - interval '1 day')::bigint AS receita_centavos,
       (SELECT count(*) FROM support_tickets WHERE status = 'aberto')::int AS chamados_abertos`);
@@ -60,7 +71,7 @@ async function metricasNF() {
 }
 
 async function rodar() {
-  for (const [nome, tarefa] of [['backups', backups], ['metricasNF', metricasNF]]) {
+  for (const [nome, tarefa] of [['backups', backups], ['avisoFimDoTeste', avisoFimDoTeste], ['metricasNF', metricasNF]]) {
     try {
       const r = await tarefa();
       console.log(`🗓  Tarefa ${nome}: ${r}`);
@@ -76,4 +87,4 @@ function iniciar() {
   setInterval(rodar, UM_DIA).unref();
 }
 
-module.exports = { iniciar, rodar, backups, metricasNF, linhaDoDia };
+module.exports = { iniciar, rodar, backups, avisoFimDoTeste, metricasNF, linhaDoDia };

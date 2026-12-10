@@ -42,14 +42,14 @@ router.get('/', a(async (req, res) => {
   // Clientes: por nível (plano efetivo) e por produto
   const slugsPor = new Map();
   for (const r of produtos.rows) slugsPor.set(r.user_id, [...(slugsPor.get(r.user_id) || []), r.slug]);
-  const porNivel = { core: 0, essencial: 0, sem_plano: 0, proprietario: 0 };
+  const porNivel = { core: 0, essencial: 0, teste: 0, sem_plano: 0, proprietario: 0 };
   const porProduto = Object.fromEntries(users.PRODUTOS_NEURAFLOW.map((p) => [p, 0]));
   const novosPorMes = Object.fromEntries(listaMeses.map((m) => [m, 0]));
   const ativos = clientes.rows.filter((u) => u.ativo);
   const porId = new Map(ativos.map((u) => [u.id, u]));
   for (const u of ativos) {
     const pub = users.toPublic(u, slugsPor.get(u.id) || []);
-    porNivel[pub.nivel || 'sem_plano'] += 1;
+    porNivel[pub.teste ? 'teste' : (pub.nivel || 'sem_plano')] += 1;
     for (const p of pub.produtos) if (p in porProduto && !pub.proprietario) porProduto[p] += 1;
     const m = chaveMes(u.created_at);
     if (m in novosPorMes) novosPorMes[m] += 1;

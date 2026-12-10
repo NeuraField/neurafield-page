@@ -13,6 +13,7 @@ import { money } from '../../lib/format';
 import { config } from '../../lib/config';
 import { ComparativoPlanos } from '../../components/ComparativoPlanos';
 import { DescontoBanner, Preco } from '../../components/loja/Preco';
+import { FaixaTeste } from '../../components/loja/TesteGratis';
 import { aplicarDesconto, useDesconto } from '../../hooks/useDesconto';
 
 const ICONE_PACOTE: Record<string, LucideIcon> = { 'pacote-creditos-api': Code2, 'pacote-armazenamento': HardDrive, 'pacote-suporte': LifeBuoy };
@@ -25,6 +26,7 @@ const FAQ = [
   ['Posso trocar de plano depois?', 'Sim. Ao contratar outro plano ele passa a valer na hora. Para não pagar os dois, cancele a assinatura antiga em Pedidos e assinaturas.'],
   ['Como libero o NeuraManager?', 'Ele é liberado automaticamente assim que o pagamento de qualquer plano ou produto é aprovado.'],
   ['Quais formas de pagamento?', 'Planos e produtos: cartão de crédito, com renovação automática. Pacotes avulsos: Pix, cartão ou boleto. Tudo pelo checkout seguro do Mercado Pago.'],
+  ['Tem teste grátis?', 'Sim: 7 dias do plano Core, sem cartão, uma vez por conta. No teste a cota de IA é menor que a do Core pago. Quando acaba, a IA pausa e tudo que você criou fica guardado para quando assinar.'],
   ['Tem desconto?', 'Sim: a primeira compra da conta tem desconto, aplicado sozinho no pagamento. No plano anual você também economiza 17% sobre 12 mensalidades.'],
   ['O pagamento é seguro?', 'Sim. Os dados do cartão são digitados direto no Mercado Pago — a NeuraField nunca vê nem guarda esses dados.'],
 ];
@@ -54,6 +56,7 @@ export default function Planos() {
       </header>
 
       <DescontoBanner pct={desconto} />
+      <FaixaTeste />
 
       {isAdmin && (
         <div className="admin-bar">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { AtSign, BarChart3, Bot, Brain, ChevronRight, KeyRound, Lock, Megaphone, Package, Plug, Shield } from 'lucide-react';
+import { ManagerNav } from '../components/manager/ManagerNav';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { Button } from '../components/ui/Button';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -12,10 +13,13 @@ import { api } from '../lib/api';
 import { capitalize, date, money } from '../lib/format';
 import { PRODUTOS } from '../lib/neuraflow';
 import type { OrderStatus } from '../lib/types';
+import { config } from '../lib/config';
+import { AvisoTeste, BotaoTeste, usePodeTestar } from '../components/loja/TesteGratis';
 
 type Resumo = Awaited<ReturnType<typeof api.manager.resumo>>;
 
 function Locked({ logado }: { logado: boolean }) {
+  const pode = usePodeTestar();
   return (
     <section className="locked grid-bg">
       <motion.div className="locked-card" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -31,8 +35,10 @@ function Locked({ logado }: { logado: boolean }) {
           <li>Pague com cartão, Pix ou boleto</li>
           <li>Pronto: o produto aparece aqui</li>
         </ol>
+        {pode && <p className="card-text" style={{ fontSize: 15 }}>Ou experimente antes: <b>{config.TESTE_DIAS} dias do Core grátis</b>, sem cartão.</p>}
         <div className="row" style={{ justifyContent: 'center' }}>
-          {logado ? <Button size="lg" to="/neuraplace">Ir para o NeuraPlace</Button> : <Button size="lg" to="/login">Entrar na conta</Button>}
+          {pode && <BotaoTeste size="lg" />}
+          {logado ? <Button size="lg" variant={pode ? 'ghost' : 'primary'} to="/neuraplace">Ir para o NeuraPlace</Button> : <Button size="lg" variant={pode ? 'ghost' : 'primary'} to="/login">Entrar na conta</Button>}
           <Button size="lg" variant="ghost" to="/conta/planos">Ver planos</Button>
         </div>
       </motion.div>
@@ -50,6 +56,8 @@ export default function Manager() {
   useEffect(() => {
     if (!liberado) return;
     api.manager.resumo().then(setResumo).catch((e) => setErro(e.message));
+    // A neura-api dorme no plano grátis do Render: já acorda ela aqui, antes de o cliente abrir um produto
+    api.neuraflow.status().catch(() => {});
   }, [liberado]);
 
   if (!liberado) return <Locked logado={Boolean(user) && !isDemo} />;
@@ -61,13 +69,15 @@ export default function Manager() {
         subtitle="Seus produtos, as contas que eles cuidam e o que aconteceu por último."
         actions={<><Button variant="ghost" to="/conta/perfil">Configurações da conta</Button><Button to="/neuraplace">Adicionar produto</Button></>} />
       <div className="content">
+        <ManagerNav />
+        <AvisoTeste />
         {erro && <div className="notice notice-error"><p>{erro}</p></div>}
         <Stagger className="stats">
-          <StaggerItem className="stat"><b>{s ? <AnimatedNumber value={s.produtosAtivos} /> : '—'}</b><span>Produtos ativos</span></StaggerItem>
+          <StaggerItem className="stat"><b><AnimatedNumber pad={1} value={user!.produtos.length} /></b><span>Produtos ativos</span></StaggerItem>
           <StaggerItem className="stat"><b style={{ fontSize: 24 }}>{capitalize(resumo?.plano.slug || user!.plano)}</b>
             <span>Plano{resumo?.plano.expiraEm ? ` · até ${date(resumo.plano.expiraEm)}` : ''}</span></StaggerItem>
-          <StaggerItem className="stat"><b>{s ? <AnimatedNumber value={s.apiKeys} /> : '—'}</b><span>API Keys ativas</span></StaggerItem>
-          <StaggerItem className="stat"><b>{s ? <AnimatedNumber value={s.pedidos} /> : '—'}</b><span>Pedidos recentes</span></StaggerItem>
+          <StaggerItem className="stat"><b>{s ? <AnimatedNumber pad={1} value={s.apiKeys} /> : '—'}</b><span>API Keys ativas</span></StaggerItem>
+          <StaggerItem className="stat"><b>{s ? <AnimatedNumber pad={1} value={s.pedidos} /> : '—'}</b><span>Pedidos recentes</span></StaggerItem>
         </Stagger>
 
         <div className="two-col">
@@ -93,8 +103,8 @@ export default function Manager() {
               </ul>
             </Reveal>
             <Reveal className="panel">
-              <div className="row-between"><h2>Neura: instruções e memória</h2>
-                <Button size="sm" to="/neuramanager/neura"><Brain className="icon" />Configurar</Button></div>
+              <div className="row-between"><h2>Memória da Neura</h2>
+                <Button size="sm" to="/neuramanager/neura"><Brain className="icon" />Abrir</Button></div>
               <p className="card-text" style={{ margin: 0 }}>Escreva como a IA deve trabalhar (para todas ou para cada produto), veja o que ela lembra
                 e quanto de IA cada produto já usou este mês.</p>
             </Reveal>

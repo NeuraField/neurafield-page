@@ -81,7 +81,7 @@ router.all('/*', async (req, res, next) => {
     const headers = {
       'X-NF-Chave-Servico': env.NEURAFLOW_CHAVE_SERVICO || 'dev-chave-servico-nao-use-em-producao',
       'X-NF-Usuario': req.user.id,
-      'X-NF-Plano': users.ehProprietario(req.user) ? 'proprietario' : publico.plano,
+      'X-NF-Plano': users.planoNeuraflow(req.user),
       'X-NF-Produtos': produtos.filter((p) => users.PRODUTOS_NEURAFLOW.includes(p)).join(','),
     };
     let body;

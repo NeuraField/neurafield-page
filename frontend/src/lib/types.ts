@@ -27,6 +27,10 @@ export interface User {
   temAcessoManager: boolean;
   /** Conta da própria NeuraField: plano máximo e todos os produtos. */
   proprietario?: boolean;
+  /** Teste grátis do Core em andamento (null quando não há). */
+  teste?: { expiraEm: string } | null;
+  /** A conta já usou o teste grátis. */
+  testeUsado?: boolean;
   preferencias: Partial<Preferences>;
   twoFactorAtivo: boolean;
 }

@@ -76,3 +76,27 @@ exports.enviarChamadoSuporte = (para, chamado) => enviar({
     botao: { texto: 'Abrir o painel da NF', link: `${env.FRONTEND_URL}/nf-painel` },
   }),
 });
+
+const dataBR = (d) => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+
+exports.enviarTesteComecou = (user, dias) => enviar({
+  para: user.email,
+  assunto: `Seu teste grátis do Core começou (${dias} dias)`,
+  html: modelo({
+    titulo: `Bom teste, ${user.nome.split(' ')[0]}!`,
+    paragrafos: [`Até ${dataBR(user.plano_expira_em)} você tem o plano Core: NeuraBot, NeuraSheet e NeuraWave, com a memória integrada entre as IAs.`,
+      'Durante o teste a cota de IA é menor que a do Core pago. Tudo que você criar continua guardado depois do teste.'],
+    botao: { texto: 'Abrir o NeuraManager', link: `${env.FRONTEND_URL}/neuramanager` },
+  }),
+});
+
+exports.enviarTesteAcabando = (user) => enviar({
+  para: user.email,
+  assunto: 'Seu teste grátis do Core acaba em breve',
+  html: modelo({
+    titulo: 'Faltam poucos dias de teste',
+    paragrafos: [`Seu teste do Core vai até ${dataBR(user.plano_expira_em)}. Depois disso a IA dos produtos pausa, mas nada é apagado.`,
+      'Assinando agora, a primeira compra tem desconto, e o plano anual sai 17% mais barato.'],
+    botao: { texto: 'Ver os planos', link: `${env.FRONTEND_URL}/conta/planos` },
+  }),
+});

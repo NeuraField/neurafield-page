@@ -30,5 +30,8 @@
   "license": "ISC",
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1"
+  },
+  "overrides": {
+    "qs": "^6.17.2"
   }
 }

@@ -1,7 +1,7 @@
 /** Consultas SQL da tabela users. */
 const db = require('../db');
 
-const COLUNAS = `id, nome, email, foto_url, role, ativo, email_verificado, plano, plano_expira_em,
+const COLUNAS = `id, nome, email, foto_url, role, ativo, email_verificado, plano, plano_expira_em, teste_usado_em,
   preferencias, two_factor_ativo, sessao_versao, ultimo_login_em, created_at, updated_at`;
 
 exports.findById = async (id) =>
@@ -59,12 +59,24 @@ exports.PRODUTOS_NEURAFLOW = ['neurabot', 'neurasheet', 'neurawave'];
 /** Plano mais completo do catálogo, usado pelas contas da própria NeuraField. */
 exports.PLANO_MAXIMO = 'core';
 /** Planos que incluem os três produtos da NeuraFlow (os antigos continuam valendo para quem já tem). */
-exports.PLANOS_COM_PRODUTOS = ['essencial', 'core', 'profissional', 'empresarial'];
+exports.PLANOS_COM_PRODUTOS = ['essencial', 'core', 'profissional', 'empresarial', 'teste'];
+/** Teste grátis do Core: plano "teste" até plano_expira_em. */
+exports.PLANO_TESTE = 'teste';
 
 const planoAtivo = (u) => u.plano !== 'gratuito' && (!u.plano_expira_em || new Date(u.plano_expira_em) > new Date());
+exports.planoAtivo = planoAtivo;
 
 /** Contas da NeuraField (OWNER_EMAILS): plano máximo e todos os produtos, sem pagar. */
 exports.ehProprietario = (u) => require('../config/env').OWNER_EMAILS.includes(String(u.email).toLowerCase());
+
+/**
+ * Plano que vai para a neura-api (limites de IA): "proprietario", o plano se ainda vale, ou "gratuito".
+ * Um plano vencido nunca passa adiante (antes ia o nome do plano mesmo depois de vencer).
+ */
+exports.planoNeuraflow = (u) => {
+  if (exports.ehProprietario(u)) return 'proprietario';
+  return planoAtivo(u) ? u.plano : 'gratuito';
+};
 
 /** Formato devolvido para o frontend (nunca inclui senha nem segredo do 2FA). */
 exports.toPublic = (u, produtos = []) => {
@@ -77,6 +89,7 @@ exports.toPublic = (u, produtos = []) => {
   if (dona) nivel = 'proprietario';
   else if (ativo && exports.PLANOS_COM_PRODUTOS.includes(u.plano)) nivel = u.plano === 'essencial' ? 'essencial' : 'core';
   else if (todos.some((p) => exports.PRODUTOS_NEURAFLOW.includes(p))) nivel = 'essencial';
+  const emTeste = !dona && ativo && u.plano === exports.PLANO_TESTE;
   return {
     id: u.id,
     nome: u.nome,
@@ -89,6 +102,9 @@ exports.toPublic = (u, produtos = []) => {
     produtos: todos,
     nivel,
     proprietario: dona,
+    // Teste grátis do Core: em andamento (com a data do fim) e se a conta ainda pode começar um
+    teste: emTeste ? { expiraEm: u.plano_expira_em } : null,
+    testeUsado: Boolean(u.teste_usado_em),
     // Liberado com qualquer produto ativo OU um plano pago
     temAcessoManager: todos.length > 0 || ativo,
     // Chaves com "_" são internas (ex.: último passo do 2FA)

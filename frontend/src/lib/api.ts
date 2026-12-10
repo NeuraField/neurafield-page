@@ -117,6 +117,7 @@ export const api = {
 
   usuario: {
     perfil: () => request<{ usuario: User }>('GET', '/usuarios/perfil'),
+    comecarTeste: () => request<{ usuario: User }>('POST', '/usuarios/teste-gratis'),
     atualizar: (d: { nome?: string; email?: string }) => request<{ usuario: User }>('PATCH', '/usuarios/perfil', d),
     trocarSenha: (atual: string, nova: string, sairDosOutros = false) =>
       request<{ mensagem: string; token?: string }>('PUT', '/usuarios/senha', { atual, nova, sairDosOutros }),
