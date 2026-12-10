@@ -5,10 +5,10 @@
 import type { Plan, Product } from './types';
 
 export const PLANOS_FALLBACK: Plan[] = [
-  { id: 'essencial', slug: 'essencial', nome: 'Essencial', descricao: 'Os três produtos da NeuraFlow com limites para começar.', precoMensal: 9990, precoAnual: 99900,
+  { id: 'essencial', slug: 'essencial', nome: 'Essencial', descricao: 'Os três produtos da NeuraFlow com limites para começar.', precoMensal: 6990, precoAnual: 69620,
     recursos: ['NeuraBot, NeuraSheet e NeuraWave', '2.200 créditos de IA por mês', 'Memória de cada produto (30 dias)', 'Prompt global e por produto',
       '15 planilhas e 1 fonte de dados', '1 canal no NeuraBot e 30 posts/mês', 'Backups por 7 dias'], destaque: false },
-  { id: 'core', slug: 'core', nome: 'Core', descricao: 'Mais limite, memória integrada entre as IAs e automações.', precoMensal: 29990, precoAnual: 299900,
+  { id: 'core', slug: 'core', nome: 'Core', descricao: 'Mais limite, memória integrada entre as IAs e automações.', precoMensal: 14990, precoAnual: 149300,
     recursos: ['Tudo do Essencial', '8.000 créditos de IA por mês', 'Memória integrada entre as IAs, sem prazo', 'Prompts maiores',
       '200 planilhas, 10 fontes e busca automática', '4 canais no NeuraBot e 200 posts/mês', 'NeuraWave aprende com os resultados',
       'Backups por 30 dias e suporte prioritário'], destaque: true },

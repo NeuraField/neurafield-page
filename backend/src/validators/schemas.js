@@ -129,7 +129,7 @@ exports.planoNovo = z.object({
   nome: textoCurto(80, 'Nome'),
   descricao: descricao.optional(),
   precoMensal: centavos,
-  precoAnual: centavos,
+  precoAnual: centavos.optional(),   // ignorado: o anual é calculado a partir do mensal
   recursos: recursos.default([]),
   destaque: z.boolean().default(false),
 }).strict();
@@ -137,7 +137,7 @@ exports.planoEdicao = z.object({
   nome: textoCurto(80, 'Nome').optional(),
   descricao: descricao.optional(),
   precoMensal: centavos.optional(),
-  precoAnual: centavos.optional(),
+  precoAnual: centavos.optional(),   // ignorado: o anual é calculado a partir do mensal
   recursos: recursos.optional(),
   destaque: z.boolean().optional(),
 }).strict().refine(algumCampo, 'Nada para atualizar');

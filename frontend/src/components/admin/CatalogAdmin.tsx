@@ -12,6 +12,7 @@ import { CircleDollarSign, MoreHorizontal, Pencil, Sparkles, Trash2, Type, X } f
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api, ApiError } from '../../lib/api';
+import { config } from '../../lib/config';
 import type { Categoria, Plan, PlanInput, Product, ProductInput } from '../../lib/types';
 import { Button } from '../ui/Button';
 
@@ -222,13 +223,13 @@ interface PlanDialogProps {
 }
 
 export function PlanDialog({ open, mode, plano, onClose, onSave }: PlanDialogProps) {
-  const [f, setF] = useState({ nome: '', descricao: '', mensal: '', anual: '', recursos: '', destaque: false });
+  const [f, setF] = useState({ nome: '', descricao: '', mensal: '', recursos: '', destaque: false });
   const { saving, erro, setErro, run } = useSalvar();
 
   useEffect(() => {
     if (!open) return;
     setF({ nome: plano?.nome ?? '', descricao: plano?.descricao ?? '', mensal: plano ? toReais(plano.precoMensal) : '',
-      anual: plano ? toReais(plano.precoAnual) : '', recursos: (plano?.recursos ?? []).join('\n'), destaque: plano?.destaque ?? false });
+      recursos: (plano?.recursos ?? []).join('\n'), destaque: plano?.destaque ?? false });
     setErro('');
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -240,9 +241,9 @@ export function PlanDialog({ open, mode, plano, onClose, onSave }: PlanDialogPro
     const dados: Partial<PlanInput> = {};
     if (mostra('nome')) dados.nome = f.nome.trim();
     if (mostra('preco')) {
-      const m = toCentavos(f.mensal); const a = toCentavos(f.anual);
-      if (m === null || a === null) { setErro('Informe os dois preços, por exemplo 79,90 e 799,00.'); return; }
-      Object.assign(dados, { precoMensal: m, precoAnual: a });
+      const m = toCentavos(f.mensal);
+      if (m === null) { setErro('Informe o preço mensal, por exemplo 69,90.'); return; }
+      Object.assign(dados, { precoMensal: m });   // o anual a API calcula (desconto fixo do plano anual)
     }
     if (mostra('resto')) Object.assign(dados, { descricao: f.descricao.trim() || null, destaque: f.destaque,
       recursos: f.recursos.split('\n').map((r) => r.trim()).filter(Boolean) });
@@ -265,9 +266,9 @@ export function PlanDialog({ open, mode, plano, onClose, onSave }: PlanDialogPro
             <div className="field"><label htmlFor="pl-m">Preço mensal (R$)</label>
               <input id="pl-m" className="input" inputMode="decimal" onFocus={(e) => e.target.select()} placeholder="79,90" value={f.mensal} autoFocus={mode === 'price'}
                 onChange={(e) => setF({ ...f, mensal: e.target.value })} /></div>
-            <div className="field"><label htmlFor="pl-a">Preço anual (R$)</label>
-              <input id="pl-a" className="input" inputMode="decimal" onFocus={(e) => e.target.select()} placeholder="799,00" value={f.anual}
-                onChange={(e) => setF({ ...f, anual: e.target.value })} /></div>
+            <div className="field"><label htmlFor="pl-a">Preço anual (R$) · {config.DESCONTO_ANUAL}% de desconto, automático</label>
+              <input id="pl-a" className="input" readOnly aria-readonly="true"
+                value={(() => { const m = toCentavos(f.mensal); return m === null ? '' : toReais(Math.round(m * 12 * (1 - config.DESCONTO_ANUAL / 100))); })()} /></div>
           </div>
         )}
         {mostra('resto') && (

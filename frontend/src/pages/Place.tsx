@@ -16,6 +16,7 @@ import { useCheckout } from '../hooks/useCheckout';
 import { aplicarDesconto, useDesconto } from '../hooks/useDesconto';
 import { infoProduto } from '../lib/neuraflow';
 import { vitrine } from '../lib/vitrine';
+import { config } from '../lib/config';
 import { DescontoBanner, Preco } from '../components/loja/Preco';
 import type { Product } from '../lib/types';
 
@@ -88,7 +89,7 @@ export default function Place() {
               A diferença entre os pacotes está no limite de IA, na memória e nas automações.</p>
           </Reveal>
           <ChipGroup segmented label="Forma de cobrança" value={ciclo} onChange={setCiclo}
-            options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: 'Anual · economize ~17%' }]} />
+            options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: `Anual · economize ${config.DESCONTO_ANUAL}%` }]} />
         </div>
         <Stagger key={planos.loading ? "carregando" : "pronto"} className="plano-grid">
           {planos.loading && [0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 460, borderRadius: 16 }} />)}

@@ -13,7 +13,7 @@ const emailService = require('./email.service');
 
 const FAQ = [
   { chaves: ['preco', 'preço', 'plano', 'valor', 'custa', 'essencial', 'core'],
-    resposta: 'Temos dois planos: Essencial (os três produtos com limites para começar) e Core (mais limite, memória integrada entre as IAs e automações). Os preços estão em Conta → Planos.' },
+    resposta: 'Temos dois planos com os três produtos: Essencial (R$ 69,90/mês, limites para começar) e Core (R$ 149,90/mês, mais limite, memória integrada entre as IAs e automações). No anual você economiza 17%, e a primeira compra tem 20% de desconto. Veja em Conta → Planos.' },
   { chaves: ['pagamento', 'pagar', 'pix', 'boleto', 'cartao', 'cartão', 'cobranca', 'cobrança'],
     resposta: 'Aceitamos cartão, Pix e boleto pelo Mercado Pago, direto no site. O produto é liberado assim que o pagamento é aprovado (Pix e cartão costumam ser na hora).' },
   { chaves: ['senha', 'login', 'entrar', 'acesso', '2fa', 'codigo', 'código', 'passkey'],
@@ -24,8 +24,16 @@ const FAQ = [
     resposta: 'A NeuraSheet fica no NeuraManager: envie, edite ou peça para a Neura criar planilhas, analisar e gerar relatórios. Em Conexões você pode receber dados do seu site automaticamente.' },
   { chaves: ['post', 'instagram', 'tiktok', 'wave', 'divulgar'],
     resposta: 'A NeuraWave cria e agenda posts para Instagram e TikTok. Conecte a conta em NeuraManager → NeuraWave.' },
+  { chaves: ['autenticador', 'duas etapas', '2fa', 'google authenticator'],
+    resposta: 'A verificação em duas etapas é opcional, mas recomendada. Ligue em Configurações → Privacidade e segurança. Você precisa de um app autenticador grátis no celular (Google Authenticator, Microsoft Authenticator, 2FAS ou Aegis); os links estão na própria página. Guarde os códigos de recuperação que aparecem no final.' },
   { chaves: ['cancelar', 'reembolso', 'estorno'],
     resposta: 'Para cancelar ou pedir reembolso, fale com a equipe: vou abrir um chamado para você.', humano: true },
+  { chaves: ['neuraflow'],
+    resposta: 'A NeuraFlow é o sistema de automação da NeuraField. É de onde vêm os nossos produtos: NeuraBot, NeuraSheet e NeuraWave.' },
+  { chaves: ['parceiro', 'parceria', 'trabalhar', 'vaga', 'colaborar', 'colaborador'],
+    resposta: 'Que bom! Para parcerias, use "Seja parceiro" no rodapé do site. Para trabalhar ou colaborar com a NF, use "Trabalhe com a gente".' },
+  { chaves: ['neurafield', 'quem sao', 'o que e a nf', 'empresa', 'sobre voces', 'sobre a nf'],
+    resposta: 'A NeuraField (NF) cria soluções com inteligência artificial e automação para simplificar o dia a dia de pessoas e empresas. Nossos produtos (NeuraBot, NeuraSheet e NeuraWave) trabalham juntos, com uma IA que lembra do seu negócio. Tecnologia inteligente. Soluções reais. Possibilidades infinitas.' },
 ];
 
 const normalizar = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

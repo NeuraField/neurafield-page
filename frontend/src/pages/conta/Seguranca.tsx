@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import QRCode from 'qrcode';
-import { Archive, Download, Fingerprint, History, KeyRound, Lock, LogOut, Trash2 } from 'lucide-react';
+import { Archive, Download, ExternalLink, Fingerprint, History, KeyRound, Lock, LogOut, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Reveal } from '../../components/ui/Reveal';
 import { useAuth } from '../../context/AuthContext';
@@ -161,6 +161,42 @@ export default function Seguranca() {
   );
 }
 
+/** Apps autenticadores gratuitos, com o link oficial de cada loja. */
+const AUTENTICADORES: { nome: string; nota: string; links: [string, string][] }[] = [
+  { nome: 'Google Authenticator', nota: 'O mais conhecido. Faz cópia dos códigos na sua conta Google.', links: [
+    ['Android', 'https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2'],
+    ['iPhone', 'https://apps.apple.com/app/google-authenticator/id388497605']] },
+  { nome: 'Microsoft Authenticator', nota: 'Bom se você já usa conta Microsoft. Tem backup na nuvem.', links: [
+    ['Android e iPhone', 'https://www.microsoft.com/security/mobile-authenticator-app']] },
+  { nome: '2FAS', nota: 'Grátis, código aberto e sem precisar criar conta.', links: [['Android e iPhone', 'https://2fas.com/']] },
+  { nome: 'Aegis', nota: 'Código aberto, com backup criptografado. Só para Android.', links: [['Android', 'https://getaegis.app/']] },
+];
+
+function Autenticadores() {
+  return (
+    <div className="notice" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+      <p style={{ margin: 0 }}><Smartphone className="icon icon-sm" /> <strong>Ainda não tem um app autenticador?</strong> Baixe um destes
+        no celular (todos são grátis) e volte aqui para ler o QR Code.</p>
+      <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10, margin: 0, padding: 0, listStyle: 'none' }}>
+        {AUTENTICADORES.map((a) => (
+          <li key={a.nome} className="list-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+            <strong>{a.nome}</strong>
+            <span className="card-text" style={{ fontSize: 12.5 }}>{a.nota}</span>
+            <span className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+              {a.links.map(([rotulo, url]) => (
+                <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="link">
+                  {rotulo} <ExternalLink className="icon icon-sm" aria-hidden="true" /></a>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="card-text" style={{ fontSize: 12.5, margin: 0 }}>Dica: se trocar de celular, passe os códigos para o aparelho novo antes
+        de apagar o antigo. E guarde os códigos de recuperação que aparecem quando você liga a verificação.</p>
+    </div>
+  );
+}
+
 /** Ligar/desligar o 2FA e gerar códigos de recuperação. */
 function DuasEtapas({ resumo, onMudou }: { resumo: ResumoSeguranca; onMudou: () => void }) {
   const toast = useToast();
@@ -210,7 +246,10 @@ function DuasEtapas({ resumo, onMudou }: { resumo: ResumoSeguranca; onMudou: () 
         )}
       </div>
       <p className="card-text">Além da senha, o login pede um código de 6 dígitos do app autenticador (Google Authenticator, Microsoft
-        Authenticator, Authy, 1Password...). {resumo.twoFactorAtivo && `Você tem ${resumo.codigosRestantes} código(s) de recuperação sem usar.`}</p>
+        Authenticator, 2FAS...). {resumo.twoFactorAtivo ? `Você tem ${resumo.codigosRestantes} código(s) de recuperação sem usar.`
+          : 'É opcional, mas recomendamos: mesmo quem descobrir sua senha não consegue entrar.'}</p>
+
+      {!resumo.twoFactorAtivo && <Autenticadores />}
 
       {config && (
         <form onSubmit={confirmar} className="split" style={{ alignItems: 'center', gap: 20 }}>

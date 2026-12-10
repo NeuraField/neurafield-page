@@ -37,6 +37,8 @@ const env = {
   // Desconto (%) na primeira compra de cada conta. Vale só na primeira cobrança; as renovações são no valor cheio.
   // 0 desliga. Limitado a 90%.
   DESCONTO_PRIMEIRA_COMPRA: Math.min(90, Math.max(0, Number.parseInt(process.env.DESCONTO_PRIMEIRA_COMPRA ?? '20', 10) || 0)),
+  // Desconto fixo (%) do plano anual sobre 12 mensalidades. O preço anual é sempre calculado a partir do mensal.
+  DESCONTO_ANUAL: Math.min(90, Math.max(0, Number.parseInt(process.env.DESCONTO_ANUAL ?? '17', 10) || 0)),
 
   // E-mails com permissão de administrador (criar, editar e excluir produtos, pacotes e planos)
   ADMIN_EMAILS: list(process.env.ADMIN_EMAILS, '').map((e) => e.toLowerCase()),

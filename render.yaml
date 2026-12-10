@@ -23,7 +23,7 @@ services:
         value: 7d
       - key: EMAIL_CHECK_MX
         value: "true"
-      - key: CORS_ORIGIN
+      - key: CORS_ORIGIN            # site + NeuraMetrics, separados por vírgula (acrescente o endereço da NeuraMetrics)
         value: https://neurafield-plataform.vercel.app
       - key: FRONTEND_URL
         value: https://neurafield-plataform.vercel.app

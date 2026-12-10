@@ -1,0 +1,88 @@
+/* NeuraHub: seções institucionais da NeuraField (textos em lib/sobre.ts → NF). Fica por cima de marca.css. */
+
+/* Textos corridos ao lado do título (O que é a NF, O problema) */
+.nf-textos { display: flex; flex-direction: column; gap: 18px; }
+.nf-textos > p { font-size: 17px; line-height: 1.7; color: var(--text-2); }
+.nf-rotulo { font-size: 15px !important; font-weight: 600; color: var(--text) !important; }
+.nf-destaque {
+  margin: 8px 0 0; padding: 4px 0 4px 20px; border-left: 2px solid;
+  border-image: linear-gradient(180deg, #a855f7, #4f8dff) 1;
+  font-family: var(--font-display); font-size: 21px; line-height: 1.45; font-weight: 600; color: var(--text);
+}
+.porque-texto .sec-lead { font-size: 16px; }
+.nf-solucao { display: flex; align-items: flex-start; gap: 12px; padding: 16px 0; }
+.nf-solucao .icon { flex: none; width: 18px; height: 18px; margin-top: 3px; color: #a78bfa; }
+.nf-solucao p { color: var(--text-2); }
+
+/* O que fazemos */
+.atuacao { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.atuacao-item {
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 14px;
+  background: var(--bg-surface); border: 1px solid var(--border); font-size: 15px; line-height: 1.45; color: var(--text-2);
+}
+.atuacao-item .icon { flex: none; width: 22px; height: 22px; color: #a78bfa; }
+
+/* Ecossistema */
+.eco-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.eco-nome { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+
+/* Parceiros e colaboradores */
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.duo-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 36px; border-radius: 16px;
+  background: var(--bg-surface); border: 1px solid var(--border);
+}
+.duo-card h3 { font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.duo-card > p { font-size: 15.5px; line-height: 1.65; color: var(--text-muted); }
+.duo-lista { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.duo-lista li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.5; color: var(--text-2); }
+.duo-lista .icon { flex: none; margin-top: 3px; color: #a78bfa; }
+.duo-valores { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.duo-valores .tag { font-size: 13px; padding: 4px 10px; }
+.duo-card > p.duo-fecho { color: var(--text); font-weight: 500; margin-top: auto; }
+
+/* Visão de futuro */
+.visao { align-items: center; text-align: center; }
+.visao-head { align-items: center; }
+.visao-textos { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+.visao-textos p { font-size: 17px; line-height: 1.7; color: var(--text-muted); }
+.visao-textos .visao-assinatura { margin-top: 10px; font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--text); }
+
+@media (max-width: 1080px) {
+  .duo { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .duo-card { padding: 26px; }
+  .nf-destaque { font-size: 18px; }
+}
+
+/* ─── Rodapé (todas as páginas) ─── */
+.rodape { border-top: 1px solid var(--border); padding: 48px var(--gutter) 24px; display: flex; flex-direction: column; gap: 36px; }
+.rodape-grade { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 40px; }
+.rodape-marca { display: flex; flex-direction: column; gap: 10px; max-width: 360px; }
+.rodape-logo { font-family: var(--font-brand); font-size: 22px; font-weight: 700; letter-spacing: .02em; }
+.rodape-slogan { font-size: 14px; line-height: 1.6; color: var(--text-muted); }
+.rodape-redes { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.rodape-redes a {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; font-size: 13px;
+  border: 1px solid var(--border-strong); color: var(--text-2); transition: border-color var(--transition), color var(--transition);
+}
+.rodape-redes a:hover { border-color: var(--accent); color: var(--text); }
+.rodape-col h2 { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+.rodape-col ul { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rodape-col a { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-muted); transition: color var(--transition); }
+.rodape-col a:hover { color: var(--text); }
+.rodape-base {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 20px;
+  border-top: 1px solid var(--border); font-size: 13px; color: var(--text-faint);
+}
+/* Espaço para o botão "Ajuda" (fixo no canto) não cobrir o texto */
+.rodape-base { padding-right: 120px; }
+@media (max-width: 1080px) {
+  .rodape-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rodape-marca { grid-column: 1 / -1; max-width: none; }
+}
+@media (max-width: 640px) {
+  .rodape-grade { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .rodape-base { flex-direction: column; padding-right: 0; padding-bottom: 64px; }
+}

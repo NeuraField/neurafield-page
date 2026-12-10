@@ -3,7 +3,7 @@
  * fundo animado, menu lateral, barra superior, rodapé e transição entre páginas.
  */
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useOutlet } from 'react-router-dom';
+import { useLocation, useOutlet } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Bell, Menu, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -15,8 +15,8 @@ import { CommandPalette } from './CommandPalette';
 import { ReadAloud } from './ReadAloud';
 import { Sidebar } from './Sidebar';
 import { SuporteChat } from './SuporteChat';
+import { Rodape } from './Rodape';
 import { Tour } from '../tour/Tour';
-import { SupportLink } from '../ui/SupportLink';
 
 export function Backdrop() {
   return (
@@ -108,10 +108,7 @@ export function AppShell() {
             </motion.main>
           </AnimatePresence>
 
-          <footer className="footer">
-            <span>© {new Date().getFullYear()} NeuraField</span>
-            <nav aria-label="Rodapé"><Link to="/conta/seguranca">Privacidade</Link><SupportLink>Suporte</SupportLink></nav>
-          </footer>
+          <Rodape />
         </div>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />

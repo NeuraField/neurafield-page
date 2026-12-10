@@ -55,9 +55,11 @@ test('admin cria, edita e exclui um plano', async () => {
     body: { nome: 'Startup', precoMensal: 4990, precoAnual: 49900, recursos: ['3 produtos'] }, token: admin.token });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   assert.equal(r.data.plano.slug, 'startup');
+  assert.equal(r.data.plano.precoAnual, Math.round(4990 * 12 * 0.83), 'anual = 12 mensalidades com 17% de desconto, ignora o enviado');
 
   r = await t.api('PATCH', '/planos/startup', { body: { precoMensal: 3990, recursos: ['3 produtos', 'Suporte'] }, token: admin.token });
   assert.equal(r.data.plano.precoMensal, 3990);
+  assert.equal(r.data.plano.precoAnual, Math.round(3990 * 12 * 0.83), 'mudar o mensal recalcula o anual');
   assert.deepEqual(r.data.plano.recursos, ['3 produtos', 'Suporte']);
 
   assert.equal((await t.api('DELETE', '/planos/startup', { token: admin.token })).status, 204);

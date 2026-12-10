@@ -1,5 +1,10 @@
 /** Consultas SQL do catálogo (planos e produtos). */
 const db = require('../db');
+const env = require('../config/env');
+
+/** Preço anual = 12 mensalidades com o desconto fixo do plano anual (DESCONTO_ANUAL, padrão 17%). */
+const anualDe = (mensal) => Math.round(mensal * 12 * (1 - env.DESCONTO_ANUAL / 100));
+exports.anualDe = anualDe;
 
 const planToPublic = (p) => ({
   id: p.id, slug: p.slug, nome: p.nome, descricao: p.descricao,
@@ -100,12 +105,15 @@ exports.createPlan = async (d) => {
   const { rows } = await db.query(
     `INSERT INTO plans (slug, nome, descricao, preco_mensal_centavos, preco_anual_centavos, recursos, destaque, ordem)
      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, (SELECT COALESCE(MAX(ordem), 0) + 1 FROM plans)) RETURNING *`,
-    [slug, d.nome, d.descricao ?? null, d.precoMensal, d.precoAnual, JSON.stringify(d.recursos), d.destaque]);
+    [slug, d.nome, d.descricao ?? null, d.precoMensal, anualDe(d.precoMensal), JSON.stringify(d.recursos), d.destaque]);
   return planToPublic(rows[0]);
 };
 
 exports.updatePlan = async (slug, d) => {
-  const { sets, params } = setClause(d, PLANO_COLS);
+  // O preço anual nunca vem de fora: acompanha o mensal
+  const { precoAnual: _ignorado, ...resto } = d;
+  const dados = resto.precoMensal === undefined ? resto : { ...resto, precoAnual: anualDe(resto.precoMensal) };
+  const { sets, params } = setClause(dados, PLANO_COLS);
   params.push(slug);
   const { rows } = await db.query(
     `UPDATE plans SET ${sets.join(', ')}, updated_at = now() WHERE slug = $${params.length} AND ativo RETURNING *`, params);

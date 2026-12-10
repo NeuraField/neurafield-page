@@ -63,6 +63,12 @@ que você colou; as outras seguem o `render.yaml`.
 resend.com → **API Keys** → **Create API Key** (Sending access) → copie na hora → Render: `RESEND_API_KEY`.
 Sem domínio próprio, ele só entrega no e-mail da própria conta Resend. Para testar, serve.
 
+### 4. NeuraMetrics no ar (10 min)
+Painel privado de métricas da NF, na pasta `NeuraMetrics` ao lado desta. Lê `/nf-painel` e `/nf-painel/metricas`.
+1. Suba a pasta para um repositório **privado** no GitHub e importe na Vercel (`VITE_API_URL` = endereço da API).
+2. No Render, acrescente o endereço novo em `CORS_ORIGIN`, separado por vírgula do site.
+Passo a passo no `NeuraMetrics/README.md`.
+
 ## 🔐 Regras das credenciais
 - Chaves secretas (`DATABASE_URL`, `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `RESEND_API_KEY`) vão **só** no Render.
   Nunca no chat, no GitHub nem em print.

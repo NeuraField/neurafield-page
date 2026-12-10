@@ -13,6 +13,7 @@ import './styles/components.css';
 import './styles/pages.css';
 import './styles/soft.css';
 import './styles/marca.css';
+import './styles/hub-nf.css';
 
 acordarApi();
 

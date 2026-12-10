@@ -8,6 +8,7 @@ const db = require('../db');
 const env = require('../config/env');
 const users = require('../repositories/users.repo');
 const neuraflow = require('../services/neuraflow.service');
+const metricas = require('../services/metricas.service');
 const validar = require('../middlewares/validate');
 const { autenticar, exigirAdminSeguro } = require('../middlewares/auth');
 const a = require('../utils/asyncHandler');
@@ -110,6 +111,12 @@ router.get('/', a(async (req, res) => {
     },
     suporte: Object.fromEntries(tickets.rows.map((t) => [t.status, t.n])),
   });
+}));
+
+// ─── NeuraMetrics: recorrência, churn, coortes, por produto e Mercado Pago ───
+router.get('/metricas', a(async (req, res) => {
+  const meses = Math.min(Math.max(Number(req.query.meses) || 12, 2), 36);
+  res.json(await metricas.montar(meses));
 }));
 
 // ─── Despesas ───────────────────────────────────────────────

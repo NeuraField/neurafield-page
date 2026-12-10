@@ -116,7 +116,7 @@ test('checkout usa o preço do banco e devolve a URL do Mercado Pago', async () 
   assert.match(r.data.checkoutUrl, /mercadopago/);
   assert.equal(r.data.pedido.status, 'pendente');
   assert.equal(r.data.pedido.recorrente, true);   // produto mensal + plano mensal = uma assinatura
-  assert.equal(r.data.pedido.total, 2990 + 29990);
+  assert.equal(r.data.pedido.total, 2990 + 14990);
   pedidoId = r.data.pedido.id;
 });
 
@@ -141,7 +141,7 @@ test('webhook com valor diferente do pedido NÃO libera nada', async () => {
 });
 
 test('webhook aprovado libera produto e plano; repetir o aviso não duplica', async () => {
-  t.pagamentosFalsos.set('222', { id: '222', status: 'approved', pedidoId, valorCentavos: 32980, moeda: 'BRL' });
+  t.pagamentosFalsos.set('222', { id: '222', status: 'approved', pedidoId, valorCentavos: 17980, moeda: 'BRL' });
   for (let i = 0; i < 2; i++) {
     const r = await t.api('POST', '/pagamentos/webhook?data.id=222&type=payment', {
       body: { type: 'payment', action: 'payment.updated', data: { id: '222' } }, headers: { 'x-request-id': `req-${i}` },
@@ -173,7 +173,7 @@ test('NeuraManager libera depois da compra', async () => {
 });
 
 test('reembolso revoga o produto e o plano', async () => {
-  t.pagamentosFalsos.set('222', { id: '222', status: 'refunded', pedidoId, valorCentavos: 32980, moeda: 'BRL' });
+  t.pagamentosFalsos.set('222', { id: '222', status: 'refunded', pedidoId, valorCentavos: 17980, moeda: 'BRL' });
   await t.api('POST', '/pagamentos/webhook?data.id=222&type=payment', { body: { type: 'payment', data: { id: '222' } } });
   const perfil = await t.api('GET', '/usuarios/perfil', { token });
   assert.equal(perfil.data.usuario.plano, 'gratuito');

@@ -191,6 +191,42 @@ async function buscarCobrancaAssinatura(id) {
 }
 
 /**
+ * Pagamentos recebidos desde `desde` (para a NeuraMetrics): valor cheio, taxas do Mercado Pago, quanto caiu
+ * de fato na conta e por qual meio. Lê no máximo 2000 pagamentos (20 páginas de 100).
+ * @returns {Promise<{ id: string, data: string, status: string, metodo: string, bruto: number, taxas: number,
+ *   liquido: number, reembolsado: number }[]>}  valores em centavos
+ */
+async function listarPagamentos(desde) {
+  const centavos = (v) => Math.round(Number(v || 0) * 100);
+  const lista = [];
+  for (let offset = 0; offset < 2000; offset += 100) {
+    const q = new URLSearchParams({
+      sort: 'date_created', criteria: 'desc', range: 'date_created',
+      begin_date: desde.toISOString(), end_date: new Date().toISOString(), limit: '100', offset: String(offset),
+    });
+    const r = await fetch(`https://api.mercadopago.com/v1/payments/search?${q}`, {
+      headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}` }, signal: AbortSignal.timeout(15_000),
+    });
+    if (!r.ok) throw new Error(`payments/search ${r.status}`);
+    const { results = [], paging = {} } = await r.json();
+    for (const p of results) {
+      const taxas = (p.fee_details || []).reduce((t, f) => t + centavos(f.amount), 0);
+      const bruto = centavos(p.transaction_amount);
+      lista.push({
+        id: String(p.id), data: p.date_approved || p.date_created, status: p.status,
+        metodo: p.payment_type_id === 'bank_transfer' ? 'pix' : p.payment_type_id || p.payment_method_id || 'outro',
+        bruto, taxas,
+        liquido: p.transaction_details?.net_received_amount != null
+          ? centavos(p.transaction_details.net_received_amount) : bruto - taxas,
+        reembolsado: centavos(p.transaction_amount_refunded),
+      });
+    }
+    if (results.length < 100 || offset + 100 >= (paging.total || 0)) break;
+  }
+  return lista;
+}
+
+/**
  * Confere a assinatura do webhook (header x-signature).
  * Se MP_WEBHOOK_SECRET não estiver definido, a checagem é pulada — o pagamento ainda é
  * confirmado consultando a API, então uma notificação falsa não consegue aprovar um pedido.
@@ -231,4 +267,5 @@ function statusDoPedido(statusMp) {
 module.exports = {
   configurado, criarPreferencia, criarPagamento, buscarPagamento, assinaturaValida, statusDoPedido,
   criarAssinatura, buscarAssinatura, atualizarValorAssinatura, cancelarAssinatura, buscarCobrancaAssinatura,
+  listarPagamentos,
 };

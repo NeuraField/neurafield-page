@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { usePackages, usePlans } from '../../hooks/useCatalog';
 import { useCheckout } from '../../hooks/useCheckout';
 import { money } from '../../lib/format';
+import { config } from '../../lib/config';
 import { ComparativoPlanos } from '../../components/ComparativoPlanos';
 import { DescontoBanner, Preco } from '../../components/loja/Preco';
 import { aplicarDesconto, useDesconto } from '../../hooks/useDesconto';
@@ -24,7 +25,7 @@ const FAQ = [
   ['Posso trocar de plano depois?', 'Sim. Ao contratar outro plano ele passa a valer na hora. Para não pagar os dois, cancele a assinatura antiga em Pedidos e assinaturas.'],
   ['Como libero o NeuraManager?', 'Ele é liberado automaticamente assim que o pagamento de qualquer plano ou produto é aprovado.'],
   ['Quais formas de pagamento?', 'Planos e produtos: cartão de crédito, com renovação automática. Pacotes avulsos: Pix, cartão ou boleto. Tudo pelo checkout seguro do Mercado Pago.'],
-  ['Tem desconto?', 'Sim: a primeira compra da conta tem desconto, aplicado sozinho no pagamento. No plano anual você também economiza cerca de 17%.'],
+  ['Tem desconto?', 'Sim: a primeira compra da conta tem desconto, aplicado sozinho no pagamento. No plano anual você também economiza 17% sobre 12 mensalidades.'],
   ['O pagamento é seguro?', 'Sim. Os dados do cartão são digitados direto no Mercado Pago — a NeuraField nunca vê nem guarda esses dados.'],
 ];
 
@@ -49,7 +50,7 @@ export default function Planos() {
           <p className="sec-lead">Os dois planos incluem NeuraBot, NeuraSheet e NeuraWave. A diferença está no limite de IA, na memória e nas automações.</p>
         </Reveal>
         <ChipGroup segmented label="Forma de cobrança" value={ciclo} onChange={setCiclo}
-          options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: 'Anual · economize ~17%' }]} />
+          options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: `Anual · economize ${config.DESCONTO_ANUAL}%` }]} />
       </header>
 
       <DescontoBanner pct={desconto} />

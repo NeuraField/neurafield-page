@@ -6,6 +6,8 @@ export const config = {
   SUPPORT_EMAIL: (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() || '',
   BASE: import.meta.env.BASE_URL,
   VERSION: '4.0.0',
+  // Desconto fixo do plano anual (igual ao DESCONTO_ANUAL da API, que calcula o preço anual a partir do mensal)
+  DESCONTO_ANUAL: 17,
   STORAGE: { token: 'nf_token', user: 'nf_user', prefs: 'nf_prefs' },
 } as const;
 
