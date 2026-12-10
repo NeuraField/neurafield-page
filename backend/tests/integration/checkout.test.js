@@ -10,7 +10,7 @@ before(async () => { t = await require('../helpers/setup').iniciar(); });
 after(async () => { await t.encerrar(); });
 
 async function conta(email) {
-  const r = await t.api('POST', '/auth/cadastro', { body: { nome: 'Cliente', email, senha: 'senhaForte123' } });
+  const r = await t.api('POST', '/auth/cadastro', { body: { aceiteTermos: true, nome: 'Cliente', email, senha: 'senhaForte123' } });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   return r.data.token;
 }

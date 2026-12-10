@@ -110,7 +110,9 @@ export const api = {
     login2fa: (etapa: string, codigo: string) => request<Sessao>('POST', '/auth/login/2fa', { etapa, codigo }),
     passkeyOpcoes: () => request<{ desafioId: string; opcoes: any }>('POST', '/auth/passkey/opcoes'),
     passkey: (desafioId: string, resposta: unknown) => request<Sessao>('POST', '/auth/passkey', { desafioId, resposta }),
-    cadastro: (nome: string, email: string, senha: string) => request<Sessao>('POST', '/auth/cadastro', { nome, email, senha }),
+    // Só chega aqui com a caixa "Li e aceito os Termos e a Política de Privacidade" marcada (o formulário exige)
+    cadastro: (nome: string, email: string, senha: string) => request<Sessao>('POST', '/auth/cadastro', { nome, email, senha, aceiteTermos: true }),
+    verificarEmail: (tokenEmail: string) => request<{ mensagem: string }>('POST', '/auth/verificar-email', { token: tokenEmail }),
     recuperar: (email: string) => request<{ mensagem: string }>('POST', '/auth/recuperar-senha', { email }),
     redefinir: (tokenReset: string, senha: string) => request<{ mensagem: string }>('POST', '/auth/redefinir-senha', { token: tokenReset, senha }),
   },
@@ -118,6 +120,7 @@ export const api = {
   usuario: {
     perfil: () => request<{ usuario: User }>('GET', '/usuarios/perfil'),
     comecarTeste: () => request<{ usuario: User }>('POST', '/usuarios/teste-gratis'),
+    reenviarConfirmacao: () => request<{ mensagem: string }>('POST', '/usuarios/verificar-email/reenviar'),
     atualizar: (d: { nome?: string; email?: string }) => request<{ usuario: User }>('PATCH', '/usuarios/perfil', d),
     trocarSenha: (atual: string, nova: string, sairDosOutros = false) =>
       request<{ mensagem: string; token?: string }>('PUT', '/usuarios/senha', { atual, nova, sairDosOutros }),

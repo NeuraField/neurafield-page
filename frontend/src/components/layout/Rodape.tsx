@@ -57,6 +57,7 @@ export function Rodape() {
 
       <div className="rodape-base">
         <span>© {new Date().getFullYear()} NeuraField. Todos os direitos reservados.</span>
+        <span className="rodape-legal"><Link to="/termos">Termos de Uso</Link><Link to="/privacidade">Política de Privacidade</Link></span>
         <span>{NF.assinatura.replace('NeuraField — ', '')}</span>
       </div>
     </footer>

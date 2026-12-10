@@ -13,5 +13,6 @@ router.post('/passkey/opcoes', a(c.opcoesPasskey));
 router.post('/passkey', validar(s.loginPasskey), a(c.loginPasskey));
 router.post('/recuperar-senha', validar(s.recuperarSenha), a(c.recuperarSenha));
 router.post('/redefinir-senha', validar(s.redefinirSenha), a(c.redefinirSenha));
+router.post('/verificar-email', validar(s.verificarEmail), a(c.verificarEmail));
 
 module.exports = router;

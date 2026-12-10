@@ -75,6 +75,10 @@ const env = {
   // Envio de e-mails (Resend). Sem a chave, os e-mails só aparecem no log da API.
   RESEND_API_KEY: process.env.RESEND_API_KEY || '',
   EMAIL_FROM: process.env.EMAIL_FROM || 'NeuraField <onboarding@resend.dev>',
+
+  // Versão dos Termos de Uso e da Política de Privacidade (data). Fica guardada no cadastro de cada conta.
+  // Mude junto com frontend/src/lib/legal.ts quando os textos mudarem.
+  TERMOS_VERSAO: '2026-12-10',
 };
 
 env.isProd = env.NODE_ENV === 'production';

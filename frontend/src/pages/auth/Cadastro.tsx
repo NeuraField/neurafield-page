@@ -19,6 +19,7 @@ export default function Cadastro() {
   const [form, setForm] = useState({ nome: '', email: '', senha: '' });
   const [erro, setErro] = useState('');
   const [erroEmail, setErroEmail] = useState('');
+  const [aceite, setAceite] = useState(false);
   const [loading, setLoading] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -29,11 +30,12 @@ export default function Cadastro() {
       play('error');
       return setErro('A senha precisa ter pelo menos 8 caracteres, com letras e números.');
     }
+    if (!aceite) { play('error'); return setErro('Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.'); }
     setLoading(true);
     try {
       const u = await cadastro(form.nome.trim(), form.email.trim(), form.senha);
       play('submit');
-      toast(`Conta criada! Bem-vindo, ${u.nome.split(' ')[0]}.`, 'success');
+      toast(`Conta criada! Bem-vindo, ${u.nome.split(' ')[0]}. Mandamos um link para confirmar seu e-mail.`, 'success');
       navigate(from, { replace: true });
     } catch (err) {
       play('error');
@@ -61,6 +63,11 @@ export default function Cadastro() {
         </div>
         <PasswordField label="Senha" required autoComplete="new-password" placeholder="Mínimo 8 caracteres, com letras e números"
           showStrength value={form.senha} onChange={set('senha')} />
+        <label className="check-row aceite-termos">
+          <input type="checkbox" required checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
+          <span>Li e aceito os <Link className="link" to="/termos" target="_blank">Termos de Uso</Link> e
+            a <Link className="link" to="/privacidade" target="_blank">Política de Privacidade</Link></span>
+        </label>
         <Button type="submit" size="lg" block loading={loading}>{compra ? 'Criar conta e continuar' : 'Criar conta'}</Button>
       </form>
       <p className="auth-links">Já tem uma conta? <Link to="/login" state={{ from }}>Entrar</Link></p>

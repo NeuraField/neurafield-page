@@ -7,6 +7,7 @@ const users = require('../repositories/users.repo');
 const tokenService = require('../services/token.service');
 const seguranca = require('../services/seguranca.service');
 const emailService = require('../services/email.service');
+const verificacao = require('../services/verificacao.service');
 const { validarEmail } = require('../services/emailDomain.service');
 const AppError = require('../utils/AppError');
 
@@ -29,8 +30,11 @@ exports.cadastro = async (req, res) => {
 
   if (await users.findByEmail(v.email)) throw new AppError('Este e-mail já tem uma conta. Faça login.', 409);
 
-  const user = await users.create({ nome, email: v.email, senhaHash: await bcrypt.hash(senha, BCRYPT_ROUNDS) });
-  emailService.enviarBoasVindas(user).catch(() => {});
+  const user = await users.create({
+    nome, email: v.email, senhaHash: await bcrypt.hash(senha, BCRYPT_ROUNDS), termosVersao: env.TERMOS_VERSAO,
+  });
+  // Sem await: o e-mail (boas-vindas + link de confirmação) não segura a resposta do cadastro
+  verificacao.enviar(user, { boasVindas: true }).catch((err) => console.error(`📧 [email] confirmação: ${err.message}`));
   res.status(201).json({ mensagem: 'Conta criada com sucesso', ...(await respostaDeSessao(user)) });
 };
 
@@ -107,6 +111,14 @@ exports.redefinirSenha = async (req, res) => {
     await tx.query('UPDATE users SET senha_hash = $2, sessao_versao = sessao_versao + 1 WHERE id = $1', [rows[0].user_id, await bcrypt.hash(senha, BCRYPT_ROUNDS)]);
   });
   res.json({ mensagem: 'Senha redefinida. Você já pode entrar com a nova senha.' });
+};
+
+/** Link do e-mail de confirmação. Não precisa estar logado (a pessoa pode abrir o link em outro aparelho). */
+exports.verificarEmail = async (req, res) => {
+  const id = await verificacao.confirmar(req.body.token);
+  if (!id) throw new AppError('Link inválido ou expirado. Entre na sua conta e peça um novo e-mail de confirmação.', 400);
+  // Só a mensagem: quem estiver logado recarrega o próprio perfil pelo token de sessão
+  res.json({ mensagem: 'E-mail confirmado!' });
 };
 
 exports.BCRYPT_ROUNDS = BCRYPT_ROUNDS;

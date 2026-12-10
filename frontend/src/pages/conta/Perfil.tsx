@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { BadgeCheck, Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { BotaoReenviar } from '../../components/layout/AvisoEmail';
 import { PasswordField } from '../../components/ui/PasswordField';
 import { Reveal } from '../../components/ui/Reveal';
 import { useAuth } from '../../context/AuthContext';
@@ -72,7 +73,7 @@ export default function Perfil() {
               value={dados.email} onChange={(e) => setDados((d) => ({ ...d, email: e.target.value }))} />
             {user?.emailVerificado
               ? <span className="field-ok"><BadgeCheck className="icon icon-sm" />E-mail verificado</span>
-              : <span className="field-hint">Domínio do e-mail conferido no cadastro.</span>}
+              : <span className="field-hint row-wrap">E-mail ainda não confirmado: abra o link que mandamos. <BotaoReenviar /></span>}
           </div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando === 'dados'}>Salvar alterações</Button></div>

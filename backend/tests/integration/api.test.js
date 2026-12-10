@@ -20,21 +20,21 @@ test('GET /health informa banco conectado', async () => {
 });
 
 test('cadastro valida senha fraca', async () => {
-  const r = await t.api('POST', '/auth/cadastro', { body: { ...ana, senha: 'abc' } });
+  const r = await t.api('POST', '/auth/cadastro', { body: { aceiteTermos: true, ...ana, senha: 'abc' } });
   assert.equal(r.status, 400);
   assert.match(r.data.erro, /8 caracteres/);
 });
 
 test('cadastro recusa e-mail temporário e domínio com erro de digitação', async () => {
-  let r = await t.api('POST', '/auth/cadastro', { body: { ...ana, email: 'x@mailinator.com' } });
+  let r = await t.api('POST', '/auth/cadastro', { body: { aceiteTermos: true, ...ana, email: 'x@mailinator.com' } });
   assert.equal(r.status, 422);
-  r = await t.api('POST', '/auth/cadastro', { body: { ...ana, email: 'ana@gmial.com' } });
+  r = await t.api('POST', '/auth/cadastro', { body: { aceiteTermos: true, ...ana, email: 'ana@gmial.com' } });
   assert.equal(r.status, 422);
   assert.match(r.data.erro, /gmail\.com/);
 });
 
 test('cadastro cria a conta, guarda o e-mail em minúsculas e devolve token', async () => {
-  const r = await t.api('POST', '/auth/cadastro', { body: ana });
+  const r = await t.api('POST', '/auth/cadastro', { body: { ...ana, aceiteTermos: true } });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   assert.ok(r.data.token);
   assert.equal(r.data.usuario.email, 'ana.souza@example.com');
@@ -44,7 +44,7 @@ test('cadastro cria a conta, guarda o e-mail em minúsculas e devolve token', as
 });
 
 test('cadastro duplicado devolve 409', async () => {
-  const r = await t.api('POST', '/auth/cadastro', { body: { ...ana, email: 'ANA.SOUZA@example.com' } });
+  const r = await t.api('POST', '/auth/cadastro', { body: { aceiteTermos: true, ...ana, email: 'ANA.SOUZA@example.com' } });
   assert.equal(r.status, 409);
 });
 
@@ -181,7 +181,7 @@ test('reembolso revoga o produto e o plano', async () => {
 });
 
 test('outro usuário não enxerga o pedido da Ana', async () => {
-  const r = await t.api('POST', '/auth/cadastro', { body: { nome: 'Bruno', email: 'bruno@example.com', senha: 'senhaBruno1' } });
+  const r = await t.api('POST', '/auth/cadastro', { body: { aceiteTermos: true, nome: 'Bruno', email: 'bruno@example.com', senha: 'senhaBruno1' } });
   const outro = await t.api('GET', `/pedidos/${pedidoId}`, { token: r.data.token });
   assert.equal(outro.status, 404);
 });

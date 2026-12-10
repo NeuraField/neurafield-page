@@ -32,6 +32,9 @@ const Pedidos = lazy(() => import('./pages/conta/Pedidos'));
 const Planos = lazy(() => import('./pages/conta/Planos'));
 const ApiKeys = lazy(() => import('./pages/conta/ApiKeys'));
 const Plugins = lazy(() => import('./pages/conta/Plugins'));
+const Termos = lazy(() => import('./pages/legal/Termos'));
+const Privacidade = lazy(() => import('./pages/legal/Privacidade'));
+const VerificarEmail = lazy(() => import('./pages/auth/VerificarEmail'));
 
 function Page({ children, auth }: { children: ReactNode; auth?: boolean }) {
   const fallback = <div className="empty" style={{ flex: 1 }}><Loader2 className="icon icon-lg spin" /></div>;
@@ -64,6 +67,8 @@ const router = createBrowserRouter([
       { path: '/conta/planos', element: <Page><Planos /></Page> },
       { path: '/conta/api-keys', element: <Page auth><ApiKeys /></Page> },
       { path: '/conta/plugins', element: <Page auth><Plugins /></Page> },
+      { path: '/termos', element: <Page><Termos /></Page> },
+      { path: '/privacidade', element: <Page><Privacidade /></Page> },
       { path: '*', element: <Page><NotFound /></Page> },
     ],
   },
@@ -71,6 +76,7 @@ const router = createBrowserRouter([
   { path: '/cadastro', element: <Page><Cadastro /></Page> },
   { path: '/recuperar-senha', element: <Page><RecuperarSenha /></Page> },
   { path: '/redefinir-senha', element: <Page><RedefinirSenha /></Page> },
+  { path: '/verificar-email', element: <Page><VerificarEmail /></Page> },
 ], { basename: config.BASE.replace(/\/$/, '') || '/' });
 
 export default function App() {

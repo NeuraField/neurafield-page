@@ -20,7 +20,22 @@ exports.atualizarPerfil = async (req, res) => {
     email = v.email;
   }
   const atualizado = await users.updateProfile(req.user.id, { nome: req.body.nome, email });
+  // E-mail novo volta a ser "não confirmado": manda o link para o endereço novo
+  if (email && email !== req.user.email) {
+    require('../services/verificacao.service').enviar(atualizado)
+      .catch((err) => console.error(`📧 [email] confirmação: ${err.message}`));
+  }
   res.json({ usuario: await publico(atualizado) });
+};
+
+/** Manda de novo o link de confirmação do e-mail (no máximo um a cada 60 segundos). */
+exports.reenviarConfirmacao = async (req, res) => {
+  const verificacao = require('../services/verificacao.service');
+  if (req.user.email_verificado) throw new AppError('Seu e-mail já está confirmado.', 409);
+  const falta = await verificacao.esperaParaReenviar(req.user.id);
+  if (falta > 0) throw new AppError(`Acabamos de enviar. Espere ${falta} segundos para pedir outro.`, 429);
+  await verificacao.enviar(req.user);
+  res.json({ mensagem: `Enviamos um novo link para ${req.user.email}. Veja também a caixa de spam.` });
 };
 
 exports.trocarSenha = async (req, res) => {
@@ -57,6 +72,8 @@ exports.comecarTeste = async (req, res) => {
   if (!env.TESTE_DIAS) throw new AppError('O teste grátis não está disponível agora.', 404);
   if (users.ehProprietario(u)) throw new AppError('Sua conta da NeuraField já tem o Core.', 409);
   if (u.teste_usado_em) throw new AppError('Você já usou o seu teste grátis.', 409);
+  // E-mail confirmado: evita criar contas com e-mails falsos só para ganhar vários testes
+  if (!u.email_verificado) throw new AppError('Confirme seu e-mail para começar o teste grátis.', 403, 'email');
   if (users.planoAtivo(u)) throw new AppError('Você já tem um plano ativo.', 409);
   const { rows: pagos } = await db.query("SELECT 1 FROM orders WHERE user_id = $1 AND status = 'pago' LIMIT 1", [u.id]);
   if (pagos.length) throw new AppError('O teste grátis é para quem ainda não é cliente.', 409);

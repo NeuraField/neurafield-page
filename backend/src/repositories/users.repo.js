@@ -14,10 +14,11 @@ exports.findByEmail = async (email, { comSenha = false } = {}) =>
 exports.findSenhaHash = async (id) =>
   (await db.query('SELECT senha_hash FROM users WHERE id = $1', [id])).rows[0]?.senha_hash || null;
 
-exports.create = async ({ nome, email, senhaHash }) =>
+exports.create = async ({ nome, email, senhaHash, termosVersao = null }) =>
   (await db.query(
-    `INSERT INTO users (nome, email, senha_hash) VALUES ($1, $2, $3) RETURNING ${COLUNAS}`,
-    [nome, email.toLowerCase(), senhaHash],
+    `INSERT INTO users (nome, email, senha_hash, termos_aceitos_em, termos_versao)
+     VALUES ($1, $2, $3, CASE WHEN $4::text IS NULL THEN NULL ELSE now() END, $4) RETURNING ${COLUNAS}`,
+    [nome, email.toLowerCase(), senhaHash, termosVersao],
   )).rows[0];
 
 exports.updateProfile = async (id, { nome, email }) =>

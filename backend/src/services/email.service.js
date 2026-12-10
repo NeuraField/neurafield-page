@@ -53,7 +53,23 @@ exports.enviarBoasVindas = (user) => enviar({
   }),
 });
 
-exports.enviarRecuperacaoSenha = (user, link) => enviar({
+/** Link de confirmação do e-mail. No cadastro já serve de boas-vindas (um e-mail só, em vez de dois). */
+exports.enviarConfirmacaoEmail = (user, link, { boasVindas = false } = {}) => enviar({
+  para: user.email,
+  assunto: boasVindas ? 'Bem-vindo à NeuraField: confirme seu e-mail' : 'Confirme seu e-mail — NeuraField',
+  logExtra: link,
+  html: modelo({
+    titulo: boasVindas ? `Olá, ${user.nome.split(' ')[0]}! Falta só confirmar seu e-mail` : 'Confirme seu e-mail',
+    paragrafos: [
+      boasVindas ? 'Sua conta na NeuraField foi criada. Clique no botão para confirmar que este e-mail é seu.'
+        : 'Clique no botão para confirmar que este é o e-mail da sua conta na NeuraField.',
+      'Com o e-mail confirmado você pode começar o teste grátis do Core e recebe os avisos da sua conta. O link vale por 24 horas.',
+      'Se não foi você que criou a conta, ignore este e-mail.'],
+    botao: { texto: 'Confirmar meu e-mail', link },
+  }),
+});
+
+exports.enviarRecuperacaoSenha =(user, link) => enviar({
   para: user.email,
   assunto: 'Redefinição de senha — NeuraField',
   logExtra: link,

@@ -16,6 +16,7 @@ import { ReadAloud } from './ReadAloud';
 import { Sidebar } from './Sidebar';
 import { SuporteChat } from './SuporteChat';
 import { Rodape } from './Rodape';
+import { AvisoEmail } from './AvisoEmail';
 import { Tour } from '../tour/Tour';
 
 export function Backdrop() {
@@ -40,6 +41,7 @@ export function AppShell() {
   const crumb = todos.find((i) => i.to === pathname)?.label
     ?? (produto ? { neurabot: 'NeuraBot', neurasheet: 'NeuraSheet', neurawave: 'NeuraWave' }[produto] : undefined)
     ?? (pathname === '/neuramanager/neura' ? 'Memória da Neura' : undefined)
+    ?? ({ '/termos': 'Termos de Uso', '/privacidade': 'Política de Privacidade' } as Record<string, string>)[pathname]
     ?? (pathname.startsWith('/pagamento') ? 'Pagamento' : pathname.startsWith('/checkout') ? 'Pagamento' : 'Página');
 
   useEffect(() => {
@@ -101,6 +103,7 @@ export function AppShell() {
             </div>
           </header>
 
+          <AvisoEmail />
           <AnimatePresence mode="wait" initial={false}>
             <motion.main key={pathname} id="conteudo" tabIndex={-1} className="page"
               initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}

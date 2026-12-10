@@ -82,6 +82,17 @@ Quando a cota de um produto acaba, só a IA daquele produto pausa; o resto conti
 - Passkey (chave de acesso): entra com digital, rosto ou PIN do aparelho, sem senha.
 - "Sair de todos os aparelhos" fica em Privacidade e segurança.
 - Exportar dados e backups: Privacidade e segurança › Backups e seus dados.
+- Confirmar o e-mail: o cadastro manda um link (vale 24 horas). Não chegou: ver o spam e tocar em "Reenviar link"
+  (aviso no topo do site ou Configurações › Perfil). Trocar de e-mail no Perfil pede a confirmação de novo.
+  O teste grátis só começa com o e-mail confirmado.
+
+## Termos e privacidade
+
+- Termos de Uso em /termos e Política de Privacidade em /privacidade (links no rodapé). O cadastro exige aceitar os dois;
+  a data e a versão do aceite ficam na conta.
+- Desistência: até 7 dias depois da compra, reembolso integral (art. 49 do CDC). Depois disso, cancelar só para as próximas cobranças.
+- Pedidos da LGPD (excluir conta, corrigir dados, saber com quem compartilhamos): passar para a equipe. Responder em até 15 dias.
+- Cópia dos dados: o próprio cliente baixa em Privacidade e segurança.
 
 ## Produtos
 

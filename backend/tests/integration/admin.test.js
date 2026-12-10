@@ -8,7 +8,7 @@ let admin;
 let comum;
 before(async () => {
   t = await iniciar();
-  const cad = (nome, email) => t.api('POST', '/auth/cadastro', { body: { nome, email, senha: 'senhaForte123' } });
+  const cad = (nome, email) => t.api('POST', '/auth/cadastro', { body: { aceiteTermos: true, nome, email, senha: 'senhaForte123' } });
   admin = (await cad('Chefe', 'Chefe@example.com')).data;
   comum = (await cad('Bruno', 'bruno@example.com')).data;
 });

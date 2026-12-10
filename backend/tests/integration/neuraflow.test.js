@@ -32,9 +32,11 @@ before(async () => {
 });
 after(async () => { await t.encerrar(); falsa.close(); });
 
-async function conta(email) {
-  const r = await t.api('POST', '/auth/cadastro', { body: { nome: 'Teste', email, senha: 'senhaForte123' } });
+/** Conta nova. Com `confirmado` o e-mail já vem confirmado (o teste grátis exige isso). */
+async function conta(email, { confirmado = true } = {}) {
+  const r = await t.api('POST', '/auth/cadastro', { body: { aceiteTermos: true, nome: 'Teste', email, senha: 'senhaForte123' } });
   assert.equal(r.status, 201, JSON.stringify(r.data));
+  if (confirmado) await t.db.query('UPDATE users SET email_verificado = true WHERE id = $1', [r.data.usuario.id]);
   return r.data;
 }
 
@@ -129,6 +131,13 @@ test('teste acabado: perde o acesso e a neura-api não recebe mais o plano venci
   assert.equal(r.data.usuario.testeUsado, true);
   assert.equal(r.data.usuario.temAcessoManager, false);
   assert.equal((await t.api('POST', '/usuarios/teste-gratis', { token })).status, 409);
+});
+
+test('teste grátis exige e-mail confirmado', async () => {
+  const { token } = await conta('semconfirmar@example.com', { confirmado: false });
+  const r = await t.api('POST', '/usuarios/teste-gratis', { token });
+  assert.equal(r.status, 403);
+  assert.match(r.data.erro, /Confirme seu e-mail/);
 });
 
 test('quem já pagou ou é da NF não começa teste', async () => {

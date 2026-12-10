@@ -12,6 +12,10 @@ const neuraflow = require('./neuraflow.service');
 const emailService = require('./email.service');
 
 const FAQ = [
+  { chaves: ['confirmar e-mail', 'confirmar email', 'link de confirmação', 'e-mail de confirmação', 'email de confirmacao', 'não recebi o e-mail', 'nao recebi o email', 'nao recebi o link', 'verificar e-mail', 'verificar email'],
+    resposta: 'No cadastro mandamos um link para confirmar seu e-mail (vale 24 horas). Não chegou? Veja a caixa de spam e use "Reenviar link" no aviso do topo do site ou em Configurações → Perfil.' },
+  { chaves: ['termos', 'privacidade', 'lgpd', 'dados pessoais', 'excluir conta', 'apagar conta', 'arrependimento'],
+    resposta: 'Os Termos de Uso e a Política de Privacidade ficam no rodapé do site (/termos e /privacidade). Você pode baixar seus dados em Privacidade e segurança. Para excluir a conta ou exercer outro direito da LGPD, vou passar você para a equipe.', humano: true },
   { chaves: ['preco', 'preço', 'plano', 'valor', 'custa', 'essencial', 'core'],
     resposta: 'Temos dois planos com os três produtos: Essencial (R$ 69,90/mês, limites para começar) e Core (R$ 149,90/mês, mais limite, memória integrada entre as IAs e automações). No anual você economiza 17%, e a primeira compra tem 20% de desconto. Veja em Conta → Planos.' },
   { chaves: ['pagamento', 'pagar', 'pix', 'boleto', 'cartao', 'cartão', 'cobranca', 'cobrança'],
@@ -25,7 +29,7 @@ const FAQ = [
   { chaves: ['post', 'instagram', 'tiktok', 'wave', 'divulgar'],
     resposta: 'A NeuraWave cria e agenda posts para Instagram e TikTok. Conecte a conta em NeuraManager → NeuraWave.' },
   { chaves: ['teste gratis', 'teste grátis', 'gratis', 'grátis', 'testar', 'trial', 'experimentar'],
-    resposta: 'Temos 7 dias grátis do plano Core, sem cartão, uma vez por conta. É só ir em Conta → Planos e tocar em "Começar teste grátis". Quando acaba, a IA pausa e nada do que você criou é apagado.' },
+    resposta: 'Temos 7 dias grátis do plano Core, sem cartão, uma vez por conta. Antes, confirme seu e-mail pelo link que mandamos no cadastro. Depois é só ir em Conta → Planos e tocar em "Começar teste grátis". Quando acaba, a IA pausa e nada do que você criou é apagado.' },
   { chaves: ['autenticador', 'duas etapas', '2fa', 'google authenticator'],
     resposta: 'A verificação em duas etapas é opcional, mas recomendada. Ligue em Configurações → Privacidade e segurança. Você precisa de um app autenticador grátis no celular (Google Authenticator, Microsoft Authenticator, 2FAS ou Aegis); os links estão na própria página. Guarde os códigos de recuperação que aparecem no final.' },
   { chaves: ['cancelar', 'reembolso', 'estorno'],

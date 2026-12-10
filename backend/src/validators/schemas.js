@@ -13,7 +13,11 @@ const senhaForte = z.string({ error: 'Senha é obrigatória' })
 const nome = z.string({ error: 'Nome é obrigatório' }).trim()
   .min(2, 'Nome muito curto').max(80, 'Nome muito longo');
 
-exports.cadastro = z.object({ nome, email, senha: senhaForte });
+// O aceite dos Termos de Uso e da Política de Privacidade é obrigatório para criar a conta
+exports.cadastro = z.object({
+  nome, email, senha: senhaForte,
+  aceiteTermos: z.literal(true, { error: 'Para criar a conta, aceite os Termos de Uso e a Política de Privacidade' }),
+});
 
 exports.login = z.object({ email, senha: z.string({ error: 'Senha é obrigatória' }).min(1, 'Senha é obrigatória').max(128) });
 
@@ -32,6 +36,8 @@ exports.registroPasskey = z.object({ desafioId: z.string().uuid(), resposta: res
   nome: z.string().trim().max(80).optional() });
 
 exports.redefinirSenha = z.object({ token: z.string().min(20).max(200), senha: senhaForte });
+
+exports.verificarEmail = z.object({ token: z.string({ error: 'Link inválido' }).regex(/^[a-f0-9]{64}$/, 'Link inválido') });
 
 exports.atualizarPerfil = z.object({ nome: nome.optional(), email: email.optional() })
   .refine((d) => d.nome || d.email, 'Nada para atualizar');
