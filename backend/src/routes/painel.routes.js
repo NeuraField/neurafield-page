@@ -10,11 +10,15 @@ const users = require('../repositories/users.repo');
 const neuraflow = require('../services/neuraflow.service');
 const metricas = require('../services/metricas.service');
 const validar = require('../middlewares/validate');
-const { autenticar, exigirAdminSeguro } = require('../middlewares/auth');
+const { autenticar, exigirPermissao } = require('../middlewares/auth');
+const cargos = require('../config/cargos');
+const parcerias = require('../services/parcerias.service');
 const a = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
 
-router.use(autenticar, exigirAdminSeguro);
+// Qualquer cargo com acesso ao painel entra; cada rota pede a sua permissão (src/config/cargos.js)
+router.use(autenticar, exigirPermissao());
+const fin = exigirPermissao('financeiro');
 
 const CATEGORIAS = ['ia', 'infraestrutura', 'ferramentas', 'marketing', 'pessoas', 'impostos', 'outros'];
 const mesesAtras = (n) => {
@@ -23,7 +27,7 @@ const mesesAtras = (n) => {
 };
 const chaveMes = (d) => new Date(d).toISOString().slice(0, 7);
 
-router.get('/', a(async (req, res) => {
+router.get('/', fin, a(async (req, res) => {
   const meses = Math.min(Math.max(Number(req.query.meses) || 12, 1), 36);
   const inicio = mesesAtras(meses - 1);
   const listaMeses = Array.from({ length: meses }, (_, i) => chaveMes(mesesAtras(meses - 1 - i)));
@@ -49,7 +53,7 @@ router.get('/', a(async (req, res) => {
   const porId = new Map(ativos.map((u) => [u.id, u]));
   for (const u of ativos) {
     const pub = users.toPublic(u, slugsPor.get(u.id) || []);
-    porNivel[pub.teste ? 'teste' : (pub.nivel || 'sem_plano')] += 1;
+    porNivel[pub.proprietario ? 'proprietario' : pub.teste ? 'teste' : (pub.nivel || 'sem_plano')] += 1;
     for (const p of pub.produtos) if (p in porProduto && !pub.proprietario) porProduto[p] += 1;
     const m = chaveMes(u.created_at);
     if (m in novosPorMes) novosPorMes[m] += 1;
@@ -114,7 +118,7 @@ router.get('/', a(async (req, res) => {
 }));
 
 // ─── NeuraMetrics: recorrência, churn, coortes, por produto e Mercado Pago ───
-router.get('/metricas', a(async (req, res) => {
+router.get('/metricas', fin, a(async (req, res) => {
   const meses = Math.min(Math.max(Number(req.query.meses) || 12, 2), 36);
   res.json(await metricas.montar(meses));
 }));
@@ -128,13 +132,13 @@ const despesa = z.object({
   recorrente: z.boolean().default(false),
 }).strict();
 
-router.get('/despesas', a(async (req, res) => {
+router.get('/despesas', fin, a(async (req, res) => {
   const { rows } = await db.query('SELECT * FROM expenses ORDER BY mes DESC, created_at DESC LIMIT 500');
   res.json(rows.map((d) => ({ id: d.id, descricao: d.descricao, categoria: d.categoria, valor: d.valor_centavos,
     mes: chaveMes(d.mes), recorrente: d.recorrente })));
 }));
 
-router.post('/despesas', validar(despesa), a(async (req, res) => {
+router.post('/despesas', fin, validar(despesa), a(async (req, res) => {
   const d = req.body;
   const { rows } = await db.query(
     `INSERT INTO expenses (descricao, categoria, valor_centavos, mes, recorrente, created_by)
@@ -143,14 +147,14 @@ router.post('/despesas', validar(despesa), a(async (req, res) => {
   res.status(201).json({ id: rows[0].id });
 }));
 
-router.delete('/despesas/:id', validar(z.object({ id: z.string().uuid() }), 'params'), a(async (req, res) => {
+router.delete('/despesas/:id', fin, validar(z.object({ id: z.string().uuid() }), 'params'), a(async (req, res) => {
   const { rowCount } = await db.query('DELETE FROM expenses WHERE id = $1', [req.params.id]);
   if (!rowCount) throw new AppError('Despesa não encontrada.', 404);
   res.json({ removida: true });
 }));
 
 // ─── Suporte ────────────────────────────────────────────────
-router.get('/suporte', a(async (req, res) => {
+router.get('/suporte', exigirPermissao('suporte'), a(async (req, res) => {
   const { rows } = await db.query(
     `SELECT id, conversa_id, email, resumo, status, created_at, updated_at FROM support_tickets
      ORDER BY (status = 'aberto') DESC, updated_at DESC LIMIT 200`);
@@ -158,9 +162,57 @@ router.get('/suporte', a(async (req, res) => {
     status: t.status, criadoEm: t.created_at, atualizadoEm: t.updated_at })));
 }));
 
-router.patch('/suporte/:id', validar(z.object({ status: z.enum(['aberto', 'respondido', 'fechado']) })), a(async (req, res) => {
+router.patch('/suporte/:id', exigirPermissao('suporte'), validar(z.object({ status: z.enum(['aberto', 'respondido', 'fechado']) })), a(async (req, res) => {
   const { rowCount } = await db.query('UPDATE support_tickets SET status = $2 WHERE id = $1', [req.params.id, req.body.status]);
   if (!rowCount) throw new AppError('Chamado não encontrado.', 404);
+  res.json({ ok: true });
+}));
+
+// ─── Parcerias (formulário do NeuraPartners) ────────────────
+router.get('/parceiros', exigirPermissao('parceiros'), a(async (req, res) => {
+  res.json(await parcerias.listar());
+}));
+
+router.patch('/parceiros/:id', exigirPermissao('parceiros'), validar(z.object({ id: z.string().uuid() }), 'params'),
+  validar(z.object({ status: z.enum(parcerias.STATUS) })), a(async (req, res) => {
+    if (!(await parcerias.mudarStatus(req.params.id, req.body.status))) throw new AppError('Pedido não encontrado.', 404);
+    res.json({ ok: true });
+  }));
+
+// ─── Equipe: cargos (só quem tem a permissão "equipe", ou seja, o dono) ───
+const equipe = exigirPermissao('equipe');
+
+router.get('/equipe', equipe, a(async (req, res) => {
+  const { rows } = await db.query(
+    `SELECT id, nome, email, cargo, role, two_factor_ativo, ultimo_login_em FROM users
+     WHERE ativo AND (cargo IS NOT NULL OR lower(email) = ANY($1)) ORDER BY nome`, [env.ADMIN_EMAILS]);
+  res.json({
+    membros: rows.map((u) => ({ id: u.id, nome: u.nome, email: u.email, cargo: cargos.cargoDe(u),
+      doisFatores: u.two_factor_ativo, ultimoLogin: u.ultimo_login_em })),
+    cargos: Object.entries(cargos.CARGOS).map(([id, c]) => ({ id, ...c, atribuivel: id !== 'dono' })),
+    permissoes: cargos.PERMISSOES,
+  });
+}));
+
+/** Dá ou troca o cargo de uma conta que já existe (pelo e-mail). O dono só muda pela variável ADMIN_EMAILS. */
+router.put('/equipe', equipe, validar(z.object({
+  email: z.string().trim().toLowerCase().email('E-mail inválido'),
+  cargo: z.enum(cargos.CARGOS_ATRIBUIVEIS, { error: 'Cargo inválido' }),
+})), a(async (req, res) => {
+  const alvo = await users.findByEmail(req.body.email);
+  if (!alvo) throw new AppError('Não há conta com esse e-mail. A pessoa precisa criar a conta primeiro.', 404, 'email');
+  if (cargos.cargoDe(alvo) === 'dono') throw new AppError('O dono é definido no servidor (ADMIN_EMAILS), não pelo site.', 409);
+  await db.query('UPDATE users SET cargo = $2 WHERE id = $1', [alvo.id, req.body.cargo]);
+  require('../services/seguranca.service').registrar(alvo.id, 'cargo_alterado', req).catch(() => {});
+  res.json({ ok: true });
+}));
+
+router.delete('/equipe/:id', equipe, validar(z.object({ id: z.string().uuid() }), 'params'), a(async (req, res) => {
+  const alvo = await users.findById(req.params.id);
+  if (!alvo) throw new AppError('Conta não encontrada.', 404);
+  if (cargos.cargoDe(alvo) === 'dono') throw new AppError('O dono é definido no servidor (ADMIN_EMAILS), não pelo site.', 409);
+  await db.query('UPDATE users SET cargo = NULL WHERE id = $1', [alvo.id]);
+  require('../services/seguranca.service').registrar(alvo.id, 'cargo_removido', req).catch(() => {});
   res.json({ ok: true });
 }));
 

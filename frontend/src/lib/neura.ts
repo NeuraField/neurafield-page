@@ -1,3 +1,4 @@
+import type { Cargo, Permissao } from './types';
 /** Tipos da Neura (prompts e memória), planos, planilhas guardadas, fontes de dados, segurança e painel da NF. */
 import type { ProdutoNeura } from './neuraflow';
 
@@ -83,3 +84,20 @@ export interface Chamado { id: string; conversaId: string; email: string | null;
 export const NOMES_ESCOPO: Record<Escopo, string> = {
   global: 'Todas as IAs', neurabot: 'NeuraBot', neurasheet: 'NeuraSheet', neurawave: 'NeuraWave',
 };
+
+/** Pedido de parceria do NeuraPartners (painel da NF). */
+export type PortePartner = 'mei' | 'micro' | 'pequena' | 'media' | 'grande';
+export interface Parceria {
+  id: string; nome: string; empresa: string; porte: PortePartner; sobre: string; motivo: string; oferece: string; recebe: string;
+  email: string; telefone: string; redeSocial: string | null; maisSobre: string | null;
+  status: 'nova' | 'conversando' | 'aprovada' | 'recusada'; criadoEm: string; atualizadoEm: string;
+}
+export interface PedidoParceria {
+  nome: string; empresa: string; porte: PortePartner | ''; sobre: string; motivo: string; oferece: string; recebe: string;
+  email: string; telefone: string; redeSocial?: string; maisSobre?: string; website?: string;
+}
+
+/** Equipe da NF (aba Equipe do painel, só o dono). */
+export interface MembroEquipe { id: string; nome: string; email: string; cargo: Cargo; doisFatores: boolean; ultimoLogin: string | null }
+export interface CargoInfo { id: Cargo; nome: string; descricao: string; permissoes: Permissao[]; atribuivel: boolean }
+export interface Equipe { membros: MembroEquipe[]; cargos: CargoInfo[]; permissoes: Record<Permissao, string> }

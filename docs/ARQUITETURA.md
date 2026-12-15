@@ -139,7 +139,12 @@ ninguém. Para desligar a checagem de MX: `EMAIL_CHECK_MX=false`.
 
 ### Administração do catálogo
 
-- Papel efetivo: quem está em `ADMIN_EMAILS` é sempre `admin` (`users.repo.papel`). Fora isso vale a coluna `users.role`.
+- Equipe da NF por cargo (`src/config/cargos.js`): `dono` vem de `ADMIN_EMAILS`; os outros (`admin`, `financeiro`,
+  `suporte`, `conteudo`, `membro`) ficam em `users.cargo` e o dono define na aba Equipe do painel. Cada cargo libera
+  permissões do painel (`exigirPermissao`); em produção o painel exige 2FA. Toda a equipe usa os produtos de graça no
+  nível Core; IA sem limite só para `OWNER_EMAILS`. `role` ("admin"/"user") continua só por compatibilidade.
+- Pedidos de parceria: `POST /parceiros/solicitacoes` (público, com limite e campo escondido contra robôs) → tabela
+  `parcerias` → aba Parceiros do painel e e-mail para `ADMIN_EMAILS`.
 - As rotas de escrita exigem `autenticar` + `autorizar('admin')`. O frontend só esconde os botões; quem protege é a API.
 - Criar gera o `slug` a partir do nome (sem acento, único, inclusive entre excluídos). Renomear **mantém** o slug,
   para não quebrar links nem pedidos.

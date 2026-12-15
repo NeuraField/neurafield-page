@@ -1,11 +1,19 @@
 /** NeuraPartners: o que a parceria oferece, como funciona e o formulário. Mesmo estilo da NeuraHub. */
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowDown, BookOpen, Cpu, Handshake, Send, Server } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { useSound } from '../context/SoundContext';
 import { useToast } from '../context/ToastContext';
 import { SOBRE } from '../lib/sobre';
+import { api } from '../lib/api';
+import type { PedidoParceria } from '../lib/neura';
+
+const PORTES = [['mei', 'MEI'], ['micro', 'Microempresa'], ['pequena', 'Pequena empresa'], ['media', 'Média empresa'], ['grande', 'Grande empresa']] as const;
+const VAZIO: PedidoParceria = {
+  nome: '', empresa: '', porte: '', sobre: '', motivo: '', oferece: '', recebe: '', email: '', telefone: '', redeSocial: '', maisSobre: '', website: '',
+};
 
 /** Tipos de parceria que a NF procura (a rede ainda está começando: nada de nomes inventados). */
 const AREAS = [
@@ -20,17 +28,26 @@ export default function Partners() {
   const { play } = useSound();
   const [enviando, setEnviando] = useState(false);
 
+  const [f, setF] = useState<PedidoParceria>(VAZIO);
+  const [erro, setErro] = useState('');
+  const set = (k: keyof PedidoParceria) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setF((x) => ({ ...x, [k]: e.target.value }));
+
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    if (!form.reportValidity()) { play('error'); return; }
+    setErro('');
+    if (!e.currentTarget.reportValidity()) { play('error'); return; }
     setEnviando(true);
-    // TODO backend: POST /parceiros/solicitacoes (rota reservada, ainda responde 501)
-    await new Promise((r) => setTimeout(r, 700));
-    setEnviando(false);
-    form.reset();
-    play('submit');
-    toast('Solicitação registrada! Nossa equipe vai responder em breve.', 'success');
+    try {
+      const limpo = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])) as PedidoParceria;
+      const r = await api.parceiros.solicitar(limpo);
+      setF(VAZIO);
+      play('submit');
+      toast(r.mensagem, 'success');
+    } catch (err) {
+      play('error');
+      setErro((err as Error).message);
+    } finally { setEnviando(false); }
   };
   const irParaForm = () => document.getElementById('parceiro')?.scrollIntoView({ behavior: 'smooth' });
 
@@ -88,16 +105,42 @@ export default function Partners() {
           <div className="sec-head">
             <p className="eyebrow">Fale com a gente</p>
             <h2>Seja um parceiro <span className="gradient-text">NeuraField.</span></h2>
-            <p className="sec-lead">Conte quem você é e como podemos crescer juntos. A equipe responde por e-mail.</p>
+            <p className="sec-lead">Conte quem é a sua empresa e qual troca você imagina: o que vocês oferecem à NF e o que querem em troca. A equipe responde pelo contato informado.</p>
           </div>
-          <form onSubmit={enviar} noValidate>
-            <div className="field"><label htmlFor="empresa">Nome da empresa</label>
-              <input id="empresa" name="empresa" className="input" required placeholder="Sua empresa" autoComplete="organization" /></div>
-            <div className="field"><label htmlFor="contato">E-mail de contato</label>
-              <input id="contato" name="email" className="input" type="email" required placeholder="contato@empresa.com" autoComplete="email" /></div>
-            <div className="field"><label htmlFor="msg">Como podemos nos conectar?</label>
-              <textarea id="msg" name="mensagem" className="textarea" rows={4} placeholder="Conte brevemente sobre a parceria que você imagina" /></div>
-            <Button type="submit" size="lg" loading={enviando}><Send className="icon" />Enviar solicitação</Button>
+          {erro && <div className="notice notice-error" role="alert"><p>{erro}</p></div>}
+          <form onSubmit={enviar} className="form-parceiro">
+            <div className="form-grid">
+              <div className="field"><label htmlFor="p-nome">Qual é o seu nome?</label>
+                <input id="p-nome" className="input" required minLength={2} maxLength={80} autoComplete="name" value={f.nome} onChange={set('nome')} /></div>
+              <div className="field"><label htmlFor="p-empresa">Qual é o nome da sua empresa?</label>
+                <input id="p-empresa" className="input" required minLength={2} maxLength={120} autoComplete="organization" value={f.empresa} onChange={set('empresa')} /></div>
+              <div className="field"><label htmlFor="p-porte">Qual é o porte da sua empresa?</label>
+                <select id="p-porte" className="input" required value={f.porte} onChange={set('porte')}>
+                  <option value="" disabled>Escolha</option>
+                  {PORTES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                </select></div>
+              <div className="field"><label htmlFor="p-email">E-mail de contato</label>
+                <input id="p-email" className="input" type="email" required maxLength={254} autoComplete="email" placeholder="contato@empresa.com" value={f.email} onChange={set('email')} /></div>
+              <div className="field"><label htmlFor="p-tel">Número de contato (comercial ou pessoal)</label>
+                <input id="p-tel" className="input" type="tel" required pattern="\+?[0-9\s\(\)\-.]{8,25}" autoComplete="tel" placeholder="(11) 98888-7777" value={f.telefone} onChange={set('telefone')} /></div>
+              <div className="field"><label htmlFor="p-rede">LinkedIn ou Instagram da empresa <span className="card-text">(opcional)</span></label>
+                <input id="p-rede" className="input" maxLength={300} placeholder="instagram.com/suaempresa" value={f.redeSocial} onChange={set('redeSocial')} /></div>
+            </div>
+            <div className="field"><label htmlFor="p-sobre">Sobre o que é a sua empresa?</label>
+              <textarea id="p-sobre" className="textarea" rows={3} required minLength={10} maxLength={1000} placeholder="O que vocês fazem e para quem" value={f.sobre} onChange={set('sobre')} /></div>
+            <div className="field"><label htmlFor="p-motivo">O que te levou a querer ser parceiro?</label>
+              <textarea id="p-motivo" className="textarea" rows={3} required minLength={10} maxLength={1000} value={f.motivo} onChange={set('motivo')} /></div>
+            <div className="field"><label htmlFor="p-oferece">O que você pretende oferecer como benefício para a NF?</label>
+              <textarea id="p-oferece" className="textarea" rows={3} required minLength={5} maxLength={1000} placeholder="Ex.: divulgação, desconto nos seus serviços, indicação de clientes, pagamento por um serviço" value={f.oferece} onChange={set('oferece')} /></div>
+            <div className="field"><label htmlFor="p-recebe">O que você pretende receber da NF em troca?</label>
+              <textarea id="p-recebe" className="textarea" rows={3} required minLength={5} maxLength={1000} placeholder="Ex.: desconto nos planos, ajuda com marketing, divulgação" value={f.recebe} onChange={set('recebe')} /></div>
+            <div className="field"><label htmlFor="p-mais">Fale mais sobre a sua empresa <span className="card-text">(opcional)</span></label>
+              <textarea id="p-mais" className="textarea" rows={4} maxLength={3000} value={f.maisSobre} onChange={set('maisSobre')} /></div>
+            {/* Campo escondido contra robôs: pessoas não veem nem preenchem */}
+            <input className="sr-only" tabIndex={-1} aria-hidden autoComplete="off" name="website" value={f.website} onChange={set('website')} />
+            <p className="card-text" style={{ fontSize: 13 }}>A parceria é só para empresas, do MEI à grande empresa. Usamos esses dados só para avaliar e responder
+              o seu pedido (<Link className="link" to="/privacidade">Política de Privacidade</Link>).</p>
+            <Button type="submit" size="lg" loading={enviando}><Send className="icon" />Enviar pedido de parceria</Button>
           </form>
         </section>
       </Reveal>

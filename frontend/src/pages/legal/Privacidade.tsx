@@ -18,6 +18,8 @@ const DADOS: [string, string, string][] = [
   ['Contas conectadas', 'Quando você conecta Instagram, TikTok ou outra conta, guardamos a autorização (token) que essa plataforma nos dá, de forma cifrada. Nunca pedimos nem guardamos a senha dessas contas.',
     'Executar o contrato, a seu pedido.'],
   ['Suporte', 'As mensagens que você manda no chat de ajuda e o e-mail, se você informar.', 'Executar o contrato e legítimo interesse em responder você.'],
+  ['Pedido de parceria', 'Nome, empresa, porte, e-mail e telefone de contato, redes da empresa e as respostas do formulário do NeuraPartners.',
+    'Procedimentos preliminares a um contrato, a seu pedido (avaliar e responder a parceria).'],
   ['Preferências no aparelho', 'Sessão, tema, acessibilidade e se você já viu o tour ficam guardados no próprio navegador (armazenamento local).',
     'Necessário para o site funcionar como você escolheu.'],
 ];

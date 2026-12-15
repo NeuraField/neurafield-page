@@ -12,6 +12,9 @@ export interface Preferences {
   sounds: boolean;
 }
 
+export type Cargo = 'dono' | 'admin' | 'financeiro' | 'suporte' | 'conteudo' | 'membro';
+export type Permissao = 'financeiro' | 'suporte' | 'parceiros' | 'catalogo' | 'usuarios' | 'equipe';
+
 export interface User {
   id: string;
   nome: string;
@@ -25,8 +28,10 @@ export interface User {
   /** Nível que vale para limites: essencial (plano ou produto avulso), core ou proprietario. */
   nivel?: 'essencial' | 'core' | 'proprietario' | null;
   temAcessoManager: boolean;
-  /** Conta da própria NeuraField: plano máximo e todos os produtos. */
+  /** Conta da própria NeuraField (OWNER_EMAILS ou equipe): todos os produtos de graça. */
   proprietario?: boolean;
+  /** Cargo na equipe da NF e as permissões do painel que ele libera (null = cliente). */
+  equipe?: { cargo: Cargo; nome: string; permissoes: Permissao[] } | null;
   /** Teste grátis do Core em andamento (null quando não há). */
   teste?: { expiraEm: string } | null;
   /** A conta já usou o teste grátis. */

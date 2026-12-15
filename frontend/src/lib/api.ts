@@ -10,11 +10,12 @@ import type {
 } from './neuraflow';
 import type {
   Assinatura, Ativacao, CartItem, ConfigProduto, Order, Pagamento, PagamentoConfig, Plan, PlanInput, Preferences, Product, ProductInput,
-  ProdutoSettings, User,
+  ProdutoSettings, User, Cargo,
 } from './types';
 import type {
   Backup, Chamado, DadosPlanilha, Despesa, Escopo, ListaFontes, ListaMemorias, ListaPlanilhas, Memoria, NeuraConfig, NovaFonte,
   PainelNF, Planilha, RecursosPlano, RespostaSuporte, ResumoSeguranca, TabelaPlanos, VersaoPlanilha, Fonte,
+  Equipe, Parceria, PedidoParceria,
 } from './neura';
 
 export class ApiError extends Error {
@@ -117,6 +118,10 @@ export const api = {
     redefinir: (tokenReset: string, senha: string) => request<{ mensagem: string }>('POST', '/auth/redefinir-senha', { token: tokenReset, senha }),
   },
 
+  parceiros: {
+    solicitar: (d: PedidoParceria) => request<{ mensagem: string }>('POST', '/parceiros/solicitacoes', d),
+  },
+
   usuario: {
     perfil: () => request<{ usuario: User }>('GET', '/usuarios/perfil'),
     comecarTeste: () => request<{ usuario: User }>('POST', '/usuarios/teste-gratis'),
@@ -168,6 +173,11 @@ export const api = {
     apagarDespesa: (id: string) => request<{ removida: boolean }>('DELETE', `/nf-painel/despesas/${id}`),
     chamados: () => request<Chamado[]>('GET', '/nf-painel/suporte'),
     statusChamado: (id: string, status: Chamado['status']) => request<{ ok: boolean }>('PATCH', `/nf-painel/suporte/${id}`, { status }),
+    parcerias: () => request<Parceria[]>('GET', '/nf-painel/parceiros'),
+    statusParceria: (id: string, status: Parceria['status']) => request<{ ok: boolean }>('PATCH', `/nf-painel/parceiros/${id}`, { status }),
+    equipe: () => request<Equipe>('GET', '/nf-painel/equipe'),
+    darCargo: (email: string, cargo: Cargo) => request<{ ok: boolean }>('PUT', '/nf-painel/equipe', { email, cargo }),
+    tirarCargo: (id: string) => request<{ ok: boolean }>('DELETE', `/nf-painel/equipe/${id}`),
   },
 
   /** Só para administradores (e-mails em ADMIN_EMAILS no backend). */

@@ -52,7 +52,7 @@ export function Sidebar({ section, open, apiOnline }: { section: 'platform' | 's
         <nav className="nav" aria-label="Módulos da plataforma">
           <div className="nav-label">Plataforma</div>
           {PLATFORM.map((i) => <Item key={i.to} item={i} locked={Boolean(i.requiresProduct && !hasProduct)} />)}
-          {user?.role === 'admin' && <>
+          {Boolean(user?.equipe?.permissoes.length) && <>
             <div className="nav-label" style={{ marginTop: 16 }}>Equipe NF</div>
             {INTERNO.map((i) => <Item key={i.to} item={i} locked={false} />)}
           </>}

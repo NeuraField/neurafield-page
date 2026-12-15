@@ -219,7 +219,7 @@ exports.montarExportacao = async (user) => {
 };
 
 exports.diasDeBackup = (user) => {
-  if (users.ehProprietario(user)) return 30;
+  if (users.contaDaNF(user)) return 30;
   return BACKUP_DIAS[user.plano] || 7;
 };
 

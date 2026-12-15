@@ -169,3 +169,25 @@ exports.configProduto = z.object({
   }).partial().strict().optional(),
   ativacao: ativacao.optional(),
 }).strict().refine((d) => d.config || d.ativacao, 'Nada para salvar');
+
+// ─── NeuraPartners: pedido de parceria (só empresas) ────────
+const textoLongo = (min, max, campo) => z.string({ error: `${campo} é obrigatório` }).trim()
+  .min(min, `${campo}: escreva um pouco mais`).max(max, `${campo}: texto muito longo`);
+const opcional = (max) => z.string().trim().max(max).optional().transform((v) => v || undefined);
+
+exports.parceria = z.object({
+  nome,
+  empresa: z.string({ error: 'Nome da empresa é obrigatório' }).trim().min(2, 'Nome da empresa muito curto').max(120),
+  porte: z.enum(['mei', 'micro', 'pequena', 'media', 'grande'], { error: 'Escolha o porte da empresa' }),
+  sobre: textoLongo(10, 1000, 'Sobre a empresa'),
+  motivo: textoLongo(10, 1000, 'O que te levou a querer ser parceiro'),
+  oferece: textoLongo(5, 1000, 'O que pretende oferecer'),
+  recebe: textoLongo(5, 1000, 'O que pretende receber'),
+  email,
+  telefone: z.string({ error: 'Número de contato é obrigatório' }).trim()
+    .regex(/^\+?[\d\s().-]{8,25}$/, 'Número de contato inválido'),
+  redeSocial: opcional(300),
+  maisSobre: opcional(3000),
+  // Campo escondido do formulário: pessoas não preenchem, robôs sim
+  website: z.string().max(0, 'Pedido inválido').optional(),
+});

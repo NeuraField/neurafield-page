@@ -5,9 +5,12 @@ const a = require('../utils/asyncHandler');
 const todo = require('../utils/notImplemented');
 const validar = require('../middlewares/validate');
 const s = require('../validators/schemas');
-const { autenticar, autorizar } = require('../middlewares/auth');
+const { autenticar, exigirPermissao } = require('../middlewares/auth');
+const limite = require('../middlewares/rateLimit');
+const parcerias = require('../services/parcerias.service');
 
-const admin = [autenticar, autorizar('admin')];
+// Editar o catálogo: cargos da equipe com a permissão "catalogo" (ver src/config/cargos.js)
+const admin = [autenticar, exigirPermissao('catalogo')];
 const porSlug = validar(s.slugParam, 'params');
 
 router.get('/planos', a(c.planos));
@@ -23,7 +26,11 @@ router.patch('/planos/:slug', ...admin, porSlug, validar(s.planoEdicao), a(c.edi
 router.delete('/planos/:slug', ...admin, porSlug, a(c.excluirPlano));
 
 router.get('/parceiros', todo('Parceiros'));
-router.post('/parceiros/solicitacoes', todo('Parceiros'));
+// Formulário do NeuraPartners (público, com limite de envios por IP)
+router.post('/parceiros/solicitacoes', limite.auth, validar(s.parceria), a(async (req, res) => {
+  await parcerias.criar(req.body);
+  res.status(201).json({ mensagem: 'Pedido de parceria enviado! A equipe da NF responde pelo e-mail informado.' });
+}));
 router.get('/colaboradores', todo('Colaboradores'));
 
 module.exports = router;

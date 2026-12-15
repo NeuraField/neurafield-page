@@ -1,6 +1,7 @@
 /** Autenticação JWT e controle de permissão por papel. */
 const users = require('../repositories/users.repo');
 const tokenService = require('../services/token.service');
+const cargos = require('../config/cargos');
 
 /** Exige um token válido e carrega o usuário em req.user. */
 async function autenticar(req, res, next) {
@@ -49,13 +50,19 @@ async function exigirProduto(req, res, next) {
   }
 }
 
-/** Painel interno da NF: administrador e, em produção, com a verificação em duas etapas ligada. */
-function exigirAdminSeguro(req, res, next) {
-  if (req.user?.role !== 'admin') return res.status(403).json({ erro: 'Acesso negado' });
-  if (require('../config/env').isProd && !req.user.two_factor_ativo) {
-    return res.status(403).json({ erro: 'Ligue a verificação em duas etapas para abrir o painel da NF.' });
-  }
-  next();
+/**
+ * Área da equipe da NF: exige o cargo com a permissão pedida (src/config/cargos.js) e, em produção,
+ * a verificação em duas etapas ligada. Sem permissão: só precisa ter algum acesso ao painel.
+ */
+function exigirPermissao(permissao) {
+  return (req, res, next) => {
+    const perms = cargos.permissoesDe(req.user);
+    if (permissao ? !perms.includes(permissao) : !perms.length) return res.status(403).json({ erro: 'Acesso negado' });
+    if (require('../config/env').isProd && !req.user.two_factor_ativo) {
+      return res.status(403).json({ erro: 'Ligue a verificação em duas etapas para abrir o painel da NF.' });
+    }
+    next();
+  };
 }
 
-module.exports = { autenticar, autorizar, exigirProduto, exigirAdminSeguro };
+module.exports = { autenticar, autorizar, exigirProduto, exigirPermissao };

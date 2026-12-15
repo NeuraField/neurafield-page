@@ -1,7 +1,8 @@
 /** Consultas SQL da tabela users. */
 const db = require('../db');
+const cargos = require('../config/cargos');
 
-const COLUNAS = `id, nome, email, foto_url, role, ativo, email_verificado, plano, plano_expira_em, teste_usado_em,
+const COLUNAS = `id, nome, email, foto_url, role, cargo, ativo, email_verificado, plano, plano_expira_em, teste_usado_em,
   preferencias, two_factor_ativo, sessao_versao, ultimo_login_em, created_at, updated_at`;
 
 exports.findById = async (id) =>
@@ -52,8 +53,11 @@ exports.productSlugs = async (userId) =>
     [userId],
   )).rows.map((r) => r.slug);
 
-/** Papel efetivo: quem está em ADMIN_EMAILS é sempre administrador. */
-exports.papel = (u) => (require('../config/env').ADMIN_EMAILS.includes(String(u.email).toLowerCase()) ? 'admin' : u.role);
+/**
+ * Papel antigo ("admin" ou "user"), mantido para quem ainda olha só ele: dono e administrador da equipe são "admin".
+ * As permissões de verdade vêm do cargo (src/config/cargos.js).
+ */
+exports.papel = (u) => (['dono', 'admin'].includes(cargos.cargoDe(u)) ? 'admin' : 'user');
 
 /** Produtos da NeuraFlow (slugs do catálogo). */
 exports.PRODUTOS_NEURAFLOW = ['neurabot', 'neurasheet', 'neurawave'];
@@ -70,27 +74,35 @@ exports.planoAtivo = planoAtivo;
 /** Contas da NeuraField (OWNER_EMAILS): plano máximo e todos os produtos, sem pagar. */
 exports.ehProprietario = (u) => require('../config/env').OWNER_EMAILS.includes(String(u.email).toLowerCase());
 
+/** Conta da NF: as de OWNER_EMAILS e qualquer membro da equipe (cargo). Usa os produtos de graça e não faz teste. */
+exports.contaDaNF = (u) => exports.ehProprietario(u) || Boolean(cargos.cargoDe(u));
+
 /**
  * Plano que vai para a neura-api (limites de IA): "proprietario", o plano se ainda vale, ou "gratuito".
  * Um plano vencido nunca passa adiante (antes ia o nome do plano mesmo depois de vencer).
  */
 exports.planoNeuraflow = (u) => {
   if (exports.ehProprietario(u)) return 'proprietario';
+  // Equipe: Core de graça, com os limites de IA do Core
+  if (cargos.cargoDe(u)) return 'core';
   return planoAtivo(u) ? u.plano : 'gratuito';
 };
 
 /** Formato devolvido para o frontend (nunca inclui senha nem segredo do 2FA). */
 exports.toPublic = (u, produtos = []) => {
   const dona = exports.ehProprietario(u);
+  const cargo = cargos.cargoDe(u);
+  const daNF = dona || Boolean(cargo);
   const ativo = planoAtivo(u);
-  const doPlano = dona || (ativo && exports.PLANOS_COM_PRODUTOS.includes(u.plano)) ? exports.PRODUTOS_NEURAFLOW : [];
+  const doPlano = daNF || (ativo && exports.PLANOS_COM_PRODUTOS.includes(u.plano)) ? exports.PRODUTOS_NEURAFLOW : [];
   const todos = [...new Set([...produtos, ...doPlano])];
   // Nível que vale para limites e recursos: Core, Essencial (plano ou produto avulso) ou nenhum
   let nivel = null;
   if (dona) nivel = 'proprietario';
+  else if (cargo) nivel = 'core';
   else if (ativo && exports.PLANOS_COM_PRODUTOS.includes(u.plano)) nivel = u.plano === 'essencial' ? 'essencial' : 'core';
   else if (todos.some((p) => exports.PRODUTOS_NEURAFLOW.includes(p))) nivel = 'essencial';
-  const emTeste = !dona && ativo && u.plano === exports.PLANO_TESTE;
+  const emTeste = !daNF && ativo && u.plano === exports.PLANO_TESTE;
   return {
     id: u.id,
     nome: u.nome,
@@ -98,11 +110,14 @@ exports.toPublic = (u, produtos = []) => {
     foto: u.foto_url,
     role: exports.papel(u),
     emailVerificado: u.email_verificado,
-    plano: dona ? exports.PLANO_MAXIMO : u.plano,
-    planoExpiraEm: dona ? null : u.plano_expira_em,
+    plano: daNF ? exports.PLANO_MAXIMO : u.plano,
+    planoExpiraEm: daNF ? null : u.plano_expira_em,
     produtos: todos,
     nivel,
-    proprietario: dona,
+    // Conta da NF (OWNER_EMAILS ou equipe): produtos de graça, sem teste nem compra
+    proprietario: daNF,
+    // Cargo na equipe da NF e o que ele libera no painel (null = cliente)
+    equipe: cargo ? { cargo, nome: cargos.CARGOS[cargo].nome, permissoes: cargos.permissoesDe(u) } : null,
     // Teste grátis do Core: em andamento (com a data do fim) e se a conta ainda pode começar um
     teste: emTeste ? { expiraEm: u.plano_expira_em } : null,
     testeUsado: Boolean(u.teste_usado_em),

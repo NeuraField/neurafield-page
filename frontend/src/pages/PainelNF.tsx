@@ -1,18 +1,20 @@
 /**
- * Painel interno da NeuraField (só administradores; em produção exige verificação em duas etapas).
+ * Painel interno da NeuraField (só a equipe, por cargo; em produção exige verificação em duas etapas).
+ * Abas: Visão geral (financeiro), Suporte, Parceiros e Equipe (só o dono).
  * Clientes por plano e produto, receita x despesas x custo de IA mês a mês, consumo de IA, maiores consumidores,
  * despesas lançadas à mão e chamados que o bot de suporte passou para a equipe.
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Mail, Phone, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { PageHeader } from '../components/ui/PageHeader';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
 import { date, money } from '../lib/format';
-import type { Chamado, Despesa, PainelNF as Painel } from '../lib/neura';
+import type { Chamado, Despesa, Equipe, Parceria, PainelNF as Painel } from '../lib/neura';
+import type { Cargo, Permissao } from '../lib/types';
 
 const CATEGORIAS = { ia: 'IA (Anthropic)', infraestrutura: 'Servidores e banco', ferramentas: 'Ferramentas', marketing: 'Marketing',
   pessoas: 'Pessoas', impostos: 'Impostos e taxas', outros: 'Outros' } as const;
@@ -22,34 +24,57 @@ const n = (v: number) => Math.round(v).toLocaleString('pt-BR');
 const mesAtual = () => new Date().toISOString().slice(0, 7);
 const nomeMes = (m: string) => { const [a, mm] = m.split('-'); return `${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(mm) - 1]}/${a.slice(2)}`; };
 
+type Aba = 'visao' | 'suporte' | 'parceiros' | 'equipe';
+/** Abas do painel e a permissão que cada uma pede (o backend confere de novo em cada rota). */
+const ABAS: [Aba, string, Permissao][] = [
+  ['visao', 'Visão geral', 'financeiro'], ['suporte', 'Suporte', 'suporte'], ['parceiros', 'Parceiros', 'parceiros'], ['equipe', 'Equipe', 'equipe'],
+];
+
 export default function PainelNF() {
   const { user } = useAuth();
   const toast = useToast();
+  const perms = user?.equipe?.permissoes || [];
+  const abas = ABAS.filter(([, , perm]) => perms.includes(perm));
+  const [aba, setAba] = useState<Aba | null>(null);
+  const atual = aba && abas.some(([id]) => id === aba) ? aba : abas[0]?.[0];
   const [p, setP] = useState<Painel | null>(null);
   const [erro, setErro] = useState('');
   const [meses, setMeses] = useState(12);
+  const podeVisao = perms.includes('financeiro');
 
   const carregar = useCallback(() => {
     setErro(''); api.painel.resumo(meses).then(setP).catch((e) => setErro(e.message));
   }, [meses]);
-  useEffect(() => { if (user?.role === 'admin') carregar(); }, [user?.role, carregar]);
+  useEffect(() => { if (podeVisao) carregar(); }, [podeVisao, carregar]);
 
-  if (user && user.role !== 'admin') return <Navigate to="/" replace />;
+  if (user && !abas.length) return <Navigate to="/" replace />;
 
   return (
     <>
-      <PageHeader eyebrow="Interno · só a equipe NF" title="Painel da" highlight=" NF"
-        subtitle="Clientes, receita, despesas e consumo de IA. Os números de IA vêm da neura-api; receita, dos pagamentos aprovados."
-        actions={<>
+      <PageHeader eyebrow={`Interno · equipe NF${user?.equipe ? ` · ${user.equipe.nome}` : ''}`} title="Painel da" highlight=" NF"
+        subtitle="Cada cargo vê só a sua parte. Os números de IA vêm da neura-api; receita, dos pagamentos aprovados."
+        actions={atual === 'visao' && <>
           <select className="input" style={{ width: 'auto' }} value={meses} onChange={(e) => setMeses(Number(e.target.value))} aria-label="Período">
             {[6, 12, 24].map((m) => <option key={m} value={m}>Últimos {m} meses</option>)}
           </select>
           <Button variant="ghost" onClick={() => { carregar(); toast('Atualizado.', 'success'); }}><RefreshCw className="icon" />Atualizar</Button>
         </>} />
       <div className="content">
-        {erro && <div className="notice notice-error"><p>{erro}</p></div>}
-        {!p && !erro && <div className="skeleton" style={{ height: 420 }} />}
-        {p && <Conteudo p={p} onMudou={carregar} />}
+        {abas.length > 1 && (
+          <div className="tabs" role="tablist" aria-label="Seções do painel">
+            {abas.map(([id, nome]) => (
+              <button key={id} type="button" role="tab" className="tab" aria-selected={atual === id} onClick={() => setAba(id)}>{nome}</button>
+            ))}
+          </div>
+        )}
+        {atual === 'visao' && <>
+          {erro && <div className="notice notice-error"><p>{erro}</p></div>}
+          {!p && !erro && <div className="skeleton" style={{ height: 420 }} />}
+          {p && <Conteudo p={p} onMudou={carregar} />}
+        </>}
+        {atual === 'suporte' && <Chamados onMudou={() => podeVisao && carregar()} />}
+        {atual === 'parceiros' && <Parcerias />}
+        {atual === 'equipe' && <EquipeNF />}
       </div>
     </>
   );
@@ -139,7 +164,6 @@ function Conteudo({ p, onMudou }: { p: Painel; onMudou: () => void }) {
       </div>
 
       <Despesas onMudou={onMudou} />
-      <Chamados onMudou={onMudou} />
     </>
   );
 }
@@ -260,5 +284,125 @@ function Chamados({ onMudou }: { onMudou: () => void }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+const PORTES = { mei: 'MEI', micro: 'Microempresa', pequena: 'Pequena', media: 'Média', grande: 'Grande' } as const;
+const STATUS_PARCERIA = { nova: 'Nova', conversando: 'Conversando', aprovada: 'Aprovada', recusada: 'Recusada' } as const;
+
+/** Pedidos de parceria do NeuraPartners, com todas as respostas do formulário. */
+function Parcerias() {
+  const toast = useToast();
+  const [lista, setLista] = useState<Parceria[] | null>(null);
+  const carregar = useCallback(() => { api.painel.parcerias().then(setLista).catch((e) => toast(e.message, 'error')); }, [toast]);
+  useEffect(() => { carregar(); }, [carregar]);
+  const mudar = async (x: Parceria, status: Parceria['status']) => {
+    try { await api.painel.statusParceria(x.id, status); carregar(); } catch (err) { toast((err as Error).message, 'error'); }
+  };
+  const campo = (rotulo: string, texto: string | null) => texto && (
+    <div><dt className="card-text" style={{ fontSize: 12.5 }}>{rotulo}</dt><dd style={{ margin: '2px 0 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{texto}</dd></div>
+  );
+  return (
+    <div className="panel">
+      <h2>Pedidos de parceria</h2>
+      <p className="card-text" style={{ margin: 0 }}>Vêm do formulário do NeuraPartners. Responda pelo e-mail ou telefone da empresa e mude o status para a equipe saber.</p>
+      {!lista && <div className="skeleton" style={{ height: 80 }} />}
+      {lista && !lista.length && <p className="card-text">Nenhum pedido ainda.</p>}
+      <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {lista?.map((x) => (
+          <li key={x.id} className="list-row" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
+            <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <strong>{x.empresa}</strong><span className="tag tag-muted">{PORTES[x.porte]}</span>
+                <span className="card-text" style={{ fontSize: 12 }}>{x.nome} · {date(x.criadoEm)}</span>
+              </div>
+              <div className="row" style={{ gap: 14, flexWrap: 'wrap', marginTop: 4, fontSize: 13.5 }}>
+                <a className="link" href={`mailto:${x.email}`}><Mail className="icon icon-sm" aria-hidden /> {x.email}</a>
+                <span><Phone className="icon icon-sm" aria-hidden /> {x.telefone}</span>
+                {x.redeSocial && <span style={{ overflowWrap: 'anywhere' }}>{x.redeSocial}</span>}
+              </div>
+              <dl style={{ display: 'grid', gap: 8, margin: '10px 0 0' }}>
+                {campo('Sobre a empresa', x.sobre)}{campo('Por que quer ser parceira', x.motivo)}
+                {campo('O que oferece à NF', x.oferece)}{campo('O que quer receber', x.recebe)}{campo('Mais sobre a empresa', x.maisSobre)}
+              </dl>
+            </div>
+            <select className="input" style={{ width: 'auto' }} value={x.status} aria-label={`Status do pedido de ${x.empresa}`}
+              onChange={(e) => mudar(x, e.target.value as Parceria['status'])}>
+              {Object.entries(STATUS_PARCERIA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Equipe da NF: quem tem cargo e o que cada cargo libera. Só o dono vê esta aba. */
+function EquipeNF() {
+  const toast = useToast();
+  const [e, setE] = useState<Equipe | null>(null);
+  const [novo, setNovo] = useState({ email: '', cargo: 'membro' as Cargo });
+  const [salvando, setSalvando] = useState(false);
+  const carregar = useCallback(() => { api.painel.equipe().then(setE).catch((err) => toast(err.message, 'error')); }, [toast]);
+  useEffect(() => { carregar(); }, [carregar]);
+
+  const nomeCargo = (c: Cargo) => e?.cargos.find((x) => x.id === c)?.nome || c;
+  const dar = async (email: string, cargo: Cargo) => {
+    setSalvando(true);
+    try { await api.painel.darCargo(email, cargo); toast('Cargo salvo.', 'success'); setNovo({ email: '', cargo: 'membro' }); carregar(); }
+    catch (err) { toast((err as Error).message, 'error'); } finally { setSalvando(false); }
+  };
+  const tirar = async (id: string, nome: string) => {
+    if (!confirm(`Tirar ${nome} da equipe? A conta continua existindo, mas perde o acesso ao painel e os produtos grátis.`)) return;
+    try { await api.painel.tirarCargo(id); carregar(); } catch (err) { toast((err as Error).message, 'error'); }
+  };
+  const atribuiveis = e?.cargos.filter((c) => c.atribuivel) || [];
+
+  return (
+    <>
+      <div className="panel">
+        <h2>Equipe</h2>
+        <p className="card-text" style={{ margin: 0 }}>Todo mundo da equipe usa os três produtos de graça (nível Core). O cargo só muda o que a pessoa vê no painel.
+          A pessoa precisa ter criado a conta antes. Peça para ela ligar a verificação em duas etapas: sem isso o painel não abre.</p>
+        <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(ev: FormEvent) => { ev.preventDefault(); dar(novo.email.trim(), novo.cargo); }}>
+          <div className="field" style={{ flex: '2 1 240px' }}><label htmlFor="eq-email">E-mail da conta</label>
+            <input id="eq-email" className="input" type="email" required value={novo.email} onChange={(ev) => setNovo({ ...novo, email: ev.target.value })} placeholder="pessoa@email.com" /></div>
+          <div className="field" style={{ flex: '1 1 180px' }}><label htmlFor="eq-cargo">Cargo</label>
+            <select id="eq-cargo" className="input" value={novo.cargo} onChange={(ev) => setNovo({ ...novo, cargo: ev.target.value as Cargo })}>
+              {atribuiveis.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
+          <Button type="submit" loading={salvando}><UserPlus className="icon" />Adicionar</Button>
+        </form>
+        {!e && <div className="skeleton" style={{ height: 80 }} />}
+        {e && (
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th scope="col">Pessoa</th><th scope="col">Cargo</th><th scope="col">2 etapas</th><th scope="col" aria-label="Ações" /></tr></thead>
+            <tbody>{e.membros.map((m) => (
+              <tr key={m.id}>
+                <th scope="row">{m.nome}<div className="card-text" style={{ fontSize: 12, fontWeight: 400 }}>{m.email}</div></th>
+                <td>{m.cargo === 'dono' ? <span className="tag tag-cyan">Dono</span> : (
+                  <select className="input" style={{ width: 'auto' }} value={m.cargo} aria-label={`Cargo de ${m.nome}`}
+                    onChange={(ev) => dar(m.email, ev.target.value as Cargo)}>
+                    {atribuiveis.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>)}</td>
+                <td>{m.doisFatores ? 'Ligada' : <span style={{ color: 'var(--warning-ink)' }}>Desligada</span>}</td>
+                <td>{m.cargo !== 'dono' && <Button variant="text" size="sm" icon aria-label={`Tirar ${m.nome} da equipe`} onClick={() => tirar(m.id, m.nome)}><Trash2 className="icon icon-sm" /></Button>}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </div>
+      {e && (
+        <div className="panel">
+          <h2>O que cada cargo faz</h2>
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th scope="col">Cargo</th><th scope="col">Pode</th></tr></thead>
+            <tbody>{e.cargos.map((c) => (
+              <tr key={c.id}><th scope="row">{nomeCargo(c.id)}<div className="card-text" style={{ fontSize: 12, fontWeight: 400 }}>{c.descricao}</div></th>
+                <td>{c.permissoes.length ? c.permissoes.map((p) => e.permissoes[p]).join(' · ') : 'Só os produtos'}</td></tr>
+            ))}</tbody>
+          </table></div>
+          <p className="card-text" style={{ margin: 0 }}>O dono é quem está em ADMIN_EMAILS no Render e não pode ser mudado por aqui.</p>
+        </div>
+      )}
+    </>
   );
 }

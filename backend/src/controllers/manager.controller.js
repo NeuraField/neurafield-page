@@ -38,7 +38,7 @@ exports.resumo = async (req, res) => {
   const { rows: [chaves] } = await db.query(
     'SELECT count(*)::int AS total FROM api_keys WHERE user_id = $1 AND revogada_em IS NULL', [req.user.id]);
 
-  const dona = users.ehProprietario(req.user);
+  const dona = users.contaDaNF(req.user);
   res.json({
     plano: dona ? { slug: users.PLANO_MAXIMO, expiraEm: null } : { slug: req.user.plano, expiraEm: req.user.plano_expira_em },
     estatisticas: {

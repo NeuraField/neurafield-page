@@ -84,7 +84,7 @@ export default function Manager() {
           <div className="col-main">
             <Reveal className="panel">
               <div className="row-between"><h2>Produtos NeuraFlow</h2>
-                {user!.proprietario && <span className="tag tag-cyan">Proprietária · plano máximo</span>}</div>
+                {user!.proprietario && <span className="tag tag-cyan">{user!.equipe ? `Equipe NF · ${user!.equipe.nome}` : 'Proprietária · plano máximo'}</span>}</div>
               <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {PRODUTOS.map((p) => {
                   const tem = user!.produtos.includes(p.slug);

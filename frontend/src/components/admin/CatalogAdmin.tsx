@@ -16,7 +16,8 @@ import { config } from '../../lib/config';
 import type { Categoria, Plan, PlanInput, Product, ProductInput } from '../../lib/types';
 import { Button } from '../ui/Button';
 
-export const useIsAdmin = () => useAuth().user?.role === 'admin';
+/** Pode editar o catálogo: cargo da equipe com a permissão "catalogo" (o backend confere de novo). */
+export const useIsAdmin = () => Boolean(useAuth().user?.equipe?.permissoes.includes('catalogo'));
 
 export type EditMode = 'full' | 'rename' | 'price';
 

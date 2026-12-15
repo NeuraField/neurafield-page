@@ -93,6 +93,19 @@ exports.enviarChamadoSuporte = (para, chamado) => enviar({
   }),
 });
 
+/** Pedido de parceria novo (vai para ADMIN_EMAILS). */
+exports.enviarNovaParceria = (para, p, porte) => enviar({
+  para,
+  assunto: `Parceria: ${p.empresa} quer ser parceira da NF`,
+  html: modelo({
+    titulo: `Novo pedido de parceria: ${p.empresa}`,
+    paragrafos: [`${escapar(p.nome)} · ${escapar(porte)} · ${escapar(p.email)} · ${escapar(p.telefone)}`,
+      `<b>Oferece:</b> ${escapar(p.oferece)}`, `<b>Quer em troca:</b> ${escapar(p.recebe)}`,
+      'Veja o pedido completo e mude o status na aba Parceiros do painel da NF.'],
+    botao: { texto: 'Abrir o painel da NF', link: `${env.FRONTEND_URL}/nf-painel` },
+  }),
+});
+
 const dataBR = (d) => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
 exports.enviarTesteComecou = (user, dias) => enviar({
