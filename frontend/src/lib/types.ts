@@ -12,7 +12,7 @@ export interface Preferences {
   sounds: boolean;
 }
 
-export type Cargo = 'dono' | 'admin' | 'financeiro' | 'suporte' | 'conteudo' | 'membro';
+export type Cargo = 'dono' | 'admin' | 'suporte' | 'membro' | 'parceiro' | 'colaborador';
 export type Permissao = 'financeiro' | 'suporte' | 'parceiros' | 'catalogo' | 'usuarios' | 'equipe';
 
 export interface User {
@@ -30,8 +30,8 @@ export interface User {
   temAcessoManager: boolean;
   /** Conta da própria NeuraField (OWNER_EMAILS ou equipe): todos os produtos de graça. */
   proprietario?: boolean;
-  /** Cargo na equipe da NF e as permissões do painel que ele libera (null = cliente). */
-  equipe?: { cargo: Cargo; nome: string; permissoes: Permissao[] } | null;
+  /** Cargo na NF (equipe, parceiro ou colaborador) e as permissões do painel que ele libera (null = cliente). */
+  equipe?: { cargo: Cargo; nome: string; daEquipe: boolean; permissoes: Permissao[] } | null;
   /** Teste grátis do Core em andamento (null quando não há). */
   teste?: { expiraEm: string } | null;
   /** A conta já usou o teste grátis. */

@@ -71,6 +71,7 @@ exports.comecarTeste = async (req, res) => {
   const u = req.user;
   if (!env.TESTE_DIAS) throw new AppError('O teste grátis não está disponível agora.', 404);
   if (users.contaDaNF(u)) throw new AppError('Sua conta da NeuraField já tem o Core.', 409);
+  if (require('../config/cargos').cargoDe(u)) throw new AppError('Sua conta já tem produtos liberados pela NeuraField.', 409);
   if (u.teste_usado_em) throw new AppError('Você já usou o seu teste grátis.', 409);
   // E-mail confirmado: evita criar contas com e-mails falsos só para ganhar vários testes
   if (!u.email_verificado) throw new AppError('Confirme seu e-mail para começar o teste grátis.', 403, 'email');

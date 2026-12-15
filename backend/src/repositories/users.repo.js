@@ -74,8 +74,8 @@ exports.planoAtivo = planoAtivo;
 /** Contas da NeuraField (OWNER_EMAILS): plano máximo e todos os produtos, sem pagar. */
 exports.ehProprietario = (u) => require('../config/env').OWNER_EMAILS.includes(String(u.email).toLowerCase());
 
-/** Conta da NF: as de OWNER_EMAILS e qualquer membro da equipe (cargo). Usa os produtos de graça e não faz teste. */
-exports.contaDaNF = (u) => exports.ehProprietario(u) || Boolean(cargos.cargoDe(u));
+/** Conta da NF: as de OWNER_EMAILS e a equipe (dono, admin, suporte, membro). Parceiro e colaborador não contam. */
+exports.contaDaNF = (u) => exports.ehProprietario(u) || cargos.daEquipe(u);
 
 /**
  * Plano que vai para a neura-api (limites de IA): "proprietario", o plano se ainda vale, ou "gratuito".
@@ -83,26 +83,33 @@ exports.contaDaNF = (u) => exports.ehProprietario(u) || Boolean(cargos.cargoDe(u
  */
 exports.planoNeuraflow = (u) => {
   if (exports.ehProprietario(u)) return 'proprietario';
-  // Equipe: Core de graça, com os limites de IA do Core
-  if (cargos.cargoDe(u)) return 'core';
-  return planoAtivo(u) ? u.plano : 'gratuito';
+  const plano = planoAtivo(u) ? u.plano : 'gratuito';
+  const info = cargos.infoDe(u);
+  if (!info) return plano;
+  // Cargo com Core (equipe e parceiro): limites do Core. Colaborador: Essencial, ou o plano que ele mesmo pagou.
+  if (info.nivel === 'core') return 'core';
+  return plano === 'gratuito' ? info.nivel : plano;
 };
 
 /** Formato devolvido para o frontend (nunca inclui senha nem segredo do 2FA). */
 exports.toPublic = (u, produtos = []) => {
   const dona = exports.ehProprietario(u);
   const cargo = cargos.cargoDe(u);
-  const daNF = dona || Boolean(cargo);
+  const info = cargos.infoDe(u);
+  const daNF = dona || Boolean(info?.equipe);
   const ativo = planoAtivo(u);
-  const doPlano = daNF || (ativo && exports.PLANOS_COM_PRODUTOS.includes(u.plano)) ? exports.PRODUTOS_NEURAFLOW : [];
-  const todos = [...new Set([...produtos, ...doPlano])];
-  // Nível que vale para limites e recursos: Core, Essencial (plano ou produto avulso) ou nenhum
+  const comPlano = ativo && exports.PLANOS_COM_PRODUTOS.includes(u.plano);
+  const doPlano = dona || comPlano ? exports.PRODUTOS_NEURAFLOW : [];
+  // Produtos: comprados + do plano + os que o cargo dá de graça (colaborador: só a NeuraWave)
+  const todos = [...new Set([...produtos, ...doPlano, ...(info?.produtos || [])])];
+  // Nível que vale para limites e recursos: o maior entre plano e cargo; Essencial para produto avulso
+  const nivelPlano = comPlano ? (u.plano === 'essencial' ? 'essencial' : 'core') : null;
   let nivel = null;
   if (dona) nivel = 'proprietario';
-  else if (cargo) nivel = 'core';
-  else if (ativo && exports.PLANOS_COM_PRODUTOS.includes(u.plano)) nivel = u.plano === 'essencial' ? 'essencial' : 'core';
+  else if (nivelPlano === 'core' || info?.nivel === 'core') nivel = 'core';
+  else if (nivelPlano || info?.nivel) nivel = 'essencial';
   else if (todos.some((p) => exports.PRODUTOS_NEURAFLOW.includes(p))) nivel = 'essencial';
-  const emTeste = !daNF && ativo && u.plano === exports.PLANO_TESTE;
+  const emTeste = !dona && !cargo && ativo && u.plano === exports.PLANO_TESTE;
   return {
     id: u.id,
     nome: u.nome,
@@ -116,8 +123,8 @@ exports.toPublic = (u, produtos = []) => {
     nivel,
     // Conta da NF (OWNER_EMAILS ou equipe): produtos de graça, sem teste nem compra
     proprietario: daNF,
-    // Cargo na equipe da NF e o que ele libera no painel (null = cliente)
-    equipe: cargo ? { cargo, nome: cargos.CARGOS[cargo].nome, permissoes: cargos.permissoesDe(u) } : null,
+    // Cargo na NF (equipe, parceiro ou colaborador) e o que ele libera no painel (null = cliente)
+    equipe: cargo ? { cargo, nome: info.nome, daEquipe: info.equipe, permissoes: info.permissoes } : null,
     // Teste grátis do Core: em andamento (com a data do fim) e se a conta ainda pode começar um
     teste: emTeste ? { expiraEm: u.plano_expira_em } : null,
     testeUsado: Boolean(u.teste_usado_em),

@@ -1,7 +1,8 @@
--- Equipe da NF: cargo de cada membro (nulo = cliente comum). O "dono" não fica aqui: vem de ADMIN_EMAILS.
--- Quem tem cargo usa os produtos de graça; cada cargo libera uma parte do painel da NF (ver src/config/cargos.js).
+-- Cargo de cada conta na NF (nulo = cliente comum). O "dono" não fica aqui: vem de ADMIN_EMAILS.
+-- Equipe (admin, suporte, membro) e parceiro usam os três produtos de graça; colaborador, só a NeuraWave.
+-- O que cada cargo libera no painel e nos produtos fica em src/config/cargos.js.
 ALTER TABLE users ADD COLUMN cargo varchar(20)
-  CHECK (cargo IN ('admin', 'financeiro', 'suporte', 'conteudo', 'membro'));
+  CHECK (cargo IN ('admin', 'suporte', 'membro', 'parceiro', 'colaborador'));
 -- Quem já era administrador pelo papel antigo vira "admin" da equipe
 UPDATE users SET cargo = 'admin' WHERE role = 'admin';
 

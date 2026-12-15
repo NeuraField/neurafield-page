@@ -1,10 +1,12 @@
 /**
- * Cargos da equipe da NF e o que cada um pode fazer no painel.
+ * Cargos da NF: o que cada um pode fazer no painel e quais produtos usa de graça.
  *
- * - "dono" vem de ADMIN_EMAILS (variável do Render) e não pode ser tirado pelo site.
- * - Os outros cargos ficam em users.cargo e o dono define na aba Equipe do painel.
- * - Todo cargo usa os três produtos de graça, com o nível Core. A IA sem limite fica só para as contas de
- *   OWNER_EMAILS (as contas da própria NF), para ninguém da equipe gastar a cota de IA de todo mundo.
+ * - "dono" vem de ADMIN_EMAILS (variável do Render): é o único que gerencia os cargos e não pode ser tirado pelo site.
+ * - Os outros ficam em users.cargo e o dono define na aba Equipe do painel:
+ *     equipe da NF:  admin, suporte, membro       → os três produtos de graça (nível Core)
+ *     de fora:       parceiro                     → os três produtos de graça (nível Core), sem painel
+ *                    colaborador                  → só a NeuraWave de graça (nível Essencial), para divulgar a NF
+ * - IA sem limite fica só para as contas de OWNER_EMAILS (as contas da própria NF).
  * - Em produção, qualquer acesso ao painel exige a verificação em duas etapas ligada.
  */
 const env = require('./env');
@@ -16,31 +18,40 @@ const PERMISSOES = {
   parceiros: 'Pedidos de parceria',
   catalogo: 'Editar produtos, planos e preços',
   usuarios: 'Lista de contas',
-  equipe: 'Gerenciar a equipe e os cargos',
+  equipe: 'Dar e tirar cargos',
 };
 
+const TODOS_PRODUTOS = ['neurabot', 'neurasheet', 'neurawave'];
+
 const CARGOS = {
-  dono: { nome: 'Dono', descricao: 'Tudo, inclusive a equipe.', permissoes: Object.keys(PERMISSOES) },
-  admin: { nome: 'Administrador', descricao: 'Tudo, menos gerenciar a equipe.',
-    permissoes: ['financeiro', 'suporte', 'parceiros', 'catalogo', 'usuarios'] },
-  financeiro: { nome: 'Financeiro', descricao: 'Números da NF: receita, métricas e despesas.', permissoes: ['financeiro'] },
-  suporte: { nome: 'Suporte', descricao: 'Atende os chamados e os pedidos de parceria.', permissoes: ['suporte', 'parceiros'] },
-  conteudo: { nome: 'Conteúdo e marketing', descricao: 'Textos e preços do catálogo e pedidos de parceria.',
-    permissoes: ['catalogo', 'parceiros'] },
-  membro: { nome: 'Membro', descricao: 'Usa os produtos de graça, sem acesso ao painel.', permissoes: [] },
+  dono: { nome: 'Dono', descricao: 'Tudo, inclusive dar e tirar cargos. Definido no Render (ADMIN_EMAILS).', equipe: true,
+    permissoes: Object.keys(PERMISSOES), produtos: TODOS_PRODUTOS, nivel: 'core' },
+  admin: { nome: 'Admin', descricao: 'Todo o painel, menos dar e tirar cargos.', equipe: true,
+    permissoes: ['financeiro', 'suporte', 'parceiros', 'catalogo', 'usuarios'], produtos: TODOS_PRODUTOS, nivel: 'core' },
+  suporte: { nome: 'Suporte', descricao: 'Atende os chamados e os pedidos de parceria.', equipe: true,
+    permissoes: ['suporte', 'parceiros'], produtos: TODOS_PRODUTOS, nivel: 'core' },
+  membro: { nome: 'Membro', descricao: 'Da equipe, usa os produtos de graça, sem acesso ao painel.', equipe: true,
+    permissoes: [], produtos: TODOS_PRODUTOS, nivel: 'core' },
+  parceiro: { nome: 'Parceiro', descricao: 'Empresa parceira: os três produtos de graça, sem acesso ao painel.', equipe: false,
+    permissoes: [], produtos: TODOS_PRODUTOS, nivel: 'core' },
+  colaborador: { nome: 'Colaborador', descricao: 'Divulga a NF: só a NeuraWave de graça, sem acesso ao painel.', equipe: false,
+    permissoes: [], produtos: ['neurawave'], nivel: 'essencial' },
 };
 
 /** Cargos que o dono pode dar pelo site (o "dono" só pela variável ADMIN_EMAILS). */
 const CARGOS_ATRIBUIVEIS = Object.keys(CARGOS).filter((c) => c !== 'dono');
 
-/** Cargo da conta na equipe, ou null se não for da equipe. */
+/** Cargo da conta, ou null se for um cliente comum. */
 function cargoDe(u) {
   if (!u) return null;
   if (env.ADMIN_EMAILS.includes(String(u.email).toLowerCase())) return 'dono';
   return CARGOS[u.cargo] && u.cargo !== 'dono' ? u.cargo : null;
 }
 
-const permissoesDe = (u) => CARGOS[cargoDe(u)]?.permissoes || [];
+const infoDe = (u) => CARGOS[cargoDe(u)] || null;
+const permissoesDe = (u) => infoDe(u)?.permissoes || [];
 const pode = (u, permissao) => permissoesDe(u).includes(permissao);
+/** É da equipe da NF (dono, admin, suporte, membro)? Parceiro e colaborador não são. */
+const daEquipe = (u) => Boolean(infoDe(u)?.equipe);
 
-module.exports = { PERMISSOES, CARGOS, CARGOS_ATRIBUIVEIS, cargoDe, permissoesDe, pode };
+module.exports = { PERMISSOES, CARGOS, CARGOS_ATRIBUIVEIS, cargoDe, infoDe, permissoesDe, pode, daEquipe };

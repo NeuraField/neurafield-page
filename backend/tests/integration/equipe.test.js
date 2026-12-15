@@ -27,13 +27,13 @@ test('dono vem do ADMIN_EMAILS e tem todas as permissões', async () => {
   assert.ok(r.data.membros.some((m) => m.email === 'chefe@example.com' && m.cargo === 'dono'));
 });
 
-test('cargo financeiro: produtos de graça (Core) e só a parte financeira do painel', async () => {
+test('admin: produtos de graça (Core) e o painel todo, menos a equipe', async () => {
   const fin = await conta('fin@example.com');
   assert.equal((await t.api('GET', '/nf-painel', { token: fin.token })).status, 403, 'cliente comum não entra no painel');
 
-  assert.equal((await darCargo('fin@example.com', 'financeiro')).status, 200);
+  assert.equal((await darCargo('fin@example.com', 'admin')).status, 200);
   const u = await perfil(fin.token);
-  assert.equal(u.equipe.cargo, 'financeiro');
+  assert.equal(u.equipe.cargo, 'admin');
   assert.equal(u.proprietario, true);
   assert.equal(u.nivel, 'core');
   assert.equal(u.temAcessoManager, true);
@@ -41,11 +41,11 @@ test('cargo financeiro: produtos de graça (Core) e só a parte financeira do pa
 
   assert.equal((await t.api('GET', '/nf-painel', { token: fin.token })).status, 200);
   assert.equal((await t.api('GET', '/nf-painel/despesas', { token: fin.token })).status, 200);
-  assert.equal((await t.api('GET', '/nf-painel/suporte', { token: fin.token })).status, 403);
+  assert.equal((await t.api('GET', '/nf-painel/suporte', { token: fin.token })).status, 200);
   assert.equal((await t.api('GET', '/nf-painel/equipe', { token: fin.token })).status, 403);
   assert.equal((await t.api('PUT', '/nf-painel/equipe', { token: fin.token, body: { email: 'fin@example.com', cargo: 'admin' } })).status, 403,
     'ninguém além do dono mexe na equipe');
-  assert.equal((await t.api('POST', '/produtos', { token: fin.token, body: {} })).status, 403, 'financeiro não edita o catálogo');
+  assert.notEqual((await t.api('POST', '/produtos', { token: fin.token, body: {} })).status, 403, 'admin edita o catálogo');
   // Equipe não faz teste grátis
   assert.equal((await t.api('POST', '/usuarios/teste-gratis', { token: fin.token })).status, 409);
 });
@@ -69,6 +69,7 @@ test('equipe: e-mail sem conta, cargo "dono" e mexer no dono são recusados; rem
   let r = await darCargo('ninguem@example.com', 'admin');
   assert.equal(r.status, 404);
   assert.equal((await darCargo('fin@example.com', 'dono')).status, 400);
+  assert.equal((await darCargo('fin@example.com', 'financeiro')).status, 400, 'cargo que não existe mais');
   assert.equal((await darCargo('chefe@example.com', 'membro')).status, 409);
 
   const x = await conta('sai@example.com');
@@ -110,4 +111,29 @@ test('pedido de parceria: valida, grava e aparece no painel para quem tem a perm
   r = await t.api('GET', '/nf-painel/parceiros', { token: dono.token });
   assert.equal(r.data.find((x) => x.id === p.id).status, 'conversando');
   assert.equal((await t.api('PATCH', `/nf-painel/parceiros/${p.id}`, { token: dono.token, body: { status: 'sumiu' } })).status, 400);
+});
+
+test('parceiro: três produtos de graça sem painel; colaborador: só a NeuraWave (Essencial)', async () => {
+  const par = await conta('parceiro@example.com');
+  await darCargo('parceiro@example.com', 'parceiro');
+  let u = await perfil(par.token);
+  assert.equal(u.equipe.cargo, 'parceiro');
+  assert.equal(u.equipe.daEquipe, false);
+  assert.equal(u.proprietario, false, 'parceiro não é conta da NF');
+  assert.equal(u.nivel, 'core');
+  assert.deepEqual([...u.produtos].sort(), ['neurabot', 'neurasheet', 'neurawave']);
+  assert.equal((await t.api('GET', '/nf-painel/parceiros', { token: par.token })).status, 403);
+  assert.equal((await t.api('POST', '/usuarios/teste-gratis', { token: par.token })).status, 409);
+
+  const col = await conta('colab@example.com');
+  await darCargo('colab@example.com', 'colaborador');
+  u = await perfil(col.token);
+  assert.equal(u.equipe.cargo, 'colaborador');
+  assert.deepEqual(u.produtos, ['neurawave']);
+  assert.equal(u.nivel, 'essencial');
+  assert.equal(u.temAcessoManager, true);
+  assert.equal((await t.api('GET', '/nf-painel', { token: col.token })).status, 403);
+  const users = require('../../src/repositories/users.repo');
+  assert.equal(users.planoNeuraflow(await users.findById(col.usuario.id)), 'essencial');
+  assert.equal(users.planoNeuraflow(await users.findById(par.usuario.id)), 'core');
 });
