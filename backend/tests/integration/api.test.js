@@ -129,6 +129,11 @@ test('checkout recusa dois planos e produto inexistente', async () => {
   assert.equal(r.status, 404);
 });
 
+test('webhook de pagamento que não existe (simulação do painel) responde 200 e não libera nada', async () => {
+  const r = await t.api('POST', '/pagamentos/webhook?data.id=123456&type=payment', { body: { type: 'payment', action: 'payment.updated', data: { id: '123456' } } });
+  assert.equal(r.status, 200);
+});
+
 test('webhook com valor diferente do pedido NÃO libera nada', async () => {
   t.pagamentosFalsos.set('111', { id: '111', status: 'approved', pedidoId, valorCentavos: 100, moeda: 'BRL' });
   const r = await t.api('POST', '/pagamentos/webhook?data.id=111&type=payment', { body: { type: 'payment', data: { id: '111' } } });

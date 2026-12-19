@@ -93,6 +93,12 @@ exports.webhook = async (req, res) => {
     else await orders.sincronizarAssinatura(dataId);
     await db.query(`UPDATE payment_events SET processado_em = now() WHERE gateway = 'mercadopago' AND evento_id = $1`, [eventoId]);
   } catch (err) {
+    // Pagamento que não existe no Mercado Pago (ex.: "Simular notificação" do painel, que manda um id de mentira):
+    // não adianta tentar de novo, então responde 200 e só registra no log.
+    if (err?.status === 404 || err?.error === 'not_found' || /not.?found|não encontrad/i.test(err?.message || '')) {
+      console.warn(`⚠️  Webhook do Mercado Pago para ${tipo} ${dataId} que não existe (simulação?). Ignorado.`);
+      return res.sendStatus(200);
+    }
     // 500 → o Mercado Pago tenta de novo mais tarde
     console.error('❌ Erro ao processar webhook', dataId, err.message);
     return res.sendStatus(500);
