@@ -15,7 +15,7 @@ import type {
 import type {
   Backup, Chamado, DadosPlanilha, Despesa, Escopo, ListaFontes, ListaMemorias, ListaPlanilhas, Memoria, NeuraConfig, NovaFonte,
   PainelNF, Planilha, RecursosPlano, RespostaSuporte, ResumoSeguranca, TabelaPlanos, VersaoPlanilha, Fonte,
-  Equipe, Parceria, PedidoParceria,
+  Equipe, Parceria, PedidoParceria, Depoimento, DepoimentoModeracao, MeuDepoimento, NovoDepoimento,
 } from './neura';
 
 export class ApiError extends Error {
@@ -118,6 +118,12 @@ export const api = {
     redefinir: (tokenReset: string, senha: string) => request<{ mensagem: string }>('POST', '/auth/redefinir-senha', { token: tokenReset, senha }),
   },
 
+  depoimentos: {
+    lista: () => request<Depoimento[]>('GET', '/depoimentos'),
+    meu: () => request<{ depoimento: MeuDepoimento | null }>('GET', '/depoimentos/meu'),
+    salvar: (d: NovoDepoimento) => request<{ depoimento: MeuDepoimento; mensagem: string }>('PUT', '/depoimentos/meu', d),
+    apagar: () => request<{ removido: boolean }>('DELETE', '/depoimentos/meu'),
+  },
   parceiros: {
     solicitar: (d: PedidoParceria) => request<{ mensagem: string }>('POST', '/parceiros/solicitacoes', d),
   },
@@ -175,6 +181,8 @@ export const api = {
     statusChamado: (id: string, status: Chamado['status']) => request<{ ok: boolean }>('PATCH', `/nf-painel/suporte/${id}`, { status }),
     parcerias: () => request<Parceria[]>('GET', '/nf-painel/parceiros'),
     statusParceria: (id: string, status: Parceria['status']) => request<{ ok: boolean }>('PATCH', `/nf-painel/parceiros/${id}`, { status }),
+    depoimentos: () => request<DepoimentoModeracao[]>('GET', '/nf-painel/depoimentos'),
+    statusDepoimento: (id: string, status: DepoimentoModeracao['status']) => request<{ ok: boolean }>('PATCH', `/nf-painel/depoimentos/${id}`, { status }),
     equipe: () => request<Equipe>('GET', '/nf-painel/equipe'),
     darCargo: (email: string, cargo: Cargo) => request<{ ok: boolean }>('PUT', '/nf-painel/equipe', { email, cargo }),
     tirarCargo: (id: string) => request<{ ok: boolean }>('DELETE', `/nf-painel/equipe/${id}`),

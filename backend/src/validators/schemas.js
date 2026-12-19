@@ -170,6 +170,14 @@ exports.configProduto = z.object({
   ativacao: ativacao.optional(),
 }).strict().refine((d) => d.config || d.ativacao, 'Nada para salvar');
 
+// ─── Depoimento de cliente ──────────────────────────────────
+exports.depoimento = z.object({
+  nomeExibido: z.string({ error: 'Diga como seu nome deve aparecer' }).trim().min(2, 'Nome muito curto').max(60, 'Nome muito longo'),
+  detalhe: z.string().trim().max(80, 'Use no máximo 80 caracteres').optional().transform((v) => v || undefined),
+  nota: z.number({ error: 'Escolha uma nota' }).int().min(1, 'Escolha uma nota de 1 a 5').max(5, 'Escolha uma nota de 1 a 5'),
+  texto: z.string({ error: 'Escreva seu depoimento' }).trim().min(20, 'Escreva pelo menos 20 caracteres').max(600, 'Use no máximo 600 caracteres'),
+}).strict();
+
 // ─── NeuraPartners: pedido de parceria (só empresas) ────────
 const textoLongo = (min, max, campo) => z.string({ error: `${campo} é obrigatório` }).trim()
   .min(min, `${campo}: escreva um pouco mais`).max(max, `${campo}: texto muito longo`);

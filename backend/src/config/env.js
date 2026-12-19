@@ -2,6 +2,8 @@
 require('dotenv').config();
 
 const list = (v, fallback) => (v || fallback).split(',').map((s) => s.trim()).filter(Boolean);
+// Endereços de site: o navegador manda a origem sem barra no final, então "https://x.com/" vira "https://x.com"
+const origens = (v, fallback) => list(v, fallback).map((s) => s.replace(/\/+$/, ''));
 const bool = (v, fallback) => (v === undefined || v === '' ? fallback : /^(1|true|sim|yes)$/i.test(v));
 
 const env = {
@@ -16,7 +18,7 @@ const env = {
   JWT_EXPIRES: process.env.JWT_EXPIRES || '7d',
 
   // Sites que podem chamar a API (separados por vírgula)
-  CORS_ORIGIN: list(process.env.CORS_ORIGIN, 'http://localhost:5173,http://localhost:4173'),
+  CORS_ORIGIN: origens(process.env.CORS_ORIGIN, 'http://localhost:5173,http://localhost:4173'),
   // Endereço público do frontend (para os links de volta do Mercado Pago)
   FRONTEND_URL: (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, ''),
   // Endereço público desta API (para o webhook do Mercado Pago)

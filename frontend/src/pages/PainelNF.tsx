@@ -1,6 +1,6 @@
 /**
  * Painel interno da NeuraField (só a equipe, por cargo; em produção exige verificação em duas etapas).
- * Abas: Visão geral (financeiro), Suporte, Parceiros e Equipe (só o dono).
+ * Abas: Visão geral (financeiro), Suporte, Depoimentos, Parceiros e Equipe (só o dono).
  * Clientes por plano e produto, receita x despesas x custo de IA mês a mês, consumo de IA, maiores consumidores,
  * despesas lançadas à mão e chamados que o bot de suporte passou para a equipe.
  */
@@ -13,7 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
 import { date, money } from '../lib/format';
-import type { Chamado, Despesa, Equipe, Parceria, PainelNF as Painel } from '../lib/neura';
+import type { Chamado, DepoimentoModeracao, Despesa, Equipe, Parceria, PainelNF as Painel } from '../lib/neura';
 import type { Cargo, Permissao } from '../lib/types';
 
 const CATEGORIAS = { ia: 'IA (Anthropic)', infraestrutura: 'Servidores e banco', ferramentas: 'Ferramentas', marketing: 'Marketing',
@@ -24,10 +24,10 @@ const n = (v: number) => Math.round(v).toLocaleString('pt-BR');
 const mesAtual = () => new Date().toISOString().slice(0, 7);
 const nomeMes = (m: string) => { const [a, mm] = m.split('-'); return `${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(mm) - 1]}/${a.slice(2)}`; };
 
-type Aba = 'visao' | 'suporte' | 'parceiros' | 'equipe';
+type Aba = 'visao' | 'suporte' | 'depoimentos' | 'parceiros' | 'equipe';
 /** Abas do painel e a permissão que cada uma pede (o backend confere de novo em cada rota). */
 const ABAS: [Aba, string, Permissao][] = [
-  ['visao', 'Visão geral', 'financeiro'], ['suporte', 'Suporte', 'suporte'], ['parceiros', 'Parceiros', 'parceiros'], ['equipe', 'Equipe', 'equipe'],
+  ['visao', 'Visão geral', 'financeiro'], ['suporte', 'Suporte', 'suporte'], ['depoimentos', 'Depoimentos', 'suporte'], ['parceiros', 'Parceiros', 'parceiros'], ['equipe', 'Equipe', 'equipe'],
 ];
 
 export default function PainelNF() {
@@ -73,6 +73,7 @@ export default function PainelNF() {
           {p && <Conteudo p={p} onMudou={carregar} />}
         </>}
         {atual === 'suporte' && <Chamados onMudou={() => podeVisao && carregar()} />}
+        {atual === 'depoimentos' && <ModerarDepoimentos />}
         {atual === 'parceiros' && <Parcerias />}
         {atual === 'equipe' && <EquipeNF />}
       </div>
@@ -329,6 +330,45 @@ function Parcerias() {
             <select className="input" style={{ width: 'auto' }} value={x.status} aria-label={`Status do pedido de ${x.empresa}`}
               onChange={(e) => mudar(x, e.target.value as Parceria['status'])}>
               {Object.entries(STATUS_PARCERIA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const STATUS_DEPO = { pendente: 'Pendente', aprovado: 'Aprovado (no site)', recusado: 'Recusado' } as const;
+
+/** Depoimentos dos clientes: só os aprovados aparecem na página inicial. */
+function ModerarDepoimentos() {
+  const toast = useToast();
+  const [lista, setLista] = useState<DepoimentoModeracao[] | null>(null);
+  const carregar = useCallback(() => { api.painel.depoimentos().then(setLista).catch((e) => toast(e.message, 'error')); }, [toast]);
+  useEffect(() => { carregar(); }, [carregar]);
+  const mudar = async (x: DepoimentoModeracao, status: DepoimentoModeracao['status']) => {
+    try { await api.painel.statusDepoimento(x.id, status); carregar(); } catch (err) { toast((err as Error).message, 'error'); }
+  };
+  return (
+    <div className="panel">
+      <h2>Depoimentos</h2>
+      <p className="card-text" style={{ margin: 0 }}>Os clientes escrevem na página inicial. Aprove para aparecer no site. Se o cliente editar, volta para pendente.</p>
+      {!lista && <div className="skeleton" style={{ height: 80 }} />}
+      {lista && !lista.length && <p className="card-text">Nenhum depoimento ainda.</p>}
+      <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {lista?.map((x) => (
+          <li key={x.id} className="list-row" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
+            <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <strong>{x.nomeExibido}</strong>{x.detalhe && <span className="tag tag-muted">{x.detalhe}</span>}
+                <span aria-label={`Nota ${x.nota} de 5`}>{'★'.repeat(x.nota)}{'☆'.repeat(5 - x.nota)}</span>
+                <span className="card-text" style={{ fontSize: 12 }}>{x.email} · {date(x.em)}</span>
+              </div>
+              <p style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{x.texto}</p>
+            </div>
+            <select className="input" style={{ width: 'auto' }} value={x.status} aria-label={`Status do depoimento de ${x.nomeExibido}`}
+              onChange={(e) => mudar(x, e.target.value as DepoimentoModeracao['status'])}>
+              {Object.entries(STATUS_DEPO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </li>
         ))}

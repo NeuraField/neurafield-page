@@ -116,3 +116,24 @@
 .verificar-email p { font-size: 15px; color: var(--text-2); }
 .row-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 640px) { .aviso-email { flex-wrap: wrap; } }
+
+/* ─── Depoimentos (página inicial) ─── */
+.depo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.depo-card { display: flex; flex-direction: column; gap: 14px; padding: 26px; border-radius: 16px;
+  background: var(--bg-surface); border: 1px solid var(--border); }
+.depo-card blockquote { margin: 0; font-size: 15px; line-height: 1.65; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; flex: 1; }
+.depo-autor { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 14px; }
+.depo-autor span { color: var(--text-muted); font-size: 13px; }
+.depo-estrelas { display: inline-flex; gap: 2px; color: var(--border-strong); }
+.depo-estrelas .cheia, .depo-estrela-btn.cheia { color: #fbbf24; fill: currentColor; }
+.depo-vazio { display: flex; align-items: center; gap: 12px; padding: 22px 26px; border-radius: 16px; border: 1px dashed var(--border-strong); color: var(--text-muted); }
+.depo-vazio p { margin: 0; }
+.depo-acao { margin-top: 20px; }
+.depo-form { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+.depo-nota { border: 0; padding: 0; margin: 0; }
+.depo-nota legend { margin-bottom: 6px; }
+.depo-estrela-btn { background: none; border: 0; padding: 4px; cursor: pointer; color: var(--border-strong); border-radius: 6px; transition: transform var(--transition); }
+.depo-estrela-btn:hover { transform: scale(1.12); }
+.depo-estrela-btn svg { width: 28px; height: 28px; }
+@media (max-width: 960px) { .depo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .depo-grid { grid-template-columns: 1fr; } }

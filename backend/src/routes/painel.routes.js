@@ -13,6 +13,7 @@ const validar = require('../middlewares/validate');
 const { autenticar, exigirPermissao } = require('../middlewares/auth');
 const cargos = require('../config/cargos');
 const parcerias = require('../services/parcerias.service');
+const depoimentos = require('../services/depoimentos.service');
 const a = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
 
@@ -176,6 +177,17 @@ router.get('/parceiros', exigirPermissao('parceiros'), a(async (req, res) => {
 router.patch('/parceiros/:id', exigirPermissao('parceiros'), validar(z.object({ id: z.string().uuid() }), 'params'),
   validar(z.object({ status: z.enum(parcerias.STATUS) })), a(async (req, res) => {
     if (!(await parcerias.mudarStatus(req.params.id, req.body.status))) throw new AppError('Pedido não encontrado.', 404);
+    res.json({ ok: true });
+  }));
+
+// ─── Depoimentos (aprovar antes de aparecer no site) ─────────
+router.get('/depoimentos', exigirPermissao('suporte'), a(async (req, res) => {
+  res.json(await depoimentos.listar());
+}));
+
+router.patch('/depoimentos/:id', exigirPermissao('suporte'), validar(z.object({ id: z.string().uuid() }), 'params'),
+  validar(z.object({ status: z.enum(depoimentos.STATUS) })), a(async (req, res) => {
+    if (!(await depoimentos.mudarStatus(req.params.id, req.body.status))) throw new AppError('Depoimento não encontrado.', 404);
     res.json({ ok: true });
   }));
 

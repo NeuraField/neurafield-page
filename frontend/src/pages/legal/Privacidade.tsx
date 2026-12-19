@@ -20,6 +20,8 @@ const DADOS: [string, string, string][] = [
   ['Suporte', 'As mensagens que você manda no chat de ajuda e o e-mail, se você informar.', 'Executar o contrato e legítimo interesse em responder você.'],
   ['Pedido de parceria', 'Nome, empresa, porte, e-mail e telefone de contato, redes da empresa e as respostas do formulário do NeuraPartners.',
     'Procedimentos preliminares a um contrato, a seu pedido (avaliar e responder a parceria).'],
+  ['Depoimento', 'O nome que você escolher mostrar, empresa ou atividade (opcional), a nota e o texto. Só aparece no site depois de aprovado, e você pode apagar quando quiser.',
+    'Consentimento (você escreve e envia o depoimento).'],
   ['Preferências no aparelho', 'Sessão, tema, acessibilidade e se você já viu o tour ficam guardados no próprio navegador (armazenamento local).',
     'Necessário para o site funcionar como você escolheu.'],
 ];

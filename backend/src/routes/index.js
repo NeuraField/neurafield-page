@@ -20,6 +20,7 @@ router.use('/plugins', require('./plugins.routes'));
 router.use('/neuraflow', require('./neuraflow.routes'));
 router.use('/suporte', require('./support.routes'));
 router.use('/nf-painel', require('./painel.routes'));
+router.use('/depoimentos', require('./depoimentos.routes'));
 
 // Tabela pública do que cada plano libera (vem da neura-api, que aplica os limites). Cache de 5 minutos.
 let tabelaPlanos = { dados: null, em: 0 };

@@ -101,3 +101,9 @@ export interface PedidoParceria {
 export interface MembroEquipe { id: string; nome: string; email: string; cargo: Cargo; doisFatores: boolean; ultimoLogin: string | null }
 export interface CargoInfo { id: Cargo; nome: string; descricao: string; permissoes: Permissao[]; atribuivel: boolean }
 export interface Equipe { membros: MembroEquipe[]; cargos: CargoInfo[]; permissoes: Record<Permissao, string> }
+
+/** Depoimentos de clientes (página inicial e aba do painel). */
+export interface Depoimento { id: string; nomeExibido: string; detalhe: string | null; nota: number; texto: string; em: string }
+export interface MeuDepoimento { nomeExibido: string; detalhe: string | null; nota: number; texto: string; status: 'pendente' | 'aprovado' | 'recusado'; atualizadoEm: string }
+export interface NovoDepoimento { nomeExibido: string; detalhe?: string; nota: number; texto: string }
+export interface DepoimentoModeracao extends Depoimento { email: string; status: MeuDepoimento['status'] }

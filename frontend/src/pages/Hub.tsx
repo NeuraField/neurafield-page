@@ -5,6 +5,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Orbit } from '../components/home/Orbit';
+import { Depoimentos } from '../components/home/Depoimentos';
 import { Button } from '../components/ui/Button';
 import { SupportLink } from '../components/ui/SupportLink';
 import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
@@ -313,6 +314,9 @@ export default function Hub() {
             <Button variant="ghost" to="/neuracollaborators#fazer-parte">Trabalhe com a gente <ArrowRight className="icon icon-sm" /></Button>
           </Reveal>
         </section>
+
+        {/* ─── Depoimentos (aprovados pela equipe no painel) ─── */}
+        <Depoimentos />
 
         {/* ─── Perguntas frequentes ─── */}
         <section className="hub-sec faq-sec">
