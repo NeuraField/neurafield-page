@@ -44,6 +44,12 @@ exports.redefinirSenha = z.object({ token: z.string().min(20).max(200), senha: s
 
 exports.verificarEmail = z.object({ token: z.string({ error: 'Link inválido' }).regex(/^[a-f0-9]{64}$/, 'Link inválido') });
 
+// Foto já reduzida no navegador (256×256). Só JPEG/PNG/WebP em base64: SVG fica de fora (pode ter script).
+exports.foto = z.object({
+  foto: z.string().max(200_000, 'A foto ficou grande demais. Tente outra imagem.')
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/, 'Envie uma imagem JPG, PNG ou WebP.'),
+}).strict();
+
 exports.atualizarPerfil = z.object({ nome: nome.optional(), email: email.optional() })
   .refine((d) => d.nome || d.email, 'Nada para atualizar');
 

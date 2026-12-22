@@ -30,6 +30,9 @@ exports.updateProfile = async (id, { nome, email }) =>
     [id, nome ?? null, email ? email.toLowerCase() : null],
   )).rows[0];
 
+exports.updateFoto = async (id, foto) =>
+  (await db.query(`UPDATE users SET foto_url = $2 WHERE id = $1 RETURNING ${COLUNAS}`, [id, foto])).rows[0];
+
 exports.updatePassword = (id, senhaHash) =>
   db.query('UPDATE users SET senha_hash = $2 WHERE id = $1', [id, senhaHash]);
 

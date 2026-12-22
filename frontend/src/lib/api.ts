@@ -133,6 +133,8 @@ export const api = {
     comecarTeste: () => request<{ usuario: User }>('POST', '/usuarios/teste-gratis'),
     reenviarConfirmacao: () => request<{ mensagem: string }>('POST', '/usuarios/verificar-email/reenviar'),
     excluirConta: (d: { senha: string; codigo?: string; confirmacao: string }) => request<{ mensagem: string }>('DELETE', '/usuarios/conta', d),
+    salvarFoto: (foto: string) => request<{ usuario: User }>('PUT', '/usuarios/foto', { foto }),
+    removerFoto: () => request<{ usuario: User }>('DELETE', '/usuarios/foto'),
     atualizar: (d: { nome?: string; email?: string }) => request<{ usuario: User }>('PATCH', '/usuarios/perfil', d),
     trocarSenha: (atual: string, nova: string, sairDosOutros = false) =>
       request<{ mensagem: string; token?: string }>('PUT', '/usuarios/senha', { atual, nova, sairDosOutros }),
@@ -221,7 +223,7 @@ export const api = {
   manager: {
     resumo: () => request<{
       plano: { slug: string; expiraEm: string | null };
-      estatisticas: { produtosAtivos: number; apiKeys: number; pedidos: number };
+      estatisticas: { produtosAtivos: number; pedidos: number };
       produtos: { slug: string; nome: string; categoria: string; status: string; expiraEm: string | null; desde: string;
         ativacao: Ativacao | null }[];
       atividade: { pedidoId: string; status: string; total: number; data: string }[];

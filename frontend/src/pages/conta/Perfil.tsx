@@ -11,11 +11,44 @@ import { useToast } from '../../context/ToastContext';
 import { api } from '../../lib/api';
 import { initials } from '../../lib/format';
 
+/** Recorta o quadrado do meio e reduz para 256×256 em JPEG (fica com uns 15–30 KB). */
+async function reduzirFoto(arquivo: File): Promise<string> {
+  const img = await createImageBitmap(arquivo).catch(() => { throw new Error('Não foi possível abrir essa imagem.'); });
+  const lado = Math.min(img.width, img.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Seu navegador não conseguiu preparar a foto.');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 256, 256);   // PNG transparente não fica preto no JPEG
+  ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+  img.close();
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
 export default function Perfil() {
   const { user, setUser, isDemo } = useAuth();
   const toast = useToast();
   const { play } = useSound();
   const [foto, setFoto] = useState<string | null>(user?.foto || null);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+
+  const enviarFoto = async (arquivo: File) => {
+    if (isDemo) { setFoto(URL.createObjectURL(arquivo)); return; }
+    if (arquivo.size > 15 * 1024 * 1024) { toast('Essa imagem é grande demais (máximo 15 MB).', 'error'); return; }
+    setEnviandoFoto(true);
+    try {
+      const { usuario } = await api.usuario.salvarFoto(await reduzirFoto(arquivo));
+      setUser(usuario); setFoto(usuario.foto || null); play('submit'); toast('Foto atualizada.', 'success');
+    } catch (err) { toast(err instanceof Error ? err.message : 'Não foi possível enviar a foto.', 'error'); }
+    finally { setEnviandoFoto(false); }
+  };
+  const removerFoto = async () => {
+    if (isDemo) { setFoto(null); return; }
+    setEnviandoFoto(true);
+    try { const { usuario } = await api.usuario.removerFoto(); setUser(usuario); setFoto(null); toast('Foto removida.'); }
+    catch (err) { toast(err instanceof Error ? err.message : 'Não foi possível remover a foto.', 'error'); }
+    finally { setEnviandoFoto(false); }
+  };
   const [dados, setDados] = useState({ nome: user?.nome || '', email: user?.email || '' });
   const [senha, setSenha] = useState({ atual: '', nova: '', conf: '' });
   const [salvando, setSalvando] = useState<'dados' | 'senha' | null>(null);
@@ -50,15 +83,14 @@ export default function Perfil() {
 
       <Reveal className="panel" delay={0.05}><div className="profile-row">
         <span className="avatar avatar-xl" style={foto ? { backgroundImage: `url("${foto}")` } : undefined}>{!foto && initials(user?.nome)}</span>
-        <div style={{ flex: '1 1 240px' }}><h2>Foto de perfil</h2><p className="card-text">PNG ou JPG quadrado, com pelo menos 256 × 256 px.</p></div>
+        <div style={{ flex: '1 1 240px' }}><h2>Foto de perfil</h2><p className="card-text">JPG, PNG ou WebP. A gente recorta no meio e reduz para 256 × 256 px.</p></div>
         <div className="row">
-          <label className="btn btn-primary" htmlFor="foto"><Upload className="icon" />Enviar nova foto</label>
-          <input id="foto" type="file" accept="image/png,image/jpeg" className="sr-only" onChange={(e) => {
-            const f = e.target.files?.[0]; if (!f) return;
-            setFoto(URL.createObjectURL(f));
-            toast('Prévia atualizada. O envio da foto para o servidor ainda será ligado ao backend.');
+          <label className="btn btn-primary" htmlFor="foto" aria-disabled={enviandoFoto} style={enviandoFoto ? { opacity: 0.6, pointerEvents: 'none' } : undefined}>
+            <Upload className="icon" />{enviandoFoto ? 'Enviando…' : 'Enviar nova foto'}</label>
+          <input id="foto" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={enviandoFoto} onChange={(e) => {
+            const f = e.target.files?.[0]; e.target.value = ''; if (f) enviarFoto(f);
           }} />
-          <Button variant="ghost" onClick={() => setFoto(null)}>Remover</Button>
+          {foto && <Button variant="ghost" disabled={enviandoFoto} onClick={removerFoto}>Remover</Button>}
         </div>
       </div></Reveal>
 
