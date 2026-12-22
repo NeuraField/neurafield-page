@@ -15,8 +15,6 @@ router.use('/pedidos', require('./orders.routes'));
 router.use('/pagamentos', require('./payments.routes'));
 router.use('/manager', require('./manager.routes'));
 router.use('/seguranca', require('./security.routes'));
-router.use('/api-keys', require('./apiKeys.routes'));
-router.use('/plugins', require('./plugins.routes'));
 router.use('/neuraflow', require('./neuraflow.routes'));
 router.use('/suporte', require('./support.routes'));
 router.use('/nf-painel', require('./painel.routes'));

@@ -35,15 +35,11 @@ exports.resumo = async (req, res) => {
     `SELECT id, status, total_centavos, pago_em, created_at FROM orders
      WHERE user_id = $1 ORDER BY created_at DESC LIMIT 10`, [req.user.id]);
 
-  const { rows: [chaves] } = await db.query(
-    'SELECT count(*)::int AS total FROM api_keys WHERE user_id = $1 AND revogada_em IS NULL', [req.user.id]);
-
   const dona = users.contaDaNF(req.user);
   res.json({
     plano: dona ? { slug: users.PLANO_MAXIMO, expiraEm: null } : { slug: req.user.plano, expiraEm: req.user.plano_expira_em },
     estatisticas: {
       produtosAtivos: produtos.filter((p) => p.status === 'ativo').length,
-      apiKeys: chaves.total,
       pedidos: atividade.length,
     },
     produtos: produtos.map((p) => ({

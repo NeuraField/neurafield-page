@@ -1,6 +1,6 @@
 /** Abas do menu lateral e do menu da conta. Para criar uma aba nova, adicione aqui e em App.tsx. */
 import {
-  Accessibility, ChartLine, CreditCard, KeyRound, LayoutGrid, Link2, Plug, Receipt, Shield, ShoppingBag, SlidersHorizontal, User, Users,
+  Accessibility, ChartLine, CreditCard, LayoutGrid, Link2, Receipt, Shield, ShoppingBag, SlidersHorizontal, User, Users,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -25,6 +25,4 @@ export const SETTINGS: NavItem[] = [
   { to: '/conta/seguranca', label: 'Privacidade e segurança', icon: Shield, sub: '2FA, chaves de acesso e dados' },
   { to: '/conta/pedidos', label: 'Pedidos e pagamentos', icon: Receipt, sub: 'Compras e status de pagamento' },
   { to: '/conta/planos', label: 'Planos', icon: CreditCard, sub: 'Planos e pacotes' },
-  { to: '/conta/api-keys', label: 'API Keys', icon: KeyRound, sub: 'Integração com sites permitidos' },
-  { to: '/conta/plugins', label: 'Plugins e extensões', icon: Plug, sub: 'Recursos adicionais do site' },
 ];

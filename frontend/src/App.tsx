@@ -30,8 +30,6 @@ const Acessibilidade = lazy(() => import('./pages/conta/Acessibilidade'));
 const Seguranca = lazy(() => import('./pages/conta/Seguranca'));
 const Pedidos = lazy(() => import('./pages/conta/Pedidos'));
 const Planos = lazy(() => import('./pages/conta/Planos'));
-const ApiKeys = lazy(() => import('./pages/conta/ApiKeys'));
-const Plugins = lazy(() => import('./pages/conta/Plugins'));
 const Termos = lazy(() => import('./pages/legal/Termos'));
 const Privacidade = lazy(() => import('./pages/legal/Privacidade'));
 const VerificarEmail = lazy(() => import('./pages/auth/VerificarEmail'));
@@ -65,8 +63,6 @@ const router = createBrowserRouter([
       { path: '/conta/seguranca', element: <Page auth><Seguranca /></Page> },
       { path: '/conta/pedidos', element: <Page auth><Pedidos /></Page> },
       { path: '/conta/planos', element: <Page><Planos /></Page> },
-      { path: '/conta/api-keys', element: <Page auth><ApiKeys /></Page> },
-      { path: '/conta/plugins', element: <Page auth><Plugins /></Page> },
       { path: '/termos', element: <Page><Termos /></Page> },
       { path: '/privacidade', element: <Page><Privacidade /></Page> },
       { path: '*', element: <Page><NotFound /></Page> },

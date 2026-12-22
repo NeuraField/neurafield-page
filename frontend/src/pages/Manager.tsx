@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { AtSign, BarChart3, Bot, Brain, ChevronRight, KeyRound, Lock, Megaphone, Package, Plug, Shield } from 'lucide-react';
+import { AtSign, BarChart3, Bot, Brain, ChevronRight, Lock, Megaphone, Package, Receipt, Shield, User } from 'lucide-react';
 import { ManagerNav } from '../components/manager/ManagerNav';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { Button } from '../components/ui/Button';
@@ -76,7 +76,6 @@ export default function Manager() {
           <StaggerItem className="stat"><b><AnimatedNumber pad={1} value={user!.produtos.length} /></b><span>Produtos ativos</span></StaggerItem>
           <StaggerItem className="stat"><b style={{ fontSize: 24 }}>{capitalize(resumo?.plano.slug || user!.plano)}</b>
             <span>Plano{resumo?.plano.expiraEm ? ` · até ${date(resumo.plano.expiraEm)}` : ''}</span></StaggerItem>
-          <StaggerItem className="stat"><b>{s ? <AnimatedNumber pad={1} value={s.apiKeys} /> : '—'}</b><span>API Keys ativas</span></StaggerItem>
           <StaggerItem className="stat"><b>{s ? <AnimatedNumber pad={1} value={s.pedidos} /> : '—'}</b><span>Pedidos recentes</span></StaggerItem>
         </Stagger>
 
@@ -156,7 +155,7 @@ export default function Manager() {
             </Reveal>
             <Reveal className="panel">
               <h2>Atalhos</h2>
-              {([['/conta/api-keys', KeyRound, 'API Keys'], ['/conta/plugins', Plug, 'Plugins e extensões'], ['/conta/seguranca', Shield, 'Privacidade e segurança']] as const)
+              {([['/conta/perfil', User, 'Minha conta'], ['/conta/pedidos', Receipt, 'Pedidos e pagamentos'], ['/conta/seguranca', Shield, 'Privacidade e segurança']] as const)
                 .map(([to, Icon, label]) => (
                   <Link key={to} className="list-row" to={to}><Icon className="icon" style={{ color: 'var(--accent)' }} />
                     <strong style={{ flex: 1 }}>{label}</strong><ChevronRight className="icon icon-sm" /></Link>
