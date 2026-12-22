@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { BadgeCheck, Upload } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { BotaoReenviar } from '../../components/layout/AvisoEmail';
 import { PasswordField } from '../../components/ui/PasswordField';
@@ -92,11 +92,65 @@ export default function Perfil() {
         </div>
       </form></Reveal>
 
-      <Reveal delay={0.2} className="panel panel-danger row-between" style={{ flexDirection: 'row' }}>
-        <div style={{ maxWidth: 520 }}><h2>Excluir conta</h2>
-          <p className="card-text">Apaga sua conta e todos os dados permanentemente. Essa ação não pode ser desfeita.</p></div>
-        <Button variant="danger" onClick={() => toast('A exclusão de conta será ligada ao backend em breve.')}>Excluir minha conta</Button>
-      </Reveal>
+      <Reveal delay={0.2}><ExcluirConta /></Reveal>
+    </div>
+  );
+}
+
+/**
+ * Exclusão da conta de verdade: senha, código do 2º fator (se ligado) e digitar EXCLUIR.
+ * O backend cancela as assinaturas, apaga os dados dos produtos e da conta; pedidos pagos ficam sem nome nem e-mail.
+ */
+function ExcluirConta() {
+  const { user, logout, isDemo } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [aberto, setAberto] = useState(false);
+  const [f, setF] = useState({ senha: '', codigo: '', confirmacao: '' });
+  const [excluindo, setExcluindo] = useState(false);
+
+  const excluir = async (e: FormEvent) => {
+    e.preventDefault();
+    if (isDemo) return toast('Modo demonstração: conecte o backend para excluir.');
+    setExcluindo(true);
+    try {
+      const r = await api.usuario.excluirConta({ senha: f.senha, confirmacao: f.confirmacao.trim().toUpperCase(),
+        ...(user?.twoFactorAtivo ? { codigo: f.codigo } : {}) });
+      logout();
+      toast(r.mensagem, 'success');
+      navigate('/', { replace: true });
+    } catch (err) { toast((err as Error).message, 'error'); } finally { setExcluindo(false); }
+  };
+
+  return (
+    <div className="panel panel-danger">
+      <div className="row-between" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+        <div style={{ maxWidth: 560 }}><h2>Excluir conta</h2>
+          <p className="card-text">Apaga sua conta e tudo o que você criou nos produtos (conversas, publicações, planilhas e memórias da IA)
+            e cancela as assinaturas. Não dá para desfazer. Pagamentos já feitos ficam guardados sem seu nome e e-mail, porque a lei fiscal exige.</p></div>
+        {!aberto && <Button variant="danger" onClick={() => setAberto(true)}>Excluir minha conta</Button>}
+      </div>
+      {aberto && (
+        <form onSubmit={excluir} style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 16 }}>
+          <p className="card-text" style={{ margin: 0 }}>Antes, se quiser, baixe uma cópia dos seus dados em <Link className="link" to="/conta/seguranca">Segurança</Link>.</p>
+          <PasswordField icon={false} label="Sua senha" autoComplete="current-password" required value={f.senha}
+            onChange={(e) => setF((x) => ({ ...x, senha: e.target.value }))} />
+          {user?.twoFactorAtivo && (
+            <div className="field"><label htmlFor="ex-codigo">Código do app autenticador (ou um código de recuperação)</label>
+              <input id="ex-codigo" className="input" required autoComplete="one-time-code" maxLength={20} value={f.codigo}
+                onChange={(e) => setF((x) => ({ ...x, codigo: e.target.value }))} /></div>
+          )}
+          <div className="field"><label htmlFor="ex-conf">Digite <b>EXCLUIR</b> para confirmar</label>
+            <input id="ex-conf" className="input" required autoComplete="off" value={f.confirmacao}
+              onChange={(e) => setF((x) => ({ ...x, confirmacao: e.target.value }))} /></div>
+          <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+            <Button type="submit" variant="danger" loading={excluindo} disabled={f.confirmacao.trim().toUpperCase() !== 'EXCLUIR'}>
+              Excluir minha conta para sempre</Button>
+            <Button type="button" variant="ghost" onClick={() => { setAberto(false); setF({ senha: '', codigo: '', confirmacao: '' }); }}>Cancelar</Button>
+          </div>
+          {excluindo && <p className="card-text" style={{ margin: 0 }}>Isso pode levar até um minuto se os produtos estiverem acordando…</p>}
+        </form>
+      )}
     </div>
   );
 }

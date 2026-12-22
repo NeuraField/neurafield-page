@@ -1,0 +1,78 @@
+/**
+ * Exclusão da conta (LGPD, art. 18). Ordem:
+ *   1. confere a senha (e o 2º fator, se ligado);
+ *   2. cancela as assinaturas no Mercado Pago: se não der, para aqui (nunca apagar e continuar cobrando);
+ *   3. pede à neura-api para apagar tudo dos produtos (canais, conversas, posts, planilhas, memórias);
+ *   4. apaga os dados da conta no site. Pedidos e assinaturas são registros fiscais e ficam guardados por 5 anos,
+ *      então, se existirem, a conta é anonimizada (sem nome, e-mail, senha nem foto) em vez de apagada.
+ */
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
+const db = require('../db');
+const env = require('../config/env');
+const cargos = require('../config/cargos');
+const seg = require('./seguranca.service');
+const mp = require('./mercadopago.service');
+const neuraflow = require('./neuraflow.service');
+const emailService = require('./email.service');
+const AppError = require('../utils/AppError');
+
+// Tudo que é só da conta (o que tem ON DELETE CASCADE apaga sozinho quando a conta some de vez)
+const TABELAS_DA_CONTA = ['password_resets', 'user_products', 'api_keys', 'product_settings', 'recovery_codes', 'passkeys',
+  'auth_challenges', 'security_events', 'user_backups', 'email_verificacoes', 'depoimentos', 'support_tickets'];
+
+exports.excluir = async (user, { senha, codigo }) => {
+  if (cargos.cargoDe(user) === 'dono') {
+    throw new AppError('A conta do dono não pode ser excluída pelo site. Tire o e-mail de ADMIN_EMAILS no Render primeiro.', 409);
+  }
+  await seg.confereSenha(user.id, senha);
+  if (user.two_factor_ativo && !(await seg.segundoFator(user.id, codigo))) {
+    throw new AppError('Código de verificação incorreto.', 422, 'codigo');
+  }
+
+  // 2. Assinaturas: parar as cobranças antes de qualquer coisa
+  const { rows: subs } = await db.query(
+    `SELECT id, gateway_preapproval_id FROM subscriptions WHERE user_id = $1 AND status IN ('pendente', 'ativa', 'pausada')`, [user.id]);
+  for (const s of subs) {
+    if (s.gateway_preapproval_id && mp.configurado()) {
+      try { await mp.cancelarAssinatura(s.gateway_preapproval_id); }
+      catch (err) {
+        console.error('❌ Exclusão de conta: não deu para cancelar a assinatura no Mercado Pago:', err.message);
+        throw new AppError('Não foi possível cancelar sua assinatura agora, então a conta não foi excluída. Tente de novo em instantes.', 502);
+      }
+    }
+    await db.query(`UPDATE subscriptions SET status = 'cancelada', cancelada_em = now(), updated_at = now() WHERE id = $1`, [s.id]);
+  }
+
+  // 3. Dados dos produtos (a neura-api pode estar dormindo no plano grátis: espera até 90 s)
+  try {
+    await neuraflow.chamar('DELETE', '/v1/neura/conta', { user, tempo: 90_000 });
+  } catch (err) {
+    if (env.isProd) {
+      console.error('❌ Exclusão de conta: a neura-api não apagou os dados:', err.message);
+      throw new AppError('Os produtos estão fora do ar agora, então a conta não foi excluída. Tente de novo em alguns minutos.', 503);
+    }
+    console.warn(`⚠️  neura-api fora do ar (${err.message}); fora de produção a exclusão segue sem ela.`);
+  }
+
+  // 4. Dados da conta no site
+  const { email, nome } = user;
+  await db.transaction(async (q) => {
+    const { rows } = await q.query(
+      `SELECT (SELECT count(*) FROM orders WHERE user_id = $1) + (SELECT count(*) FROM subscriptions WHERE user_id = $1) AS n`, [user.id]);
+    for (const t of TABELAS_DA_CONTA) await q.query(`DELETE FROM ${t} WHERE user_id = $1`, [user.id]);
+    if (Number(rows[0].n) === 0) {
+      await q.query('DELETE FROM users WHERE id = $1', [user.id]);
+      return;
+    }
+    const senhaInutil = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 4);
+    await q.query(
+      `UPDATE users SET nome = 'Conta excluída', email = $2, senha_hash = $3, foto_url = NULL, cargo = NULL, ativo = false,
+         email_verificado = false, plano = 'gratuito', plano_expira_em = NULL, preferencias = '{}'::jsonb,
+         two_factor_ativo = false, two_factor_secret = NULL, ultimo_login_em = NULL, sessao_versao = sessao_versao + 1
+       WHERE id = $1`,
+      [user.id, `excluida-${user.id}@conta-excluida.invalid`, senhaInutil]);
+  });
+
+  emailService.enviarContaExcluida({ email, nome }).catch(() => {});
+};

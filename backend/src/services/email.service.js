@@ -106,6 +106,18 @@ exports.enviarNovaParceria = (para, p, porte) => enviar({
   }),
 });
 
+/** Confirmação de que a conta foi excluída (vai para o e-mail antigo, antes de ele ser apagado). */
+exports.enviarContaExcluida = ({ email, nome }) => enviar({
+  para: email,
+  assunto: 'Sua conta na NeuraField foi excluída',
+  html: modelo({
+    titulo: `Até logo, ${nome.split(' ')[0]}`,
+    paragrafos: ['Sua conta na NeuraField foi excluída, junto com o que você criou nos produtos (conversas, publicações, planilhas e memórias da IA).',
+      'Assinaturas foram canceladas e não haverá novas cobranças. Os registros dos pagamentos já feitos ficam guardados sem o seu nome e e-mail, porque a lei fiscal exige.',
+      'Se não foi você que pediu, responda este e-mail.'],
+  }),
+});
+
 const dataBR = (d) => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
 exports.enviarTesteComecou = (user, dias) => enviar({

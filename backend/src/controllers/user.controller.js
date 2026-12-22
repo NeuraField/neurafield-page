@@ -86,3 +86,8 @@ exports.comecarTeste = async (req, res) => {
   require('../services/email.service').enviarTesteComecou(atualizado, env.TESTE_DIAS).catch(() => {});
   res.status(201).json({ usuario: await publico(atualizado) });
 };
+
+exports.excluirConta = async (req, res) => {
+  await require('../services/conta.service').excluir(req.user, req.body);
+  res.json({ mensagem: 'Sua conta foi excluída. Sentiremos sua falta!' });
+};

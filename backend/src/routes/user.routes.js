@@ -4,6 +4,7 @@ const s = require('../validators/schemas');
 const validar = require('../middlewares/validate');
 const { autenticar, exigirPermissao } = require('../middlewares/auth');
 const a = require('../utils/asyncHandler');
+const limite = require('../middlewares/rateLimit');
 
 router.use(autenticar);
 router.get('/perfil', a(c.perfil));
@@ -13,6 +14,8 @@ router.post('/teste-gratis', a(c.comecarTeste));
 router.post('/verificar-email/reenviar', a(c.reenviarConfirmacao));
 router.put('/preferencias', validar(s.preferencias), a(c.salvarPreferencias));
 router.get('/', exigirPermissao('usuarios'), a(c.listar));
+// Exclusão da conta: senha + 2º fator (se ligado) + digitar EXCLUIR. Limite de tentativas igual ao do login.
+router.delete('/conta', limite.auth, validar(s.excluirConta), a(c.excluirConta));
 // TODO: router.post('/foto', upload.single('foto'), a(c.enviarFoto));
 
 module.exports = router;

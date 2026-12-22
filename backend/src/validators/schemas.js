@@ -30,6 +30,11 @@ exports.login2fa = z.object({ etapa: z.string().min(20).max(1000), codigo: codig
 exports.confirmar2fa = z.object({ codigo: codigo2fa });
 exports.desligar2fa = z.object({ senha: senhaAtual, codigo: codigo2fa });
 exports.soSenha = z.object({ senha: senhaAtual });
+exports.excluirConta = z.object({
+  senha: senhaAtual,
+  codigo: z.string().trim().max(20).optional(),
+  confirmacao: z.literal('EXCLUIR', { error: 'Digite EXCLUIR para confirmar' }),
+});
 const respostaWebauthn = z.object({ id: z.string().max(1500) }).passthrough();
 exports.loginPasskey = z.object({ desafioId: z.string().uuid(), resposta: respostaWebauthn });
 exports.registroPasskey = z.object({ desafioId: z.string().uuid(), resposta: respostaWebauthn,
