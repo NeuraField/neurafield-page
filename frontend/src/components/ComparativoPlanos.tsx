@@ -5,6 +5,11 @@ import { api } from '../lib/api';
 import type { TabelaPlanos } from '../lib/neura';
 
 const n = (v: number) => v.toLocaleString('pt-BR');
+const NOME_REDE: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok' };
+const redes = (w: { redes: number; tipos_redes?: string[] }) => {
+  const tipos = (w.tipos_redes || ['instagram', 'tiktok']).map((r) => NOME_REDE[r] || r);
+  return `${tipos.length === 1 ? `Só ${tipos[0]}` : tipos.join(' e ')} · ${n(w.redes)} conta${w.redes > 1 ? 's' : ''}`;
+};
 const sim = (v: boolean) => (v ? <Check className="icon icon-sm" aria-label="Sim" /> : <Minus className="icon icon-sm" aria-label="Não" />);
 
 export function ComparativoPlanos() {
@@ -35,7 +40,7 @@ export function ComparativoPlanos() {
     ['NeuraSheet: fontes de dados (buscar/receber do seu site)', n(e.neurasheet.fontes), n(c.neurasheet.fontes)],
     ['NeuraSheet: busca automática de dados', sim(e.neurasheet.busca_automatica), sim(c.neurasheet.busca_automatica)],
     ['NeuraWave: posts agendados por mês', n(e.neurawave.posts_mes), n(c.neurawave.posts_mes)],
-    ['NeuraWave: redes conectadas', n(e.neurawave.redes), n(c.neurawave.redes)],
+    ['NeuraWave: onde posta', redes(e.neurawave), redes(c.neurawave)],
     ['NeuraWave: aprende com os resultados dos posts', sim(e.neurawave.aprender_com_resultados), sim(c.neurawave.aprender_com_resultados)],
     ['Backups automáticos guardados por', `${e.backup_dias} dias`, `${c.backup_dias} dias`],
     ['Suporte', e.suporte, c.suporte],

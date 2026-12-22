@@ -14,7 +14,7 @@ export interface RecursosPlano {
   prompts: { global_max: number; produto_max: number };
   neurabot: { canais: number; historico_dias: number };
   neurasheet: { max_mb: number; max_arquivos: number; versoes: number; fontes: number; busca_automatica: boolean; criar_com_ia: boolean };
-  neurawave: { posts_mes: number; redes: number; aprender_com_resultados: boolean };
+  neurawave: { posts_mes: number; redes: number; tipos_redes?: string[]; aprender_com_resultados: boolean };
   backup_dias: number;
   suporte: string;
 }
