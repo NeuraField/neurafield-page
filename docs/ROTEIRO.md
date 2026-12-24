@@ -30,7 +30,7 @@ de cada serviço no [README](../README.md).
 **No ar**
 - Banco no **Neon**, região AWS US East 1 (N. Virginia).
 - API no **Render**: `https://neurafield-api-fc01.onrender.com` (Blueprint do `render.yaml`).
-- Site na **Vercel**: `https://neurafield-plataform.vercel.app`, com `VITE_API_URL` apontando para a API.
+- Site no **Cloudflare** (Worker `neurafield-page`) em `https://neurafield.com.br` (www redireciona para cá), com `VITE_API_URL` apontando para a API. Reserva: `https://neurafield-page.neurafield-official.workers.dev`. A Vercel foi desativada.
 - Monitor do **UptimeRobot** em `/health` a cada 5 min, para a API grátis do Render não dormir.
   O site também acorda a API ao abrir e mostra "Conectando ao servidor…" quando ela demora.
 
