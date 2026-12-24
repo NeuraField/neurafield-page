@@ -30,6 +30,18 @@ async function paraJpeg(arquivo: File): Promise<Blob> {
   return new Promise((ok, falha) => canvas.toBlob((b) => (b ? ok(b) : falha(new Error('Falha ao converter a imagem.'))), 'image/jpeg', 0.9));
 }
 
+/** Duração do vídeo em segundos (0 se o navegador não conseguir ler). */
+function duracao(arquivo: File): Promise<number> {
+  return new Promise((ok) => {
+    const v = document.createElement('video');
+    const url = URL.createObjectURL(arquivo);
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => { ok(Number.isFinite(v.duration) ? v.duration : 0); URL.revokeObjectURL(url); };
+    v.onerror = () => { ok(0); URL.revokeObjectURL(url); };
+    v.src = url;
+  });
+}
+
 /** PUT direto no armazenamento, com progresso (fetch não informa progresso de envio). */
 function enviar(url: string, cabecalhos: Record<string, string>, corpo: Blob, progresso: (p: number) => void) {
   return new Promise<void>((ok, falha) => {
@@ -43,7 +55,11 @@ function enviar(url: string, cabecalhos: Record<string, string>, corpo: Blob, pr
   });
 }
 
-export function EscolherMidia({ rede, midia, onMidia }: { rede: Rede; midia: Midia | null; onMidia: (m: Midia | null) => void }) {
+export function EscolherMidia({ rede, midia, onMidia, maxSegundos }: {
+  rede: Rede; midia: Midia | null; onMidia: (m: Midia | null) => void;
+  /** TikTok: duração máxima que a conta aceita (vem da consulta do criador). */
+  maxSegundos?: number;
+}) {
   const [status, setStatus] = useState<StatusEnvioMidia | null>(null);
   const [progresso, setProgresso] = useState<number | null>(null);
   const [erro, setErro] = useState('');
@@ -65,6 +81,12 @@ export function EscolherMidia({ rede, midia, onMidia }: { rede: Rede; midia: Mid
     if (!video && !arquivo.type.startsWith('image/')) { setErro('Escolha uma imagem ou um vídeo MP4/MOV.'); return; }
     if (rede === 'tiktok' && !video) { setErro('No TikTok, escolha um vídeo (MP4 ou MOV).'); return; }
     try {
+      if (video && maxSegundos) {
+        const s = await duracao(arquivo);
+        if (s > maxSegundos) {
+          throw new Error(`Sua conta do TikTok aceita vídeos de até ${maxSegundos >= 120 ? `${Math.floor(maxSegundos / 60)} min` : `${maxSegundos} s`}. Esse tem ${Math.round(s)} s.`);
+        }
+      }
       setProgresso(0);
       const corpo = video ? arquivo : await paraJpeg(arquivo);
       const tipo = video ? arquivo.type : 'image/jpeg';

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { BarChart3, CalendarClock, Copy, ExternalLink, MessageSquareOff, RefreshCw, Sparkles } from 'lucide-react';
 import { EscolherMidia, PreviaPost, type Midia } from '../../components/manager/MidiaPost';
 import { ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
+import { OPCOES_TIKTOK_INICIAIS, OpcoesTikTokForm, faltaNoTikTok } from '../../components/manager/TikTokPostar';
 import { Button } from '../../components/ui/Button';
 import { Switch } from '../../components/ui/Switch';
 import { useSound } from '../../context/SoundContext';
@@ -11,7 +12,7 @@ import { useToast } from '../../context/ToastContext';
 import { api } from '../../lib/api';
 import { date, dateTime } from '../../lib/format';
 import type {
-  Briefing, Canal, Desempenho as DadosDesempenho, OpcoesConexao, PlanoConteudo, PostAgendado, PostGerado, Rede, StatusPost,
+  Briefing, Canal, CriadorTikTok, Desempenho as DadosDesempenho, OpcoesTikTok, OpcoesConexao, PlanoConteudo, PostAgendado, PostGerado, Rede, StatusPost,
 } from '../../lib/neuraflow';
 
 const ABAS = [
@@ -176,6 +177,9 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
   const [hashtags, setHashtags] = useState(rascunho?.hashtags.join(' ') || '');
   const [midia, setMidia] = useState<Midia | null>(null);
   const [contas, setContas] = useState<Canal[]>([]);
+  const [criador, setCriador] = useState<CriadorTikTok | null>(null);
+  const [erroCriador, setErroCriador] = useState('');
+  const [opcoesTt, setOpcoesTt] = useState<OpcoesTikTok>(OPCOES_TIKTOK_INICIAIS);
   const [quando, setQuando] = useState(daquiAUmaHora);
   const [ocultar, setOcultar] = useState(marca.ocultar_comentarios);
   const [liberarCom, setLiberarCom] = useState(marca.liberar_com);
@@ -184,11 +188,19 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
   const carregar = () => api.neuraflow.wave.posts().then(setPosts).catch((e) => toast(e.message, 'error'));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void carregar(); onUsado(); api.neuraflow.canais.listar().then(setContas).catch(() => {}); }, []);
-  const conta = contas.find((c) => c.tipo === rede)?.nome || null;
+  const conta = (rede === 'tiktok' && criador?.usuario) || contas.find((c) => c.tipo === rede)?.nome || null;
+  // Regra do TikTok: consultar a conta antes de mostrar a tela de postar (e de novo a cada vez que ela abre)
+  useEffect(() => {
+    if (rede !== 'tiktok') return;
+    setErroCriador(''); setCriador(null);
+    api.neuraflow.wave.criadorTikTok().then(setCriador).catch((e) => setErroCriador((e as Error).message));
+  }, [rede]);
+  const faltaTt = rede === 'tiktok' ? (criador ? faltaNoTikTok(opcoesTt) : 'Aguarde a sua conta do TikTok carregar.') : null;
 
   const agendar = async (e: FormEvent) => {
     e.preventDefault();
     if (!midia) { play('error'); toast('Escolha a imagem ou o vídeo do post.', 'error'); return; }
+    if (faltaTt) { play('error'); toast(faltaTt, 'error'); return; }
     setSalvando(true);
     try {
       await api.neuraflow.wave.agendar({
@@ -197,9 +209,12 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
         agendado_para: new Date(quando).toISOString(),
         ocultar_comentarios: ocultar,
         liberar_com: rede === 'instagram' && ocultar && liberarCom > 0 ? liberarCom : null,
+        tiktok: rede === 'tiktok' ? opcoesTt : null,
       });
-      play('submit'); toast('Post agendado!', 'success');
-      setLegenda(''); setHashtags(''); setMidia(null); void carregar();
+      play('submit');
+      toast(rede === 'tiktok' ? 'Agendado! Depois de publicado, o TikTok pode levar alguns minutos para mostrar o vídeo no seu perfil.'
+        : 'Post agendado!', 'success');
+      setLegenda(''); setHashtags(''); setMidia(null); setOpcoesTt(OPCOES_TIKTOK_INICIAIS); void carregar();
     } catch (err) { play('error'); toast((err as Error).message, 'error'); } finally { setSalvando(false); }
   };
 
@@ -224,24 +239,24 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
             <textarea id="nw-legenda" className="textarea" rows={5} required maxLength={2200} value={legenda} onChange={(e) => setLegenda(e.target.value)} /></div>
           <div className="field"><label htmlFor="nw-hashtags">Hashtags</label>
             <input id="nw-hashtags" className="input" value={hashtags} onChange={(e) => setHashtags(e.target.value)} placeholder="#padaria #docesdenatal" /></div>
-          <EscolherMidia rede={rede} midia={midia} onMidia={setMidia} />
-          <label className="check-row">
-            <input type="checkbox" checked={ocultar} onChange={(e) => setOcultar(e.target.checked)} />
-            <span>Publicar com os comentários escondidos</span>
-          </label>
+          <EscolherMidia rede={rede} midia={midia} onMidia={setMidia} maxSegundos={rede === 'tiktok' ? criador?.max_segundos : undefined} />
+          {rede === 'tiktok' && <OpcoesTikTokForm criador={criador} erro={erroCriador} valor={opcoesTt} onChange={setOpcoesTt} />}
+          {rede === 'instagram' && (
+            <label className="check-row">
+              <input type="checkbox" checked={ocultar} onChange={(e) => setOcultar(e.target.checked)} />
+              <span>Publicar com os comentários escondidos</span>
+            </label>
+          )}
           {ocultar && rede === 'instagram' && (
             <div className="field"><label htmlFor="nw-liberar">Reabrir os comentários quando passar de quantas curtidas? (0 = só manualmente)</label>
               <input id="nw-liberar" className="input" type="number" min={0} style={{ maxWidth: 160 }} value={liberarCom}
                 onChange={(e) => setLiberarCom(Math.max(0, Number(e.target.value) || 0))} /></div>
           )}
-          {ocultar && rede === 'tiktok' && (
-            <p className="field-hint">No TikTok os comentários só podem ser escolhidos na hora de publicar: depois, abra pelo app.</p>
-          )}
           {rede === 'instagram' && (
             <p className="field-hint">Para esconder também o número de curtidas: no app do Instagram, abra o post → ⋯ → “Ocultar número de curtidas”.
               O Instagram não deixa apps fazerem isso.</p>
           )}
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando} disabled={!midia}><CalendarClock className="icon" />Aprovar e agendar</Button></div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando} disabled={!midia || Boolean(faltaTt)}><CalendarClock className="icon" />Aprovar e agendar</Button></div>
         </form>
       </div>
       <div className="col-side">

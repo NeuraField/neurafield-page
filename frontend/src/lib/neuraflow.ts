@@ -184,6 +184,20 @@ export interface NovoPost {
   agendado_para: string;
   ocultar_comentarios?: boolean;
   liberar_com?: number | null;
+  /** Obrigatório no TikTok: o que o cliente escolheu na tela de postar. */
+  tiktok?: OpcoesTikTok | null;
+}
+
+export type PrivacidadeTikTok = 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'FOLLOWER_OF_CREATOR' | 'SELF_ONLY';
+export interface OpcoesTikTok {
+  privacidade: PrivacidadeTikTok | '';
+  comentarios: boolean; dueto: boolean; costura: boolean;
+  divulgar: boolean; marca_propria: boolean; patrocinado: boolean;
+}
+/** A conta do TikTok e o que ela permite agora (consultado antes de mostrar a tela, regra do TikTok). */
+export interface CriadorTikTok {
+  apelido: string; usuario: string; foto: string; privacidades: PrivacidadeTikTok[];
+  comentarios_desligados: boolean; dueto_desligado: boolean; costura_desligada: boolean; max_segundos: number;
 }
 
 /** Envio de imagem/vídeo direto para o armazenamento da NF (link assinado, vale 15 min). */
