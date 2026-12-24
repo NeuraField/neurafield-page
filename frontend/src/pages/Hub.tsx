@@ -315,9 +315,6 @@ export default function Hub() {
           </Reveal>
         </section>
 
-        {/* ─── Depoimentos (aprovados pela equipe no painel) ─── */}
-        <Depoimentos />
-
         {/* ─── Perguntas frequentes ─── */}
         <section className="hub-sec faq-sec">
           <Reveal className="sec-head">
@@ -346,6 +343,9 @@ export default function Hub() {
             <p className="visao-assinatura">{NF.assinatura}</p>
           </Reveal>
         </section>
+
+        {/* ─── Depoimentos (aprovados pela equipe no painel) ─── */}
+        <Depoimentos />
 
         {/* ─── Chamada final ─── */}
         <Reveal>

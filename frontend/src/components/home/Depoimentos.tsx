@@ -21,6 +21,19 @@ function Estrelas({ nota, tamanho = 16 }: { nota: number; tamanho?: number }) {
   );
 }
 
+/** A partir de quantos depoimentos a lista vira carrossel em loop (com menos, fica em grade parada). */
+const CARROSSEL_MIN = 3;
+
+function Cartao({ d }: { d: Depoimento }) {
+  return (
+    <>
+      <Estrelas nota={d.nota} />
+      <blockquote>{d.texto}</blockquote>
+      <p className="depo-autor"><strong>{d.nomeExibido}</strong>{d.detalhe && <span>{d.detalhe}</span>}</p>
+    </>
+  );
+}
+
 export function Depoimentos() {
   const { user } = useAuth();
   const toast = useToast();
@@ -68,16 +81,20 @@ export function Depoimentos() {
       </Reveal>
 
       {!lista && <div className="skeleton" style={{ height: 160 }} />}
-      {lista && lista.length > 0 && (
+      {lista && lista.length > 0 && lista.length < CARROSSEL_MIN && (
         <Stagger className="depo-grid">
-          {lista.map((d) => (
-            <StaggerItem key={d.id} className="depo-card">
-              <Estrelas nota={d.nota} />
-              <blockquote>{d.texto}</blockquote>
-              <p className="depo-autor"><strong>{d.nomeExibido}</strong>{d.detalhe && <span>{d.detalhe}</span>}</p>
-            </StaggerItem>
-          ))}
+          {lista.map((d) => <StaggerItem key={d.id} className="depo-card"><Cartao d={d} /></StaggerItem>)}
         </Stagger>
+      )}
+      {lista && lista.length >= CARROSSEL_MIN && (
+        // A lista vai duas vezes na faixa: quando a primeira metade sai pela esquerda, a segunda está no mesmo lugar e o loop não "pula".
+        <div className="depo-carrossel" aria-label="Depoimentos de clientes">
+          <div className="depo-faixa" style={{ animationDuration: `${lista.length * 9}s` }}>
+            {[...lista, ...lista].map((d, i) => (
+              <div key={`${d.id}-${i}`} className="depo-card" aria-hidden={i >= lista.length || undefined}><Cartao d={d} /></div>
+            ))}
+          </div>
+        </div>
       )}
       {lista && !lista.length && (
         <div className="depo-vazio"><MessageSquareQuote className="icon" aria-hidden /><p>Ainda não tem depoimentos publicados. Já usou algum produto da NF? Seja o primeiro a contar como foi.</p></div>

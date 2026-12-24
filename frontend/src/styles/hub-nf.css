@@ -135,5 +135,17 @@
 .depo-estrela-btn { background: none; border: 0; padding: 4px; cursor: pointer; color: var(--border-strong); border-radius: 6px; transition: transform var(--transition); }
 .depo-estrela-btn:hover { transform: scale(1.12); }
 .depo-estrela-btn svg { width: 28px; height: 28px; }
+/* Carrossel em loop: a faixa tem a lista duas vezes e anda metade da largura. Para ao passar o mouse ou focar. */
+.depo-carrossel { overflow: hidden; margin: 0 -8px; padding: 4px 8px;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.depo-faixa { display: flex; gap: 16px; width: max-content; animation: depo-rolar linear infinite; }
+.depo-faixa .depo-card { width: 340px; flex-shrink: 0; }
+.depo-carrossel:hover .depo-faixa, .depo-carrossel:focus-within .depo-faixa { animation-play-state: paused; }
+@keyframes depo-rolar { to { transform: translateX(calc(-50% - 8px)); } }
+@media (max-width: 640px) { .depo-faixa .depo-card { width: 280px; } }
+@media (prefers-reduced-motion: reduce) {
+  .depo-faixa { animation: none; }
+  .depo-carrossel { overflow-x: auto; mask-image: none; }
+}
 @media (max-width: 960px) { .depo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .depo-grid { grid-template-columns: 1fr; } }
