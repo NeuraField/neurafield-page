@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { ServidorAcordando } from './components/ui/ServidorAcordando';
 import { acordarApi } from './lib/api';
+import { recarregarPorVersaoNova } from './lib/carregarPagina';
 import { AuthProvider } from './context/AuthContext';
 import { PrefsProvider } from './context/PrefsContext';
 import { SoundProvider } from './context/SoundContext';
@@ -16,6 +17,9 @@ import './styles/marca.css';
 import './styles/hub-nf.css';
 
 acordarApi();
+
+// O Vite avisa quando um arquivo de uma versão antiga do site sumiu (deploy novo): recarrega uma vez.
+window.addEventListener('vite:preloadError', (e) => { if (recarregarPorVersaoNova()) e.preventDefault(); });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

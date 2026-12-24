@@ -1,0 +1,26 @@
+/**
+ * Carrega uma página sob demanda e se recupera de deploy novo.
+ *
+ * Cada deploy troca os nomes dos arquivos (RecuperarSenha-ABC.js vira RecuperarSenha-XYZ.js). Quem estava com o
+ * site aberto antes ainda tem a lista antiga e, ao abrir outra página, pede um arquivo que não existe mais.
+ * Quando isso acontece, recarregamos a página uma vez: o navegador pega a versão nova e segue normal.
+ * A marca no sessionStorage evita ficar recarregando sem parar se o problema for outro (ex.: sem internet).
+ */
+import { lazy, type ComponentType } from 'react';
+
+const CHAVE = 'nf.recarregou-versao';
+
+export function recarregarPorVersaoNova(): boolean {
+  const ultima = Number(sessionStorage.getItem(CHAVE) || 0);
+  if (Date.now() - ultima < 30_000) return false; // já tentou há pouco: deixa o erro aparecer
+  sessionStorage.setItem(CHAVE, String(Date.now()));
+  window.location.reload();
+  return true;
+}
+
+export function carregarPagina<T extends ComponentType<object>>(importar: () => Promise<{ default: T }>) {
+  return lazy(() => importar().catch((err) => {
+    if (recarregarPorVersaoNova()) return new Promise<never>(() => {}); // a página vai recarregar
+    throw err;
+  }));
+}

@@ -1,38 +1,40 @@
 /** Mapa de páginas do site. As páginas são carregadas sob demanda (cada uma vira um arquivo separado no build). */
-import { lazy, Suspense, type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { Loader2 } from 'lucide-react';
 import { AppShell } from './components/layout/AppShell';
+import { ErroPagina } from './components/layout/ErroPagina';
+import { carregarPagina } from './lib/carregarPagina';
 import { RequireAuth } from './components/layout/RequireAuth';
 import { usePrefs } from './context/PrefsContext';
 import { config } from './lib/config';
 
-const Hub = lazy(() => import('./pages/Hub'));
-const Place = lazy(() => import('./pages/Place'));
-const Partners = lazy(() => import('./pages/Partners'));
-const Collaborators = lazy(() => import('./pages/Collaborators'));
-const Manager = lazy(() => import('./pages/Manager'));
-const NeuraBot = lazy(() => import('./pages/manager/NeuraBot'));
-const NeuraSheet = lazy(() => import('./pages/manager/NeuraSheet'));
-const NeuraWave = lazy(() => import('./pages/manager/NeuraWave'));
-const Neura = lazy(() => import('./pages/manager/Neura'));
-const PainelNF = lazy(() => import('./pages/PainelNF'));
-const PagamentoResultado = lazy(() => import('./pages/PagamentoResultado'));
-const Checkout = lazy(() => import('./pages/Checkout'));
-const NotFound = lazy(() => import('./pages/NotFound'));
-const Login = lazy(() => import('./pages/auth/Login'));
-const Cadastro = lazy(() => import('./pages/auth/Cadastro'));
-const RecuperarSenha = lazy(() => import('./pages/auth/RecuperarSenha'));
-const RedefinirSenha = lazy(() => import('./pages/auth/RedefinirSenha'));
-const Perfil = lazy(() => import('./pages/conta/Perfil'));
-const Acessibilidade = lazy(() => import('./pages/conta/Acessibilidade'));
-const Seguranca = lazy(() => import('./pages/conta/Seguranca'));
-const Pedidos = lazy(() => import('./pages/conta/Pedidos'));
-const Planos = lazy(() => import('./pages/conta/Planos'));
-const Termos = lazy(() => import('./pages/legal/Termos'));
-const Privacidade = lazy(() => import('./pages/legal/Privacidade'));
-const VerificarEmail = lazy(() => import('./pages/auth/VerificarEmail'));
+const Hub = carregarPagina(() => import('./pages/Hub'));
+const Place = carregarPagina(() => import('./pages/Place'));
+const Partners = carregarPagina(() => import('./pages/Partners'));
+const Collaborators = carregarPagina(() => import('./pages/Collaborators'));
+const Manager = carregarPagina(() => import('./pages/Manager'));
+const NeuraBot = carregarPagina(() => import('./pages/manager/NeuraBot'));
+const NeuraSheet = carregarPagina(() => import('./pages/manager/NeuraSheet'));
+const NeuraWave = carregarPagina(() => import('./pages/manager/NeuraWave'));
+const Neura = carregarPagina(() => import('./pages/manager/Neura'));
+const PainelNF = carregarPagina(() => import('./pages/PainelNF'));
+const PagamentoResultado = carregarPagina(() => import('./pages/PagamentoResultado'));
+const Checkout = carregarPagina(() => import('./pages/Checkout'));
+const NotFound = carregarPagina(() => import('./pages/NotFound'));
+const Login = carregarPagina(() => import('./pages/auth/Login'));
+const Cadastro = carregarPagina(() => import('./pages/auth/Cadastro'));
+const RecuperarSenha = carregarPagina(() => import('./pages/auth/RecuperarSenha'));
+const RedefinirSenha = carregarPagina(() => import('./pages/auth/RedefinirSenha'));
+const Perfil = carregarPagina(() => import('./pages/conta/Perfil'));
+const Acessibilidade = carregarPagina(() => import('./pages/conta/Acessibilidade'));
+const Seguranca = carregarPagina(() => import('./pages/conta/Seguranca'));
+const Pedidos = carregarPagina(() => import('./pages/conta/Pedidos'));
+const Planos = carregarPagina(() => import('./pages/conta/Planos'));
+const Termos = carregarPagina(() => import('./pages/legal/Termos'));
+const Privacidade = carregarPagina(() => import('./pages/legal/Privacidade'));
+const VerificarEmail = carregarPagina(() => import('./pages/auth/VerificarEmail'));
 
 function Page({ children, auth }: { children: ReactNode; auth?: boolean }) {
   const fallback = <div className="empty" style={{ flex: 1 }}><Loader2 className="icon icon-lg spin" /></div>;
@@ -43,6 +45,7 @@ function Page({ children, auth }: { children: ReactNode; auth?: boolean }) {
 const router = createBrowserRouter([
   {
     element: <AppShell />,
+    errorElement: <ErroPagina />,
     children: [
       { path: '/', element: <Page><Hub /></Page> },
       { path: '/neuraplace', element: <Page><Place /></Page> },
