@@ -9,7 +9,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
-import { AtSign, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { PageHeader } from '../ui/PageHeader';
 import { PainelAcessibilidade, PainelMetricas, PainelPersonalizar } from './PaineisComuns';
@@ -17,7 +17,7 @@ import { PainelNeura } from './PainelNeura';
 import { ManagerNav } from './ManagerNav';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
-import { infoProduto, type ProdutoNeura, type UsoIA } from '../../lib/neuraflow';
+import type { ProdutoNeura, UsoIA } from '../../lib/neuraflow';
 import type { ProdutoSettings } from '../../lib/types';
 
 const COMUNS = [
@@ -78,7 +78,6 @@ export function ProdutoPage<A extends string>({ slug, nome, subtitulo, abas, aba
     acess.textoMaior && 'pp-texto-maior', acess.altoContraste && 'pp-contraste', acess.leituraSimples && 'pp-leitura',
     acess.reduzirAnimacoes && 'pp-sem-animacao', pers.densidade === 'compacta' && 'pp-compacto'].filter(Boolean).join(' ');
   const estilo = pers.cor ? ({ '--accent': pers.cor, '--accent-ink': '#10141a' } as CSSProperties) : undefined;
-  const info = infoProduto(slug);
 
   const tab = (id: string, label: string, ativo: boolean, onClick: () => void) => (
     <button key={id} type="button" role="tab" className="tab" aria-selected={ativo} onClick={onClick}>{label}</button>
@@ -100,7 +99,6 @@ export function ProdutoPage<A extends string>({ slug, nome, subtitulo, abas, aba
             <div className="notice notice-error"><p>Os produtos NeuraFlow estão fora do ar no momento. Tente em instantes.</p></div>
           )}
 
-          {info && info.redes.length > 0 && settings && <ContaGerenciada settings={settings} nome={nome} onEditar={() => setComum('personalizar')} />}
           {uso && <BarraUso uso={uso.produtos?.[slug] ? { ...uso, ...uso.produtos[slug] } : uso} nome={nome} />}
 
           <div className="tabs" role="tablist" aria-label={`Seções do ${nome}`}>
@@ -123,27 +121,6 @@ export function ProdutoPage<A extends string>({ slug, nome, subtitulo, abas, aba
         </div>
       </div>
     </MotionConfig>
-  );
-}
-
-/** A conta que o produto cuida (informada na compra). */
-function ContaGerenciada({ settings, nome, onEditar }: { settings: ProdutoSettings; nome: string; onEditar: () => void }) {
-  const c = settings.ativacao;
-  const redes: Record<string, string> = { whatsapp: 'WhatsApp', telegram: 'Telegram', instagram: 'Instagram', tiktok: 'TikTok' };
-  if (!c) {
-    return (
-      <div className="notice"><AtSign className="icon" />
-        <p>Diga qual conta o {nome} vai cuidar. <button type="button" className="link" onClick={onEditar}>Informar a conta</button></p></div>
-    );
-  }
-  return (
-    <div className="conta-card">
-      <AtSign className="icon" aria-hidden />
-      <div style={{ flex: 1 }}>
-        <strong>@{c.usuario}</strong> <span className="card-text">· {c.email} · {c.redes.map((r) => redes[r] || r).join(', ')}</span>
-      </div>
-      <button type="button" className="link" onClick={onEditar}>Alterar</button>
-    </div>
   );
 }
 

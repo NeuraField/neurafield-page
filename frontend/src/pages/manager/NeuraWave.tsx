@@ -409,6 +409,8 @@ function Contas() {
     catch (err) { toast((err as Error).message, 'error'); setIndo(null); }
   };
 
+  const conectada = (r: Rede) => canais.find((c) => c.tipo === r);
+
   const remover = async (c: Canal) => {
     if (!confirm(`Desconectar ${c.nome}? Posts agendados para essa rede vão falhar.`)) return;
     try { await api.neuraflow.canais.remover(c.id); toast('Conta desconectada.'); void carregar(); }
@@ -426,9 +428,25 @@ function Contas() {
                 ? 'Clique, entre com o seu Instagram (conta Profissional: Comercial ou Criador de conteúdo) e autorize. Você volta para cá já conectado.'
                 : 'Clique, entre com o seu TikTok e autorize. Você volta para cá já conectado.'}
             </p>
-            {opcoes?.[r]
-              ? <div><Button onClick={() => conectar(r)} loading={indo === r}>Conectar {NOMES[r]}</Button></div>
-              : <div className="notice notice-warn"><p>A conexão com o {NOMES[r]} está sendo liberada e chega em breve.</p></div>}
+            {r === 'instagram' && !conectada(r) && (
+              <details className="card-text" style={{ fontSize: 13.5 }}>
+                <summary style={{ cursor: 'pointer', color: 'var(--accent)' }}>Minha conta é pessoal. Como mudo para Profissional? (leva 30 segundos)</summary>
+                <ol style={{ margin: '8px 0 0 18px', display: 'grid', gap: 4 }}>
+                  <li>No app do Instagram, abra o seu perfil e toque em ☰ (menu, no canto de cima).</li>
+                  <li>Toque em <strong>Tipo de conta e ferramentas</strong> → <strong>Mudar para conta profissional</strong>.</li>
+                  <li>Escolha uma categoria (ex.: Padaria) e depois <strong>Empresa</strong> ou <strong>Criador de conteúdo</strong>. Os dois funcionam.</li>
+                  <li>Pronto: volte aqui e clique em Conectar Instagram. Você não perde seguidores nem posts, e é grátis.</li>
+                </ol>
+              </details>
+            )}
+            {conectada(r)
+              ? <div className="row" style={{ gap: 10 }}>
+                  <span className="tag tag-green tag-dot">Conectado como @{conectada(r)!.nome || conectada(r)!.externo_id}</span>
+                  {opcoes?.[r] && <Button variant="ghost" size="sm" onClick={() => conectar(r)} loading={indo === r}>Trocar conta</Button>}
+                </div>
+              : opcoes?.[r]
+                ? <div><Button onClick={() => conectar(r)} loading={indo === r}>Conectar {NOMES[r]}</Button></div>
+                : <div className="notice notice-warn"><p>A conexão com o {NOMES[r]} está sendo liberada e chega em breve.</p></div>}
           </div>
         ))}
         <p className="card-text" style={{ fontSize: 13 }}>
