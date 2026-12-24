@@ -186,6 +186,10 @@ export interface NovoPost {
   liberar_com?: number | null;
 }
 
+/** Envio de imagem/vídeo direto para o armazenamento da NF (link assinado, vale 15 min). */
+export interface EnvioMidia { url_envio: string; cabecalhos: Record<string, string>; url_publica: string; tipo_midia: 'imagem' | 'video' }
+export interface StatusEnvioMidia { disponivel: boolean; max_mb: { imagem: number; video: number }; tipos: string[] }
+
 export type StatusPost = 'agendado' | 'publicando' | 'processando' | 'publicado' | 'erro' | 'cancelado';
 
 export interface PostAgendado {

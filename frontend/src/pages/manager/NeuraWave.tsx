@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BarChart3, CalendarClock, Copy, ExternalLink, MessageSquareOff, RefreshCw, Sparkles } from 'lucide-react';
+import { EscolherMidia, PreviaPost, type Midia } from '../../components/manager/MidiaPost';
 import { ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
 import { Button } from '../../components/ui/Button';
 import { Switch } from '../../components/ui/Switch';
@@ -173,8 +174,8 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
   const [rede, setRede] = useState<Rede>(rascunho?.rede || 'instagram');
   const [legenda, setLegenda] = useState(rascunho?.legenda || '');
   const [hashtags, setHashtags] = useState(rascunho?.hashtags.join(' ') || '');
-  const [midia, setMidia] = useState('');
-  const [tipo, setTipo] = useState<'imagem' | 'video'>(rascunho?.rede === 'tiktok' ? 'video' : 'imagem');
+  const [midia, setMidia] = useState<Midia | null>(null);
+  const [contas, setContas] = useState<Canal[]>([]);
   const [quando, setQuando] = useState(daquiAUmaHora);
   const [ocultar, setOcultar] = useState(marca.ocultar_comentarios);
   const [liberarCom, setLiberarCom] = useState(marca.liberar_com);
@@ -182,21 +183,23 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
 
   const carregar = () => api.neuraflow.wave.posts().then(setPosts).catch((e) => toast(e.message, 'error'));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void carregar(); onUsado(); }, []);
+  useEffect(() => { void carregar(); onUsado(); api.neuraflow.canais.listar().then(setContas).catch(() => {}); }, []);
+  const conta = contas.find((c) => c.tipo === rede)?.nome || null;
 
   const agendar = async (e: FormEvent) => {
     e.preventDefault();
+    if (!midia) { play('error'); toast('Escolha a imagem ou o vídeo do post.', 'error'); return; }
     setSalvando(true);
     try {
       await api.neuraflow.wave.agendar({
-        rede, legenda, midia_url: midia, tipo_midia: rede === 'tiktok' ? 'video' : tipo,
+        rede, legenda, midia_url: midia.url, tipo_midia: midia.tipo,
         hashtags: hashtags.split(/[\s,]+/).filter(Boolean),
         agendado_para: new Date(quando).toISOString(),
         ocultar_comentarios: ocultar,
         liberar_com: rede === 'instagram' && ocultar && liberarCom > 0 ? liberarCom : null,
       });
       play('submit'); toast('Post agendado!', 'success');
-      setLegenda(''); setHashtags(''); setMidia(''); void carregar();
+      setLegenda(''); setHashtags(''); setMidia(null); void carregar();
     } catch (err) { play('error'); toast((err as Error).message, 'error'); } finally { setSalvando(false); }
   };
 
@@ -221,17 +224,7 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
             <textarea id="nw-legenda" className="textarea" rows={5} required maxLength={2200} value={legenda} onChange={(e) => setLegenda(e.target.value)} /></div>
           <div className="field"><label htmlFor="nw-hashtags">Hashtags</label>
             <input id="nw-hashtags" className="input" value={hashtags} onChange={(e) => setHashtags(e.target.value)} placeholder="#padaria #docesdenatal" /></div>
-          <div className="form-grid">
-            <div className="field"><label htmlFor="nw-midia">Link da imagem ou do vídeo</label>
-              <input id="nw-midia" className="input" type="url" required pattern="https://.*" value={midia} onChange={(e) => setMidia(e.target.value)}
-                placeholder="https://..." />
-              <span className="field-hint">Um link público (https), por exemplo do Google Drive público, Dropbox ou do seu site.</span></div>
-            {rede === 'instagram' && (
-              <div className="field"><label htmlFor="nw-tipo">Tipo</label>
-                <select id="nw-tipo" className="input" value={tipo} onChange={(e) => setTipo(e.target.value as 'imagem' | 'video')}>
-                  <option value="imagem">Imagem</option><option value="video">Vídeo (Reels)</option></select></div>
-            )}
-          </div>
+          <EscolherMidia rede={rede} midia={midia} onMidia={setMidia} />
           <label className="check-row">
             <input type="checkbox" checked={ocultar} onChange={(e) => setOcultar(e.target.checked)} />
             <span>Publicar com os comentários escondidos</span>
@@ -248,10 +241,11 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
             <p className="field-hint">Para esconder também o número de curtidas: no app do Instagram, abra o post → ⋯ → “Ocultar número de curtidas”.
               O Instagram não deixa apps fazerem isso.</p>
           )}
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando}><CalendarClock className="icon" />Agendar</Button></div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando} disabled={!midia}><CalendarClock className="icon" />Aprovar e agendar</Button></div>
         </form>
       </div>
       <div className="col-side">
+        <PreviaPost rede={rede} conta={conta} midia={midia} legenda={legenda} hashtags={hashtags} />
         <div className="panel">
           <h2>Próximos e recentes</h2>
           {!posts && <div className="skeleton" style={{ height: 120 }} />}

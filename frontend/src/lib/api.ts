@@ -5,7 +5,8 @@
  */
 import { config } from './config';
 import type {
-  AnaliseSheet, Aprendizados, Briefing, Canal, ConfigBot, Conversa, Mensagem, NovoPost, OpcoesConexao, PlanoConteudo, PostAgendado,
+  AnaliseSheet, Aprendizados, Briefing, Canal, ConfigBot, Conversa, EnvioMidia, Mensagem, NovoPost, OpcoesConexao, PlanoConteudo, PostAgendado,
+  StatusEnvioMidia,
   ProdutoNeura, RespostaChat, Desempenho, UsoIA, MetricasProduto,
 } from './neuraflow';
 import type {
@@ -294,6 +295,8 @@ export const api = {
     },
     wave: {
       plano: (b: Briefing) => request<PlanoConteudo>('POST', '/neuraflow/wave/plano', b),
+      statusMidia: () => request<StatusEnvioMidia>('GET', '/neuraflow/wave/midia'),
+      pedirEnvio: (tipo: string, tamanho: number) => request<EnvioMidia>('POST', '/neuraflow/wave/midia', { tipo, tamanho }),
       agendar: (p: NovoPost) => request<PostAgendado>('POST', '/neuraflow/wave/posts', p),
       posts: () => request<PostAgendado[]>('GET', '/neuraflow/wave/posts'),
       cancelar: (id: string) => request<{ status: string }>('DELETE', `/neuraflow/wave/posts/${id}`),
