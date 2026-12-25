@@ -80,7 +80,8 @@
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 
 /* ─── Parceiros e colaboradores ──────────────────────────── */
-.mono { width: 48px; height: 48px; flex: none; border-radius: var(--radius); display: flex; align-items: center; justify-content: center;
+/* Quadrado com ícone (cards do Manager e da NeuraSheet) */
+.icone-quadro { width: 48px; height: 48px; flex: none; border-radius: var(--radius); display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 17px; color: var(--text); background: var(--bg-card); border: 1px solid var(--border-strong); }
 .person { align-items: center; text-align: center; padding: 28px 20px 22px; }
 .person .avatar { width: 72px; height: 72px; font-size: 22px; }
@@ -262,3 +263,18 @@ a.list-row:hover { border-color: var(--border-strong); }
 .showcase-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .showcase-copy h2 { font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; line-height: 1.2; letter-spacing: -.6px; }
 @media (max-width: 1080px) { .showcase { grid-template-columns: 1fr; } }
+
+/* Ligar a verificação em duas etapas: QR à esquerda, passos à direita (empilha no celular) */
+.tfa-config { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 16px;
+  padding: 20px; border-radius: var(--radius-lg, 14px); border: 1px solid var(--border-strong); background: var(--bg-surface); }
+.tfa-qr { width: 200px; height: 200px; background: #fff; border-radius: 12px; padding: 8px; }
+.tfa-passos { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tfa-passos ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.tfa-chave { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.tfa-chave code { padding: 6px 10px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text); letter-spacing: 1px; overflow-wrap: anywhere; }
+.tfa-codigo { max-width: 180px; letter-spacing: 4px; font-size: 18px; }
+@media (max-width: 640px) { .tfa-config { grid-template-columns: 1fr; justify-items: center; } .tfa-passos { width: 100%; } }
+
+/* Texto monoespaçado: códigos, chaves e números que precisam alinhar */
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }

@@ -91,7 +91,7 @@ export default function Manager() {
                   const Icone = { neurabot: Bot, neurasheet: BarChart3, neurawave: Megaphone }[p.slug];
                   return (
                     <li key={p.slug} className="list-row">
-                      <span className="mono" style={{ width: 42, height: 42 }}><Icone className="icon" /></span>
+                      <span className="icone-quadro" style={{ width: 42, height: 42 }}><Icone className="icon" /></span>
                       <div style={{ flex: '1 1 180px' }}><strong>{p.nome}</strong>
                         <div className="card-text" style={{ fontSize: 12.5 }}>{p.descricao}</div></div>
                       {tem
@@ -117,7 +117,7 @@ export default function Manager() {
               <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {resumo?.produtos.map((p) => (
                   <li key={p.slug} className="list-row">
-                    <span className="mono" style={{ width: 46, height: 46 }}><Package className="icon" /></span>
+                    <span className="icone-quadro" style={{ width: 46, height: 46 }}><Package className="icon" /></span>
                     <div style={{ flex: '1 1 180px' }}><strong>{p.nome}</strong>
                       <div className="card-text" style={{ fontSize: 12.5 }}>
                         Desde {date(p.desde)}{p.expiraEm ? ` · renova em ${date(p.expiraEm)}` : ' · vitalício'}</div></div>

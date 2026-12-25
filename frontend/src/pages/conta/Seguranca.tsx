@@ -252,18 +252,23 @@ function DuasEtapas({ resumo, onMudou }: { resumo: ResumoSeguranca; onMudou: () 
       {!resumo.twoFactorAtivo && <Autenticadores />}
 
       {config && (
-        <form onSubmit={confirmar} className="split" style={{ alignItems: 'center', gap: 20 }}>
-          <img src={config.qr} alt="QR Code para o app autenticador" width={180} height={180}
-            style={{ background: '#fff', borderRadius: 12, padding: 8 }} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
-            <ol className="card-text" style={{ paddingLeft: 18, margin: 0 }}>
+        <form onSubmit={confirmar} className="tfa-config">
+          <img src={config.qr} alt="QR Code para o app autenticador" width={200} height={200} className="tfa-qr" />
+          <div className="tfa-passos">
+            <ol className="card-text">
               <li>Abra o app autenticador e leia o QR Code.</li>
-              <li>Sem câmera? Digite esta chave: <code className="mono" style={{ wordBreak: 'break-all' }}>{config.segredo}</code></li>
+              <li>Sem câmera? Digite esta chave no app:
+                <span className="tfa-chave">
+                  <code className="mono">{config.segredo.match(/.{1,4}/g)?.join(' ')}</code>
+                  <button type="button" className="link" onClick={() => navigator.clipboard?.writeText(config.segredo)
+                    .then(() => toast('Chave copiada.', 'success'), () => {})}>Copiar</button>
+                </span>
+              </li>
               <li>Digite o código de 6 dígitos que aparecer.</li>
             </ol>
-            <input className="input mono" inputMode="numeric" autoComplete="one-time-code" placeholder="000000" maxLength={7}
+            <input className="input mono tfa-codigo" inputMode="numeric" autoComplete="one-time-code" placeholder="000000" maxLength={7}
               required aria-label="Código do app" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
-            <div className="row" style={{ gap: 8 }}>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
               <Button type="submit" loading={carregando}>Confirmar e ligar</Button>
               <Button variant="ghost" onClick={() => setConfig(null)}>Cancelar</Button>
             </div>

@@ -129,7 +129,7 @@ function Planilhas({ prefs, onBuscarDados }: { prefs: PrefsSheet; onBuscarDados:
           {lista?.itens.map((p) => (
             <li key={p.id}>
               <button type="button" className="list-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setAberta(p.id)}>
-                <span className="mono" style={{ width: 42, height: 42 }}><FileSpreadsheet className="icon" /></span>
+                <span className="icone-quadro" style={{ width: 42, height: 42 }}><FileSpreadsheet className="icon" /></span>
                 <div style={{ flex: 1, minWidth: 0 }}><strong>{p.nome}</strong>
                   <div className="card-text" style={{ fontSize: 12.5 }}>
                     {p.linhas.toLocaleString('pt-BR')} linhas · {p.colunas} colunas · {ORIGENS[p.origem]} · versão {p.versao} · atualizada {date(p.atualizado_em)}
@@ -491,7 +491,7 @@ function Conexoes({ abrirBusca }: { abrirBusca: boolean }) {
         <ul style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {lista?.itens.map((f) => (
             <li key={f.id} className="list-row" style={{ flexWrap: 'wrap' }}>
-              <span className="mono" style={{ width: 42, height: 42 }}>{f.tipo === 'busca' ? <RefreshCw className="icon" /> : <Upload className="icon" />}</span>
+              <span className="icone-quadro" style={{ width: 42, height: 42 }}>{f.tipo === 'busca' ? <RefreshCw className="icon" /> : <Upload className="icon" />}</span>
               <div style={{ flex: '1 1 240px', minWidth: 0 }}><strong>{f.nome}</strong>
                 <div className="card-text" style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>
                   {f.tipo === 'busca' ? `Busca em ${f.url}` : `Recebe em ${f.url}`} · vai para “{nomePlanilha(f.planilha_id)}” · {f.modo}
