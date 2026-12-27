@@ -52,9 +52,9 @@ export function ComparativoPlanos() {
       <h2 className="section-title">O que cada plano libera</h2>
       <p className="card-text" style={{ marginBottom: 14 }}>1 crédito ≈ 1.000 palavras lidas pela IA. Cada produto tem a própria cota, que renova no dia 1º.
         Produto comprado avulso funciona no nível Essencial.</p>
-      <div className="table-wrap"><table className="table">
+      <div className="table-wrap"><table className="table table-planos">
         <thead><tr><th scope="col">Recurso</th><th scope="col">Essencial</th><th scope="col">Core</th></tr></thead>
-        <tbody>{linhas.map(([r, a, b]) => <tr key={r}><th scope="row" style={{ fontWeight: r.startsWith('·') ? 400 : 600 }}>{r}</th><td>{a}</td><td>{b}</td></tr>)}</tbody>
+        <tbody>{linhas.map(([r, a, b]) => <tr key={r}><th scope="row" style={{ fontWeight: r.startsWith('·') ? 400 : 600 }}>{r}</th><td data-plano="Essencial">{a}</td><td data-plano="Core">{b}</td></tr>)}</tbody>
       </table></div>
       <p className="card-text" style={{ marginTop: 12 }}>O NeuraBot já atende no seu site e no Telegram. WhatsApp e publicação automática no Instagram e no
         TikTok entram quando a Meta e o TikTok liberarem o nosso acesso. Até lá, você copia o post pronto e publica pelo aplicativo.</p>

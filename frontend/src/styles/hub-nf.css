@@ -70,7 +70,7 @@
 .rodape-redes a:hover { border-color: var(--accent); color: var(--text); }
 .rodape-col h2 { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
 .rodape-col ul { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.rodape-col a { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-muted); transition: color var(--transition); }
+.rodape-col a, .rodape-col .link-botao { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-muted); transition: color var(--transition); }
 .rodape-col a:hover { color: var(--text); }
 .rodape-base {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 20px;

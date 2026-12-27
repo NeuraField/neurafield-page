@@ -32,11 +32,11 @@ export default function Checkout() {
   return pedidoId ? <Pagar pedidoId={pedidoId} key={pedidoId} /> : <Resumo />;
 }
 
-function Moldura({ passo, children }: { passo: 1 | 2; children: React.ReactNode }) {
+function Moldura({ passo, plano = false, children }: { passo: 1 | 2; plano?: boolean; children: React.ReactNode }) {
   return (
     <div className="content narrow checkout">
       <div className="row-between">
-        <Link className="link" to="/neuraplace"><ArrowLeft className="icon icon-sm" />Voltar ao NeuraPlace</Link>
+        <Link className="link" to={plano ? '/planos' : '/neuraplace'}><ArrowLeft className="icon icon-sm" />{plano ? 'Voltar aos planos' : 'Voltar ao NeuraPlace'}</Link>
         <ol className="checkout-steps" aria-label="Etapas da compra">
           <li aria-current={passo === 1 ? 'step' : undefined}>Resumo</li>
           <li aria-current={passo === 2 ? 'step' : undefined}>Pagamento</li>
@@ -139,19 +139,19 @@ function Resumo() {
 
   if (erroCarga) {
     return (
-      <Moldura passo={1}><div className="panel" role="alert"><p>{erroCarga}</p>
+      <Moldura passo={1} plano={Boolean(slugPlano)}><div className="panel" role="alert"><p>{erroCarga}</p>
         <div className="row">{carrinho && <Button onClick={() => setTentativa((t) => t + 1)}>Tentar de novo</Button>}
           <Button variant="ghost" to="/neuraplace">Ver produtos</Button></div></div></Moldura>
     );
   }
-  if (!item) return <Moldura passo={1}><div className="skeleton" style={{ height: 260 }} /></Moldura>;
+  if (!item) return <Moldura passo={1} plano={Boolean(slugPlano)}><div className="skeleton" style={{ height: 260 }} /></Moldura>;
 
   const total = previa?.total ?? item.preco;
   const umPeriodo = item.periodo === 'por ano' ? '1 ano' : '1 mês';
   const erroDe = (campo: string) => (erro.campo?.startsWith(campo) ? erro.msg : '');
 
   return (
-    <Moldura passo={1}>
+    <Moldura passo={1} plano={Boolean(slugPlano)}>
       <form className="checkout-grid" onSubmit={continuar}>
         <section className="panel">
           <h1 className="checkout-title">{item.nome}</h1>
