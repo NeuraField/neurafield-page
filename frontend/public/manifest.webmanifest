@@ -1,0 +1,25 @@
+{
+  "name": "NeuraField",
+  "short_name": "NeuraField",
+  "description": "Atendimento, planilhas e redes sociais do seu negócio num lugar só.",
+  "lang": "pt-BR",
+  "start_url": "/neuramanager",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f1013",
+  "theme_color": "#0f1013",
+  "icons": [
+    {
+      "src": "/assets/imgs/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/imgs/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -11,6 +11,7 @@ import { usePrefs } from './context/PrefsContext';
 import { config } from './lib/config';
 
 const Hub = carregarPagina(() => import('./pages/Hub'));
+const Sobre = carregarPagina(() => import('./pages/Sobre'));
 const Place = carregarPagina(() => import('./pages/Place'));
 const Partners = carregarPagina(() => import('./pages/Partners'));
 const Collaborators = carregarPagina(() => import('./pages/Collaborators'));
@@ -48,6 +49,7 @@ const router = createBrowserRouter([
     errorElement: <ErroPagina />,
     children: [
       { path: '/', element: <Page><Hub /></Page> },
+      { path: '/sobre', element: <Page><Sobre /></Page> },
       { path: '/neuraplace', element: <Page><Place /></Page> },
       { path: '/neurapartners', element: <Page><Partners /></Page> },
       { path: '/neuracollaborators', element: <Page><Collaborators /></Page> },

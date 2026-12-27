@@ -1,0 +1,22 @@
+# Cabeçalhos que o Cloudflare manda junto com o site (o vercel.json não vale aqui).
+# Formato: https://developers.cloudflare.com/workers/static-assets/headers/
+
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  # frame-ancestors impede que outro site abra o nosso "por baixo" e roube cliques.
+  # Não limitamos script/frame aqui: o formulário do Mercado Pago (e o 3DS dos bancos) usa vários endereços.
+  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+# Os arquivos têm o conteúdo no nome (index-ABC.js), então dá para guardar no navegador.
+# Uma hora, e não um ano: um arquivo que ainda não chegou em todos os servidores durante um deploy volta como a
+# página inicial (status 200). Com um ano de cache, quem pegasse esse instante ficaria com o site quebrado.
+/assets/*.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/assets/*.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/assets/imgs/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

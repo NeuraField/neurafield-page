@@ -15,6 +15,8 @@ import './styles/pages.css';
 import './styles/soft.css';
 import './styles/marca.css';
 import './styles/hub-nf.css';
+import './styles/home.css';
+import './styles/widget.css';
 
 acordarApi();
 

@@ -72,10 +72,12 @@ export function Depoimentos() {
     } catch (err) { toast((err as Error).message, 'error'); }
   };
 
+  // Sem nenhum depoimento publicado, o visitante não vê uma seção vazia; quem tem conta vê o convite para escrever.
+  if (!user && !lista?.length) return null;
+
   return (
     <section className="hub-sec" id="depoimentos">
       <Reveal className="sec-head">
-        <p className="eyebrow">Depoimentos</p>
         <h2>Quem usa, <span className="gradient-text">conta.</span></h2>
         <p className="sec-lead">Opiniões de clientes de verdade. Todo depoimento passa pela equipe da NF antes de aparecer aqui.</p>
       </Reveal>

@@ -5,7 +5,7 @@
  */
 import { config } from './config';
 import type {
-  AnaliseSheet, Aprendizados, Briefing, Canal, ConfigBot, Conversa, EnvioMidia, Mensagem, NovoPost, OpcoesConexao, PlanoConteudo, PostAgendado,
+  AnaliseSheet, Aprendizados, Briefing, Canal, ConfigBot, ConfigWidget, Conversa, EnvioMidia, Mensagem, NovoPost, OpcoesConexao, PlanoConteudo, PostAgendado,
   StatusEnvioMidia, CriadorTikTok,
   ProdutoNeura, RespostaChat, Desempenho, UsoIA, MetricasProduto,
 } from './neuraflow';
@@ -245,6 +245,9 @@ export const api = {
       chat: (mensagem: string, conversa_id?: string) => request<RespostaChat>('POST', '/neuraflow/bot/chat', { mensagem, conversa_id }),
       conversas: () => request<Conversa[]>('GET', '/neuraflow/bot/conversas'),
       conversa: (id: string) => request<{ conversa_id: string; mensagens: Mensagem[] }>('GET', `/neuraflow/bot/conversas/${encodeURIComponent(id)}`),
+      widget: () => request<ConfigWidget>('GET', '/neuraflow/bot/widget'),
+      salvarWidget: (w: Omit<ConfigWidget, 'chave'>) => request<ConfigWidget>('PUT', '/neuraflow/bot/widget', w),
+      novaChaveWidget: () => request<ConfigWidget>('POST', '/neuraflow/bot/widget/nova-chave'),
       conectarTelegram: (tokenBot: string) => request<Canal>('POST', '/neuraflow/bot/canais/telegram', { token: tokenBot }),
     },
     conectar: {

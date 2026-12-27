@@ -49,6 +49,7 @@ export function Rodape() {
                 <MessageCircle className="icon icon-sm" aria-hidden />WhatsApp</a></li>
             )}
             <li><SupportLink>Fale com a gente</SupportLink></li>
+            <li><Link to="/sobre">Sobre a NF</Link></li>
             <li><Link to="/neurapartners#parceiro">Seja parceiro</Link></li>
             <li><Link to="/neuracollaborators#fazer-parte">Trabalhe com a gente</Link></li>
           </ul>

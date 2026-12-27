@@ -81,6 +81,9 @@ export interface ConfigBot {
   contato_humano: string;
 }
 
+/** Chat no site do cliente (GET/PUT /neuraflow/bot/widget). `chave` é pública: aparece no código do site dele. */
+export interface ConfigWidget { chave: string | null; ativo: boolean; dominios: string[]; cor: string; saudacao: string }
+
 export interface RespostaChat {
   resposta: string;
   intencao: string;

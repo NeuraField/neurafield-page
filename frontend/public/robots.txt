@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /conta/planos
+Disallow: /conta/
+Disallow: /neuramanager/
+Disallow: /nf-painel
+Disallow: /checkout
+Disallow: /pagamento/
+Disallow: /redefinir-senha
+Disallow: /verificar-email
+
+Sitemap: https://neurafield.com.br/sitemap.xml

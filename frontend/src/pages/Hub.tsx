@@ -1,142 +1,104 @@
+/** Página inicial: o que os produtos fazem, quanto custam e como começar. O texto institucional fica em /sobre. */
 import { motion } from 'motion/react';
 import {
-  Accessibility, ArrowRight, BarChart3, Boxes, Brain, Check, CheckCircle2, ClipboardList, Cpu, CreditCard, Database, KeyRound,
-  LayoutDashboard, Lock, MailCheck, MessagesSquare, Network, Plug, Plus, RefreshCw, ShieldCheck, Target, Workflow,
-  type LucideIcon,
+  ArrowRight, Brain, Check, CheckCircle2, Code2, CreditCard, Database, KeyRound, Lock, MessageCircle, Plus, ShieldCheck,
 } from 'lucide-react';
-import { Orbit } from '../components/home/Orbit';
+import { Demonstracao } from '../components/home/Demonstracao';
 import { Depoimentos } from '../components/home/Depoimentos';
+import { Orbit } from '../components/home/Orbit';
+import { BotaoTeste, usePodeTestar } from '../components/loja/TesteGratis';
 import { Button } from '../components/ui/Button';
 import { SupportLink } from '../components/ui/SupportLink';
 import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { useAuth } from '../context/AuthContext';
-import { useProducts } from '../hooks/useCatalog';
+import { usePlans, useProducts } from '../hooks/useCatalog';
+import { config } from '../lib/config';
 import { money } from '../lib/format';
-import { NF } from '../lib/sobre';
 import { VITRINE } from '../lib/vitrine';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Ícones na mesma ordem dos textos de lib/sobre.ts (NF.oQueFazemos.itens, NF.ecossistema.pecas e NF.diferencial.pilares). */
-const ICONES_ATUACAO: LucideIcon[] = [Cpu, Workflow, Brain, BarChart3, ClipboardList, MessagesSquare, Plug];
-const ICONES_ECOSSISTEMA: LucideIcon[] = [Workflow, Network, LayoutDashboard];
-const ICONES_PILARES: LucideIcon[] = [Network, Brain, Accessibility, Boxes, RefreshCw, Target];
-
-
 const PASSOS = [
-  { titulo: 'Crie sua conta', texto: 'Leva um minuto e é grátis. Você só paga quando escolher um produto.' },
-  { titulo: 'Escolha o que precisa', texto: 'Compre no NeuraPlace com Pix, cartão ou boleto. O produto é liberado assim que o pagamento é aprovado.' },
-  { titulo: 'Ajuste e acompanhe', texto: 'No NeuraManager você diz como a Neura deve trabalhar e acompanha os resultados.' },
+  { titulo: 'Crie sua conta', texto: `Leva um minuto. Você testa o Core por ${config.TESTE_DIAS} dias sem cadastrar cartão.` },
+  { titulo: 'Conte sobre o seu negócio', texto: 'Horários, preços, entrega, trocas. Escreva do seu jeito, como explicaria para um funcionário novo.' },
+  { titulo: 'Ligue e acompanhe', texto: 'Coloque o atendente no seu site ou no Telegram e veja cada conversa no NeuraManager.' },
 ];
 
 /** Garantias reais da plataforma (sem promessas que o sistema ainda não cumpre). */
 const GARANTIAS = [
-  [CreditCard, 'Pagamento pelo Mercado Pago', 'Pix, cartão e boleto. Os dados do cartão não passam pelos nossos servidores.'],
-  [Lock, 'Senhas criptografadas', 'Guardadas com bcrypt, nunca em texto puro.'],
+  [CreditCard, 'Pagamento pelo Mercado Pago', 'Os dados do seu cartão não passam pelos nossos servidores.'],
   [ShieldCheck, 'Verificação em duas etapas', 'App autenticador, chaves de acesso (passkeys) e códigos de recuperação.'],
-  [Database, 'Banco de dados protegido', 'PostgreSQL gerenciado, com conexão criptografada e backups automáticos.'],
-  [MailCheck, 'E-mail verificado', 'Domínios inexistentes e e-mails temporários são recusados no cadastro.'],
   [KeyRound, 'Seus dados, suas regras', 'Veja e apague o que a Neura lembra e exporte tudo quando quiser.'],
+  [Database, 'Backups automáticos', 'Cópia diária dos seus dados: 7 dias no Essencial e 30 dias no Core.'],
 ] as const;
 
 /** Respostas iguais às do suporte (backend/src/services/suporte.service.js) e ao que o sistema faz hoje. */
 const FAQ: [string, string][] = [
   ['Preciso entender de tecnologia para usar?',
     'Não. Os produtos já vêm prontos: nada de chave de API, servidor ou instalação. Você configura tudo pelo NeuraManager, com textos simples.'],
-  ['Como funciona o pagamento?',
-    'Pelo Mercado Pago, direto no site, com Pix, cartão ou boleto. O produto é liberado assim que o pagamento é aprovado (Pix e cartão costumam ser na hora).'],
+  ['O que acontece quando o teste grátis acaba?',
+    'A IA pausa e nada do que você criou é apagado. Como o teste não pede cartão, nenhuma cobrança acontece sozinha.'],
+  ['O NeuraBot inventa resposta?',
+    'Ele responde só com o que você escreveu sobre o seu negócio. Quando não sabe ou o cliente pede uma pessoa, ele passa o contato que você cadastrou. Como toda IA, pode errar: por isso todas as conversas ficam salvas para você conferir.'],
   ['Qual a diferença entre os planos?',
-    'O Essencial traz os três produtos com limites para começar. O Core tem mais limite, memória integrada entre as IAs e automações. Os preços estão em Planos.'],
+    'O Essencial traz os três produtos com limites para começar. O Core tem mais limite, memória integrada entre as IAs e automações.'],
   ['Funciona no celular?',
     'Sim. O site e o NeuraManager funcionam no navegador do celular, sem instalar nada.'],
-  ['Esqueci minha senha. E agora?',
-    'Use "Esqueci minha senha" na tela de login e siga o e-mail. Se perdeu o app do código de duas etapas, entre com um dos códigos de recuperação.'],
   ['Como cancelo ou peço reembolso?',
-    'Fale com a equipe pelo botão Ajuda, no canto da tela. Abrimos um chamado e respondemos por e-mail.'],
+    'A assinatura é cancelada por você em Pedidos e pagamentos, a qualquer hora. Para reembolso, fale com a equipe pelo botão Ajuda: nos primeiros 7 dias da compra é um direito seu.'],
 ];
 
-const BARRAS = [38, 52, 44, 61, 57, 70, 66, 82, 74, 90];
+/** O NeuraManager em miniatura: só telas que existem. */
+const PAINEL = [
+  [MessageCircle, 'Conversas do NeuraBot', '2 pedem você'],
+  [Brain, 'Memória da Neura', 'Ligada'],
+  [CreditCard, 'Plano', 'Essencial'],
+] as const;
 
-/** Janela ilustrativa do NeuraManager, para mostrar o produto logo de cara. */
-function ProductPreview() {
-  return (
-    <motion.figure initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.7, ease: EASE }}>
-      <div className="preview" aria-hidden>
-        <div className="preview-bar">
-          <span className="preview-dots"><i /><i /><i /></span>
-          <span className="preview-url"><Lock className="icon" />neurafield / neuramanager</span>
-        </div>
-        <div className="preview-body">
-          <div className="preview-head">
-            <div><strong>Visão geral</strong><small>Seus produtos e pedidos</small></div>
-            <span className="tag tag-green tag-dot">Operacional</span>
-          </div>
-          <div className="preview-kpis">
-            <div className="preview-kpi"><small>Produtos ativos</small><b>3</b></div>
-            <div className="preview-kpi"><small>Pedidos pagos</small><b>12</b></div>
-            <div className="preview-kpi"><small>Plano atual</small><b>Pro</b></div>
-          </div>
-          <div className="preview-chart">
-            {BARRAS.map((h, i) => (
-              <motion.i key={i} initial={{ height: 0 }} whileInView={{ height: `${h}%` }} viewport={{ once: true }}
-                transition={{ duration: 0.7, ease: EASE, delay: 0.4 + i * 0.05 }} />
-            ))}
-          </div>
-          <div className="preview-rows">
-            <div className="preview-row"><CreditCard className="icon" /><span>Pagamentos · Mercado Pago</span><span className="tag tag-green">Conectado</span></div>
-            <div className="preview-row"><ShieldCheck className="icon" /><span>Segurança da conta</span><span className="tag tag-cyan">Protegida</span></div>
-            <div className="preview-row"><KeyRound className="icon" /><span>Chaves de API</span><span className="tag tag-muted">2 ativas</span></div>
-          </div>
-        </div>
-      </div>
-      <figcaption className="sr-only">Prévia ilustrativa do painel NeuraManager.</figcaption>
-    </motion.figure>
-  );
-}
+const subir = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } } };
 
 export default function Hub() {
   const { user } = useAuth();
   const { data: produtos } = useProducts();
+  const { data: planos } = usePlans();
+  const podeTestar = usePodeTestar();
   const preco = (slug: string) => produtos?.find((p) => p.slug === slug)?.preco;
+  const menorPreco = produtos?.filter((p) => VITRINE.some((v) => v.slug === p.slug)).reduce((m, p) => Math.min(m, p.preco), Infinity);
+  const essencial = planos?.find((p) => p.slug === 'essencial');
+
+  /** O botão principal: testar (quem pode), abrir o painel (quem já tem produto) ou ver os planos. */
+  const principal = podeTestar ? <BotaoTeste size="lg" />
+    : user?.temAcessoManager ? <Button size="lg" to="/neuramanager">Abrir o NeuraManager <ArrowRight className="icon" /></Button>
+      : <Button size="lg" to="/conta/planos">Escolher um plano <ArrowRight className="icon" /></Button>;
 
   return (
     <>
       <section className="hero">
-        <motion.div className="hero-copy" initial="hidden" animate="show"
-          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}>
-          <motion.span className="hero-badge" variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}>
-            <b>Novo</b> NeuraBot, NeuraSheet e NeuraWave
-          </motion.span>
-          <motion.h1 variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } } }}>
-            Seu negócio <span className="gradient-text">no automático.</span> Você no controle.
-          </motion.h1>
-          <motion.p className="lead" variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
-            Atendimento, planilhas e redes sociais com inteligência artificial, prontos para usar.
-            Você escolhe, ajusta em minutos e acompanha tudo num painel só.
+        <motion.div className="hero-copy" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07 } } }}>
+          <h1>Seu negócio <span className="gradient-text">no automático.</span> Você no controle.</h1>
+          <motion.p className="lead" variants={subir}>
+            A Neura responde seus clientes, arruma suas planilhas e escreve seus posts. Você configura em minutos e acompanha tudo num painel só.
           </motion.p>
-          <motion.div className="hero-actions" variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
-            <Button size="lg" to="/neuraplace">Ver os produtos <ArrowRight className="icon" /></Button>
-            <Button size="lg" variant="ghost" to="/conta/planos">Planos</Button>
+          <motion.div className="hero-actions" variants={subir}>
+            {principal}
+            <Button size="lg" variant="ghost" to="/conta/planos">Ver planos e preços</Button>
           </motion.div>
-          <motion.ul className="trust" variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}>
-            <li><CheckCircle2 className="icon icon-sm" />Pagamento seguro pelo Mercado Pago</li>
-            <li><CheckCircle2 className="icon icon-sm" />Sem chave de API</li>
+          <motion.ul className="trust" variants={subir}>
+            {podeTestar && <li><CheckCircle2 className="icon icon-sm" />{config.TESTE_DIAS} dias grátis, sem cartão</li>}
+            {menorPreco && Number.isFinite(menorPreco) && <li><CheckCircle2 className="icon icon-sm" />Depois, a partir de {money(menorPreco)} por mês</li>}
             <li><CheckCircle2 className="icon icon-sm" />Suporte em português</li>
           </motion.ul>
         </motion.div>
-
-        <Orbit />
+        <Demonstracao />
       </section>
 
       <div className="content hub">
         {/* ─── Produtos ─── */}
         <section className="hub-sec" id="produtos">
           <Reveal className="sec-head">
-            <p className="eyebrow">Produtos</p>
             <h2>Três ferramentas. <span className="gradient-text">Uma só Neura.</span></h2>
-            <p className="sec-lead">A mesma inteligência artificial cuida do atendimento, dos dados e da divulgação do seu negócio.
-              Compre só o que precisa e some os outros quando quiser.</p>
+            <p className="sec-lead">Compre só o que precisa e some os outros quando quiser.
+              {essencial && <> Os três juntos saem por {money(essencial.precoMensal)} por mês no <b>Essencial</b>.</>}</p>
           </Reveal>
           <Stagger className="prod-grid">
             {VITRINE.map((p) => {
@@ -147,8 +109,9 @@ export default function Hub() {
                   <h3 className="prod-nome">Neura<span className="gradient-text">{p.sufixo}</span></h3>
                   <p className="prod-titulo">{p.titulo}</p>
                   <p className="prod-texto">{p.texto}</p>
+                  {p.aviso && <p className="prod-aviso">{p.aviso}</p>}
                   <div className="prod-pe">
-                    <span className="prod-preco">{valor ? <><small>a partir de</small> {money(valor)}<small>/mês</small></> : ' '}</span>
+                    <span className="prod-preco">{valor ? <>{money(valor)}<small>/mês</small></> : ' '}</span>
                     <Button variant="ghost" size="sm" to="/neuraplace">Conhecer <ArrowRight className="icon icon-sm" /></Button>
                   </div>
                 </StaggerItem>
@@ -157,36 +120,28 @@ export default function Hub() {
           </Stagger>
         </section>
 
-        {/* ─── Ecossistema ─── */}
-        <section className="hub-sec">
-          <Reveal className="sec-head">
-            <p className="eyebrow">Ecossistema</p>
-            <h2>Produtos independentes. <span className="gradient-text">Um ecossistema integrado.</span></h2>
-            <p className="sec-lead">{NF.ecossistema.intro}</p>
+        {/* ─── Chat no site ─── */}
+        <section className="hub-sec faixa-widget">
+          <Reveal className="faixa-widget-texto">
+            <h2>Já tem site? <span className="gradient-text">Cole uma linha</span> e o NeuraBot atende nele.</h2>
+            <p className="sec-lead">Um botão de conversa no canto da página, com a cor da sua marca. O visitante pergunta de madrugada e recebe a resposta na hora.</p>
+            <ul className="checklist-simples">
+              <li><Check className="icon" aria-hidden />Funciona em WordPress, Wix, loja virtual ou site feito à mão</li>
+              <li><Check className="icon" aria-hidden />Só abre nos endereços que você autorizar</li>
+              <li><Check className="icon" aria-hidden />Incluso no NeuraBot, sem custo extra</li>
+            </ul>
           </Reveal>
-          <Stagger className="prod-grid">
-            {NF.ecossistema.pecas.map(([nome, titulo, texto, status], i) => {
-              const Icone = ICONES_ECOSSISTEMA[i];
-              return (
-                <StaggerItem key={nome} className="prod-card eco-card">
-                  <div className="eco-topo">
-                    <Icone className="prod-icon" aria-hidden />
-                    <span className={`tag ${status === 'Disponível' ? 'tag-green' : 'tag-muted'}`}>{status}</span>
-                  </div>
-                  <h3 className="eco-nome">{nome}</h3>
-                  <p className="prod-titulo">{titulo}</p>
-                  <p className="prod-texto">{texto}</p>
-                </StaggerItem>
-              );
-            })}
-          </Stagger>
+          <Reveal className="faixa-widget-codigo">
+            <span className="faixa-widget-rotulo"><Code2 className="icon" aria-hidden />É só isto</span>
+            <code>&lt;script src="https://neurafield.com.br/widget.js"<br />&nbsp;&nbsp;data-chave="a-chave-do-seu-site"<br />&nbsp;&nbsp;defer&gt;&lt;/script&gt;</code>
+            <p>O NeuraManager entrega a linha pronta, com a sua chave.</p>
+          </Reveal>
         </section>
 
         {/* ─── Como funciona ─── */}
         <section className="hub-sec">
           <Reveal className="sec-head">
-            <p className="eyebrow">Como funciona</p>
-            <h2>Do cadastro ao <span className="gradient-text">primeiro resultado.</span></h2>
+            <h2>Do cadastro ao <span className="gradient-text">primeiro atendimento.</span></h2>
           </Reveal>
           <Stagger className="passos">
             {PASSOS.map((p, i) => (
@@ -202,87 +157,32 @@ export default function Hub() {
         {/* ─── Painel ─── */}
         <section className="showcase hub-sec">
           <Reveal className="showcase-copy">
-            <p className="eyebrow">NeuraManager</p>
-            <h2>Tudo o que você comprou, <span className="gradient-text">num painel só.</span></h2>
-            <p className="sec-lead">Cada produto tem a sua aba, com métricas, ajustes e acessibilidade. O painel abre sozinho
-              depois da primeira compra.</p>
+            <h2>Tudo o que você usa, <span className="gradient-text">num painel só.</span></h2>
+            <p className="sec-lead">No NeuraManager cada produto tem a sua aba, com conversas, ajustes e métricas. Você lê o que a Neura
+              respondeu e corrige quando quiser.</p>
             <Button variant="ghost" to="/neuramanager">Conhecer o NeuraManager <ArrowRight className="icon icon-sm" /></Button>
           </Reveal>
-          <ProductPreview />
-        </section>
-
-        {/* ─── O que é a NF ─── */}
-        <section className="hub-sec porque" id="sobre">
-          <Reveal className="porque-texto">
-            <p className="eyebrow">O que é a NeuraField</p>
-            <h2>Tecnologia inteligente. <span className="gradient-text">Soluções reais.</span> Possibilidades infinitas.</h2>
+          <Reveal>
+            <figure className="painel-mini">
+              <div className="painel-mini-topo"><Lock className="icon" aria-hidden />neurafield.com.br/neuramanager</div>
+              <ul>
+                {PAINEL.map(([Icone, nome, valor]) => (
+                  <li key={nome}><Icone className="icon" aria-hidden /><span>{nome}</span><b>{valor}</b></li>
+                ))}
+              </ul>
+              <div className="painel-mini-uso"><span>IA do NeuraBot este mês</span><span>312 de 1.200 créditos</span>
+                <i aria-hidden><b style={{ width: '26%' }} /></i></div>
+              <figcaption>Exemplo ilustrativo.</figcaption>
+            </figure>
           </Reveal>
-          <Reveal className="nf-textos">
-            {NF.oQueE.map((t) => <p key={t}>{t}</p>)}
-            <blockquote className="nf-destaque">{NF.crenca}</blockquote>
-          </Reveal>
-        </section>
-
-        {/* ─── O que fazemos ─── */}
-        <section className="hub-sec">
-          <Reveal className="sec-head">
-            <p className="eyebrow">O que fazemos</p>
-            <h2>Automação, IA e software para <span className="gradient-text">o dia a dia.</span></h2>
-            <p className="sec-lead">{NF.oQueFazemos.intro}</p>
-          </Reveal>
-          <Stagger className="atuacao">
-            {NF.oQueFazemos.itens.map((t, i) => {
-              const Icone = ICONES_ATUACAO[i];
-              return <StaggerItem key={t} className="atuacao-item"><Icone className="icon" aria-hidden /><span>{t}</span></StaggerItem>;
-            })}
-          </Stagger>
-          <Reveal><p className="sec-lead">{NF.oQueFazemos.fecho}</p></Reveal>
-        </section>
-
-        {/* ─── O problema ─── */}
-        <section className="hub-sec porque">
-          <Reveal className="porque-texto">
-            <p className="eyebrow">Qual problema resolvemos</p>
-            <h2>Menos tempo no operacional. <span className="gradient-text">Mais tempo para crescer.</span></h2>
-            {NF.problema.textos.map((t) => <p key={t} className="sec-lead">{t}</p>)}
-          </Reveal>
-          <div className="nf-textos">
-            <p className="nf-rotulo">A NeuraField busca enfrentar esses desafios por meio de soluções que:</p>
-            <Stagger className="porque-lista">
-              {NF.problema.solucoes.map((t) => (
-                <StaggerItem key={t} className="porque-item nf-solucao"><Check className="icon" aria-hidden /><p>{t}</p></StaggerItem>
-              ))}
-            </Stagger>
-            <blockquote className="nf-destaque">{NF.problema.proposito}</blockquote>
-          </div>
-        </section>
-
-        {/* ─── Diferencial ─── */}
-        <section className="hub-sec">
-          <Reveal className="sec-head">
-            <p className="eyebrow">Nosso diferencial</p>
-            <h2>Útil sozinho. <span className="gradient-text">Melhor em conjunto.</span></h2>
-            <p className="sec-lead">{NF.diferencial.intro}</p>
-          </Reveal>
-          <Stagger className="seg-grid">
-            {NF.diferencial.pilares.map(([titulo, texto], i) => {
-              const Icone = ICONES_PILARES[i];
-              return (
-                <StaggerItem key={titulo} className="seg-item">
-                  <Icone className="icon" aria-hidden /><h3>{titulo}</h3><p>{texto}</p>
-                </StaggerItem>
-              );
-            })}
-          </Stagger>
         </section>
 
         {/* ─── Segurança ─── */}
         <section className="hub-sec">
           <Reveal className="sec-head">
-            <p className="eyebrow">Segurança</p>
             <h2>Seus dados e seu dinheiro, <span className="gradient-text">protegidos.</span></h2>
           </Reveal>
-          <Stagger className="seg-grid">
+          <Stagger className="seg-grid seg-4">
             {GARANTIAS.map(([Icon, titulo, texto]) => (
               <StaggerItem key={titulo} className="seg-item">
                 <Icon className="icon" aria-hidden /><h3>{titulo}</h3><p>{texto}</p>
@@ -291,34 +191,23 @@ export default function Hub() {
           </Stagger>
         </section>
 
-        {/* ─── Parceiros e colaboradores ─── */}
-        <section className="hub-sec duo">
-          <Reveal className="duo-card">
-            <p className="eyebrow">Parceiros e oportunidades</p>
-            <h3>Inovação se constrói <span className="gradient-text">em conjunto.</span></h3>
-            {NF.parceiros.textos.map((t) => <p key={t}>{t}</p>)}
-            <ul className="duo-lista">
-              {NF.parceiros.possibilidades.map((t) => <li key={t}><Check className="icon icon-sm" aria-hidden />{t}</li>)}
-            </ul>
-            <p className="duo-fecho">{NF.parceiros.fecho}</p>
-            <Button variant="ghost" to="/neurapartners#parceiro">Seja parceiro <ArrowRight className="icon icon-sm" /></Button>
+        {/* ─── Ecossistema ─── */}
+        <section className="hub-sec eco-faixa">
+          <Reveal className="eco-faixa-texto">
+            <h2>Conheça a <span className="gradient-text">NeuraField.</span></h2>
+            <p className="sec-lead">Quem somos, no que acreditamos e para onde vamos. E como trabalhar com a gente, como parceiro ou como parte da equipe.</p>
+            <div className="hero-actions">
+              <Button variant="ghost" to="/sobre">Sobre a NF</Button>
+              <Button variant="ghost" to="/neurapartners">Parceiros</Button>
+              <Button variant="ghost" to="/neuracollaborators">Equipe</Button>
+            </div>
           </Reveal>
-          <Reveal className="duo-card">
-            <p className="eyebrow">Nossos colaboradores</p>
-            <h3>Feita por pessoas, <span className="gradient-text">para pessoas.</span></h3>
-            {NF.colaboradores.textos.map((t) => <p key={t}>{t}</p>)}
-            <ul className="duo-valores" aria-label="O que valorizamos">
-              {NF.colaboradores.valores.map((v) => <li key={v} className="tag tag-muted">{v}</li>)}
-            </ul>
-            <p className="duo-fecho">{NF.colaboradores.fecho}</p>
-            <Button variant="ghost" to="/neuracollaborators#fazer-parte">Trabalhe com a gente <ArrowRight className="icon icon-sm" /></Button>
-          </Reveal>
+          <Orbit />
         </section>
 
         {/* ─── Perguntas frequentes ─── */}
         <section className="hub-sec faq-sec">
           <Reveal className="sec-head">
-            <p className="eyebrow">Dúvidas</p>
             <h2>Perguntas <span className="gradient-text">frequentes</span></h2>
             <p className="sec-lead">Não achou sua resposta? <SupportLink className="link">Fale com a gente</SupportLink> ou toque em Ajuda.</p>
           </Reveal>
@@ -332,32 +221,15 @@ export default function Hub() {
           </Reveal>
         </section>
 
-        {/* ─── Visão de futuro ─── */}
-        <section className="hub-sec visao">
-          <Reveal className="sec-head visao-head">
-            <p className="eyebrow">Nossa visão de futuro</p>
-            <h2>Estamos <span className="gradient-text">apenas começando.</span></h2>
-          </Reveal>
-          <Reveal className="visao-textos">
-            {NF.visao.map((t) => <p key={t}>{t}</p>)}
-            <p className="visao-assinatura">{NF.assinatura}</p>
-          </Reveal>
-        </section>
-
-        {/* ─── Depoimentos (aprovados pela equipe no painel) ─── */}
+        {/* ─── Depoimentos (aprovados pela equipe no painel; some enquanto não houver nenhum) ─── */}
         <Depoimentos />
 
         {/* ─── Chamada final ─── */}
         <Reveal>
           <section className="cta-final">
-            <h2>Pronto para colocar seu negócio <span className="gradient-text">no automático?</span></h2>
-            <p>Crie sua conta grátis e veja tudo por dentro antes de comprar.</p>
-            <div className="hero-actions">
-              {user
-                ? <Button size="lg" to="/neuraplace">Ver os produtos <ArrowRight className="icon" /></Button>
-                : <Button size="lg" to="/cadastro">Criar minha conta <ArrowRight className="icon" /></Button>}
-              <Button size="lg" variant="ghost" to="/conta/planos">Ver planos</Button>
-            </div>
+            <h2>Coloque a Neura para <span className="gradient-text">trabalhar hoje.</span></h2>
+            <p>{podeTestar ? `${config.TESTE_DIAS} dias do Core com os três produtos, sem cartão.` : 'Os três produtos num plano só, e você cancela quando quiser.'}</p>
+            <div className="hero-actions">{principal}<Button size="lg" variant="ghost" to="/conta/planos">Ver planos</Button></div>
           </section>
         </Reveal>
       </div>

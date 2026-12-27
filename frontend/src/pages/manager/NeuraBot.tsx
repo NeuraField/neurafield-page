@@ -1,6 +1,7 @@
 /** NeuraBot no NeuraManager: configurar o atendente, testar, conectar canais e ver as conversas. */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ExternalLink, Send, UserRound } from 'lucide-react';
+import { ChatNoSite } from '../../components/manager/ChatNoSite';
 import { ConectarWhatsApp } from '../../components/manager/ConectarWhatsApp';
 import { ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
 import { Button } from '../../components/ui/Button';
@@ -23,7 +24,7 @@ export default function NeuraBot() {
   const [aba, setAba] = useState<Aba>('config');
   return (
     <ProdutoPage slug="neurabot" nome="NeuraBot" abas={ABAS} aba={aba} onAba={setAba}
-      subtitulo="Seu atendente com IA: responde clientes no WhatsApp e no Telegram e chama você quando precisa.">
+      subtitulo="Seu atendente com IA: responde clientes no seu site, no WhatsApp e no Telegram.">
       {aba === 'config' && <Configuracao onPronto={() => setAba('testar')} />}
       {aba === 'testar' && <Testar />}
       {aba === 'canais' && <Canais />}
@@ -122,7 +123,7 @@ function Testar() {
   return (
     <div className="panel">
       <div className="row-between"><div><h2>Teste como se fosse um cliente</h2>
-        <p className="card-text">É exatamente o que seus clientes vão ver no WhatsApp e no Telegram.</p></div>
+        <p className="card-text">É exatamente o que seus clientes vão receber no site, no WhatsApp e no Telegram.</p></div>
         <Button variant="ghost" size="sm" onClick={() => { setMsgs([]); setConversa(undefined); }}>Nova conversa</Button></div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 260, maxHeight: 460, overflowY: 'auto',
         padding: 14, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--bg-surface)' }}>
@@ -186,6 +187,7 @@ function Canais() {
   return (
     <div className="two-col">
       <div className="col-main">
+        <ChatNoSite />
         <div className="panel">
           <h2>WhatsApp</h2>
           <p className="card-text">Clique, entre com o Facebook da sua empresa e escolha o número. Leva cerca de 2 minutos.</p>
@@ -244,7 +246,7 @@ function Conversas() {
     try { const r = await api.neuraflow.bot.conversa(id); setAberta({ id, mensagens: r.mensagens }); }
     catch (err) { toast((err as Error).message, 'error'); }
   };
-  const origem = (id: string) => ({ site: 'Teste no site', telegram: 'Telegram', whatsapp: 'WhatsApp' }[id.split(':')[0]] || id);
+  const origem = (id: string) => ({ site: 'Seu teste', widget: 'Chat do seu site', telegram: 'Telegram', whatsapp: 'WhatsApp' }[id.split(':')[0]] || id);
 
   return (
     <div className="two-col">
