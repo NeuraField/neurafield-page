@@ -29,10 +29,16 @@ export function BotaoTeste({ size = 'md' as 'sm' | 'md' | 'lg' }) {
   const toast = useToast();
   const navigate = useNavigate();
   const [carregando, setCarregando] = useState(false);
-  if (!user) return <Button size={size} to="/cadastro">Criar conta e testar grátis</Button>;
+  // O cadastro já sabe que é para o teste e leva direto ao NeuraManager, onde ele começa
+  if (!user) return <Button size={size} to="/cadastro" state={{ from: '/neuramanager', teste: true }}>Testar grátis por {config.TESTE_DIAS} dias</Button>;
   const comecar = async () => {
     setCarregando(true);
     try {
+      if (!user.emailVerificado) {
+        await api.usuario.reenviarConfirmacao();
+        toast(`Falta confirmar seu e-mail. Mandamos o link para ${user.email}: abra e o teste começa em seguida.`);
+        return;
+      }
       const r = await api.usuario.comecarTeste();
       setUser(r.usuario);
       toast(`Seu teste do Core começou! Vai até ${dataBR(r.usuario.teste!.expiraEm)}.`, 'success');
@@ -53,7 +59,7 @@ export function FaixaTeste() {
   return (
     <Reveal className="loja-desconto">
       <Gift className="icon" aria-hidden />
-      <p style={{ flex: 1 }}><b>Teste o Core grátis por {config.TESTE_DIAS} dias.</b> Os três produtos e a memória integrada, sem cartão.
+      <p><b>Teste o Core grátis por {config.TESTE_DIAS} dias.</b> Os três produtos e a memória integrada, sem cartão.
         Depois, se não assinar, a IA pausa e nada do que você criou é apagado.</p>
       <BotaoTeste size="sm" />
     </Reveal>
@@ -66,11 +72,11 @@ export function AvisoTeste() {
   if (!user?.teste) return null;
   const dias = diasAte(user.teste.expiraEm);
   return (
-    <div className="notice notice-warn" style={{ alignItems: 'center' }}>
+    <div className="notice notice-warn notice-teste" style={{ alignItems: 'center' }}>
       <Hourglass className="icon" aria-hidden />
       <p style={{ flex: 1 }}><b>Teste grátis do Core:</b> {dias <= 1 ? 'acaba hoje' : `faltam ${dias} dias`} (até {dataBR(user.teste.expiraEm)}).
         No teste a cota de IA é menor que a do Core pago.</p>
-      <Button size="sm" to="/conta/planos">Assinar</Button>
+      <Button size="sm" to="/planos">Assinar</Button>
     </div>
   );
 }

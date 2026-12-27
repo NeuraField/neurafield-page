@@ -1,0 +1,9 @@
+/* Estilos da área: NeuraWave (pages/manager/NeuraWave.tsx) */
+.wave-marcador { padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--warning) 28%, transparent); color: inherit; font-weight: 600; }
+.wave-post { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--border); }
+.wave-post:first-of-type { border-top: 0; }
+.wave-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wave-acoes .input { flex: 1 1 190px; min-height: 36px; }
+.wave-sem-conta { align-items: center; }
+.wave-sem-conta p { flex: 1; }
+@media (max-width: 640px) { .wave-sem-conta { flex-wrap: wrap; } .wave-sem-conta p { flex: 1 1 calc(100% - 40px); } }

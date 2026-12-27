@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useSound } from '../../context/SoundContext';
 import { useToast } from '../../context/ToastContext';
 import { ApiError } from '../../lib/api';
+import { config } from '../../lib/config';
 import { AuthLayout, FormError } from './AuthLayout';
 
 export default function Cadastro() {
@@ -14,7 +15,9 @@ export default function Cadastro() {
   const { play } = useSound();
   const toast = useToast();
   const navigate = useNavigate();
-  const from = (useLocation().state as { from?: string } | null)?.from || '/';
+  const estado = useLocation().state as { from?: string; teste?: boolean } | null;
+  const from = estado?.from || '/';
+  const teste = Boolean(estado?.teste);
   const compra = from.startsWith('/checkout');
   const [form, setForm] = useState({ nome: '', email: '', senha: '' });
   const [erro, setErro] = useState('');
@@ -46,8 +49,9 @@ export default function Cadastro() {
   };
 
   return (
-    <AuthLayout title="Criar conta"
-      subtitle={compra ? 'Leva um minuto. Depois você volta direto para o pagamento.' : 'Leva um minuto e é gratuito.'}>
+    <AuthLayout title={teste ? `Teste grátis por ${config.TESTE_DIAS} dias` : 'Criar conta'}
+      subtitle={compra ? 'Leva um minuto. Depois você volta direto para o pagamento.'
+        : teste ? 'Sem cartão. Crie a conta, confirme o e-mail e comece a usar.' : 'Leva um minuto e é gratuito.'}>
       <FormError message={erro} />
       <form onSubmit={enviar}>
         <div className="field"><label htmlFor="nome">Nome completo</label>
@@ -61,16 +65,16 @@ export default function Cadastro() {
           {erroEmail ? <span id="email-help" className="field-error">{erroEmail}</span>
             : <span id="email-help" className="field-hint">Use um e-mail real: conferimos se o domínio existe.</span>}
         </div>
-        <PasswordField label="Senha" required autoComplete="new-password" placeholder="Mínimo 8 caracteres, com letras e números"
+        <PasswordField label="Senha" required autoComplete="new-password" placeholder="Crie uma senha"
           showStrength value={form.senha} onChange={set('senha')} />
         <label className="check-row aceite-termos">
           <input type="checkbox" required checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
           <span>Li e aceito os <Link className="link" to="/termos" target="_blank">Termos de Uso</Link> e
             a <Link className="link" to="/privacidade" target="_blank">Política de Privacidade</Link></span>
         </label>
-        <Button type="submit" size="lg" block loading={loading}>{compra ? 'Criar conta e continuar' : 'Criar conta'}</Button>
+        <Button type="submit" size="lg" block loading={loading}>{compra ? 'Criar conta e continuar' : teste ? 'Criar conta e testar' : 'Criar conta'}</Button>
       </form>
-      <p className="auth-links">Já tem uma conta? <Link to="/login" state={{ from }}>Entrar</Link></p>
+      <p className="auth-links">Já tem uma conta? <Link to="/login" state={estado}>Entrar</Link></p>
     </AuthLayout>
   );
 }

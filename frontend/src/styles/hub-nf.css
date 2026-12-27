@@ -49,7 +49,7 @@
 .visao-textos .visao-assinatura { margin-top: 10px; font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--text); }
 
 @media (max-width: 1080px) {
-  .duo { grid-template-columns: 1fr; }
+  .duo { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .duo-card { padding: 26px; }
@@ -83,7 +83,7 @@
   .rodape-marca { grid-column: 1 / -1; max-width: none; }
 }
 @media (max-width: 640px) {
-  .rodape-grade { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .rodape-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
   .rodape-base { flex-direction: column; padding-right: 0; padding-bottom: 64px; }
 }
 
@@ -115,7 +115,14 @@
 .verificar-email { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 8px 0; }
 .verificar-email p { font-size: 15px; color: var(--text-2); }
 .row-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-@media (max-width: 640px) { .aviso-email { flex-wrap: wrap; } }
+/* No celular: texto na largura toda, "Reenviar" embaixo e o X no canto */
+@media (max-width: 640px) {
+  .aviso-email { position: relative; flex-wrap: wrap; align-items: flex-start; }
+  .aviso-email p { flex: 1 1 calc(100% - 40px) !important; padding-right: 28px; overflow-wrap: anywhere; }
+  .aviso-email .btn-icon { position: absolute; top: 6px; right: 6px; }
+  .notice-teste { flex-wrap: wrap; }
+  .notice-teste p { flex: 1 1 calc(100% - 40px) !important; }
+}
 
 /* ─── Depoimentos (página inicial) ─── */
 .depo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -148,4 +155,4 @@
   .depo-carrossel { overflow-x: auto; mask-image: none; }
 }
 @media (max-width: 960px) { .depo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .depo-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .depo-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -277,7 +277,7 @@ export function PlanDialog({ open, mode, plano, onClose, onSave }: PlanDialogPro
             <div className="field"><label htmlFor="pl-rec">Recursos (um por linha)</label>
               <textarea id="pl-rec" className="textarea" rows={5} value={f.recursos} onChange={(e) => setF({ ...f, recursos: e.target.value })} /></div>
             <label className="check-row"><input type="checkbox" checked={f.destaque} onChange={(e) => setF({ ...f, destaque: e.target.checked })} />
-              Marcar como "Mais escolhido"</label>
+              Marcar como "Recomendado para o dia a dia"</label>
           </>
         )}
         {erro && <p className="field-error" role="alert">{erro}</p>}

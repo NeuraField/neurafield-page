@@ -7,7 +7,6 @@ import { PLATFORM } from '../../lib/nav';
 import { SupportLink } from '../ui/SupportLink';
 
 const CONTA: [string, string][] = [
-  ['/conta/planos', 'Planos e preços'],
   ['/conta/pedidos', 'Pedidos e pagamentos'],
   ['/conta/seguranca', 'Privacidade e segurança'],
   ['/conta/acessibilidade', 'Acessibilidade'],
@@ -50,8 +49,6 @@ export function Rodape() {
             )}
             <li><SupportLink>Fale com a gente</SupportLink></li>
             <li><Link to="/sobre">Sobre a NF</Link></li>
-            <li><Link to="/neurapartners#parceiro">Seja parceiro</Link></li>
-            <li><Link to="/neuracollaborators#fazer-parte">Trabalhe com a gente</Link></li>
           </ul>
         </div>
       </div>

@@ -175,7 +175,7 @@ export function PreviaPost({ rede, conta, midia, legenda, hashtags }: {
         </div>
         <p style={{ padding: '10px 12px', fontSize: 14, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
           {conta && <strong>{conta} </strong>}{legenda || <span className="card-text">A legenda aparece aqui.</span>}
-          {tags && <span style={{ color: 'var(--accent)' }}>{'\n'}{tags}</span>}
+          {tags && <span style={{ color: 'var(--accent-text)' }}>{'\n'}{tags}</span>}
         </p>
       </div>
     </div>

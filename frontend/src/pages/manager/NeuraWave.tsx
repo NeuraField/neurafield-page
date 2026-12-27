@@ -1,12 +1,13 @@
 /** NeuraWave no NeuraManager: criar posts com IA, agendar, conectar Instagram/TikTok e definir o perfil da marca. */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BarChart3, CalendarClock, Copy, ExternalLink, MessageSquareOff, RefreshCw, Sparkles } from 'lucide-react';
+import { BarChart3, CalendarClock, Check, Copy, ExternalLink, Link2, MessageSquareOff, RefreshCw, Send, Sparkles } from 'lucide-react';
 import { EscolherMidia, PreviaPost, type Midia } from '../../components/manager/MidiaPost';
 import { ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
 import { OPCOES_TIKTOK_INICIAIS, OpcoesTikTokForm, faltaNoTikTok } from '../../components/manager/TikTokPostar';
 import { Button } from '../../components/ui/Button';
 import { Switch } from '../../components/ui/Switch';
+import { useAuth } from '../../context/AuthContext';
 import { useSound } from '../../context/SoundContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../lib/api';
@@ -37,42 +38,89 @@ const NOMES: Record<Rede, string> = { instagram: 'Instagram', tiktok: 'TikTok' }
 export default function NeuraWave() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
-  const [aba, setAba] = useState<Aba>(params.get('conectado') || params.get('erro') ? 'contas' : 'criar');
-  const [marca, setMarca] = useState<Marca>(MARCA_PADRAO);
-  const [rascunho, setRascunho] = useState<PostGerado | null>(null);
+  const { user } = useAuth();
+  const pedida = ABAS.find((a) => a.id === params.get('aba'))?.id;
+  const [aba, setAba] = useState<Aba>(params.get('confirmar') || params.get('erro') ? 'contas' : pedida ?? 'criar');
+  const [marca, setMarca] = useState<Marca | null>(null);
+  const [erroMarca, setErroMarca] = useState(false);
+  const [trabalho, mudarTrabalho] = useTrabalho(user?.id);
+  const [contas, setContas] = useState<Canal[] | null>(null);
 
-  useEffect(() => {
-    api.neuraflow.preferencias.ler<Marca>('neurawave').then((m) => setMarca({ ...MARCA_PADRAO, ...m })).catch(() => {});
-  }, []);
+  const lerMarca = () => {
+    setErroMarca(false);
+    api.neuraflow.preferencias.ler<Marca>('neurawave').then((m) => setMarca({ ...MARCA_PADRAO, ...m })).catch(() => setErroMarca(true));
+  };
+  const lerContas = () => api.neuraflow.canais.listar()
+    .then((l) => setContas(l.filter((c) => c.tipo === 'instagram' || c.tipo === 'tiktok'))).catch(() => {});
+  useEffect(() => { lerMarca(); void lerContas(); }, []);
 
-  // Volta do login do Instagram/TikTok
+  // Volta do login do Instagram/TikTok: falta esta confirmação, com a pessoa logada, para a conta ficar ligada
+  const confirmando = useRef(false);
   useEffect(() => {
-    const ok = params.get('conectado'); const erro = params.get('erro');
-    if (!ok && !erro) return;
-    if (ok) toast(`${NOMES[ok as Rede] || ok} conectado!`, 'success'); else toast(erro!, 'error');
-    setParams({}, { replace: true });
-  }, [params, setParams, toast]);
+    const codigo = params.get('confirmar'); const erro = params.get('erro');
+    if ((!codigo && !erro) || confirmando.current) return;
+    confirmando.current = true;
+    const fim = () => { confirmando.current = false; setParams({}, { replace: true }); };
+    if (erro) { toast(erro, 'error'); fim(); return; }
+    api.neuraflow.conectar.confirmar(codigo!)
+      .then((c) => { toast(`${NOMES[c.tipo as Rede]} conectado: ${c.nome}`, 'success'); if (trabalho.form.legenda) setAba('agenda'); return lerContas(); })
+      .catch((e) => toast((e as Error).message, 'error')).finally(fim);
+  }, [params, setParams, toast]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <ProdutoPage slug="neurawave" nome="NeuraWave" abas={ABAS} aba={aba} onAba={setAba}
-      subtitulo="Posts prontos para Instagram e TikTok, escritos pela IA e publicados no horário certo.">
-      {aba === 'criar' && <Criar marca={marca} onAgendar={(p) => { setRascunho(p); setAba('agenda'); }} onMarca={() => setAba('marca')} />}
-      {aba === 'agenda' && <Agenda marca={marca} rascunho={rascunho} onUsado={() => setRascunho(null)} />}
+      subtitulo="Posts para Instagram e TikTok, escritos pela IA e aprovados por você.">
+      {contas && !contas.length && (aba === 'criar' || aba === 'agenda') && (
+        <div className="notice notice-warn wave-sem-conta"><Link2 className="icon" aria-hidden />
+          <p><b>Nenhuma rede conectada.</b> Você já pode criar os textos. Para agendar daqui, conecte o Instagram ou o TikTok.</p>
+          <Button size="sm" variant="outline" onClick={() => setAba('contas')}>Conectar</Button></div>
+      )}
+      {!marca && aba !== 'desempenho' && aba !== 'contas' && (erroMarca
+        ? <div className="empty"><p>Não conseguimos carregar o perfil da sua marca.</p><Button onClick={lerMarca}>Tentar de novo</Button></div>
+        : <div className="skeleton" style={{ height: 320 }} />)}
+      {marca && aba === 'criar' && <Criar marca={marca} trabalho={trabalho} mudar={mudarTrabalho} onMarca={() => setAba('marca')}
+        onAgendar={(p, i) => {
+          mudarTrabalho({ form: { ...FORM_VAZIO, rede: p.rede, legenda: p.legenda, hashtags: p.hashtags.join(' ') }, origem: i });
+          setAba('agenda');
+        }} />}
+      {marca && aba === 'agenda' && <Agenda marca={marca} contas={contas ?? []} trabalho={trabalho} mudar={mudarTrabalho} />}
       {aba === 'desempenho' && <Desempenho onCriar={() => setAba('criar')} />}
-      {aba === 'contas' && <Contas />}
-      {aba === 'marca' && <PerfilMarca marca={marca} onSalvo={setMarca} />}
+      {aba === 'contas' && <Contas onMudou={lerContas} />}
+      {marca && aba === 'marca' && <PerfilMarca marca={marca} onSalvo={setMarca} />}
     </ProdutoPage>
   );
 }
 
+// ─── O que está em andamento (sobrevive à troca de aba e à ida ao Instagram para conectar) ───
+interface FormPost { rede: Rede; legenda: string; hashtags: string; midia: Midia | null }
+interface Trabalho { plano: PlanoConteudo | null; agendados: number[]; form: FormPost; origem: number | null }
+const FORM_VAZIO: FormPost = { rede: 'instagram', legenda: '', hashtags: '', midia: null };
+const TRABALHO_VAZIO: Trabalho = { plano: null, agendados: [], form: FORM_VAZIO, origem: null };
+type Mudar = (m: Partial<Trabalho>) => void;
+
+function useTrabalho(usuario?: string): [Trabalho, Mudar] {
+  const chave = `nf.wave.${usuario ?? ''}`;
+  const [trabalho, setTrabalho] = useState<Trabalho>(() => {
+    try { return { ...TRABALHO_VAZIO, ...JSON.parse(sessionStorage.getItem(chave) || '{}') }; } catch { return TRABALHO_VAZIO; }
+  });
+  useEffect(() => {
+    // A prévia local (blob:) morre ao sair da página: guarda o endereço do arquivo já enviado
+    const m = trabalho.form.midia;
+    const guardar = { ...trabalho, form: { ...trabalho.form, midia: m && { ...m, previa: m.url } } };
+    try { sessionStorage.setItem(chave, JSON.stringify(guardar)); } catch { /* modo privado */ }
+  }, [chave, trabalho]);
+  return [trabalho, (m) => setTrabalho((t) => ({ ...t, ...m }))];
+}
+
 // ─── Criar posts ────────────────────────────────────────────
-function Criar({ marca, onAgendar, onMarca }: { marca: Marca; onAgendar: (p: PostGerado) => void; onMarca: () => void }) {
+function Criar({ marca, trabalho, mudar, onAgendar, onMarca }: { marca: Marca; trabalho: Trabalho; mudar: Mudar;
+  onAgendar: (p: PostGerado, i: number) => void; onMarca: () => void }) {
   const toast = useToast();
   const { play } = useSound();
   const [tema, setTema] = useState('');
   const [quantidade, setQuantidade] = useState(3);
   const [redes, setRedes] = useState<Rede[]>(marca.redes);
-  const [plano, setPlano] = useState<PlanoConteudo | null>(null);
+  const { plano } = trabalho;
   const [gerando, setGerando] = useState(false);
   const [aprendeu, setAprendeu] = useState(false);
 
@@ -82,10 +130,11 @@ function Criar({ marca, onAgendar, onMarca }: { marca: Marca; onAgendar: (p: Pos
   const gerar = async (e: FormEvent) => {
     e.preventDefault();
     if (!marca.negocio) { toast('Preencha o perfil da marca primeiro.', 'error'); onMarca(); return; }
-    setGerando(true); setPlano(null);
+    setGerando(true);
     const { negocio, segmento, publico, objetivo, tom, evitar } = marca;
     try {
-      setPlano(await api.neuraflow.wave.plano({ negocio, segmento, publico, objetivo, tom, evitar, redes, quantidade, tema }));
+      const novo = await api.neuraflow.wave.plano({ negocio, segmento, publico, objetivo, tom, evitar, redes, quantidade, tema });
+      mudar({ plano: novo, agendados: [], origem: null });   // os de antes só saem quando os novos chegam
       play('submit');
     }
     catch (err) { play('error'); toast((err as Error).message, 'error'); } finally { setGerando(false); }
@@ -125,7 +174,7 @@ function Criar({ marca, onAgendar, onMarca }: { marca: Marca; onAgendar: (p: Pos
         <>
           <div className="panel"><h2>Estratégia</h2><p>{plano.estrategia}</p></div>
           <div className="cards-grid">
-            {plano.posts.map((p, i) => <CartaoPost key={i} post={p} onAgendar={() => onAgendar(p)} />)}
+            {plano.posts.map((p, i) => <CartaoPost key={i} post={p} agendado={trabalho.agendados.includes(i)} onAgendar={() => onAgendar(p, i)} />)}
           </div>
         </>
       )}
@@ -133,15 +182,16 @@ function Criar({ marca, onAgendar, onMarca }: { marca: Marca; onAgendar: (p: Pos
   );
 }
 
-function CartaoPost({ post, onAgendar }: { post: PostGerado; onAgendar: () => void }) {
+function CartaoPost({ post, agendado, onAgendar }: { post: PostGerado; agendado: boolean; onAgendar: () => void }) {
   const toast = useToast();
   const texto = `${post.legenda}\n\n${post.hashtags.map((h) => (h.startsWith('#') ? h : `#${h}`)).join(' ')}`;
   return (
     <div className="panel" style={{ gap: 10 }}>
-      <div className="row" style={{ gap: 8 }}><TagCanal tipo={post.rede} /><span className="tag tag-muted">{post.formato}</span></div>
+      <div className="row" style={{ gap: 8 }}><TagCanal tipo={post.rede} /><span className="tag tag-muted">{post.formato}</span>
+        {agendado && <span className="tag tag-green"><Check className="icon icon-sm" aria-hidden />Na agenda</span>}</div>
       <h3 style={{ margin: 0 }}>{post.titulo}</h3>
       <p style={{ margin: 0 }}><strong>Gancho:</strong> {post.gancho}</p>
-      <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{texto}</p>
+      <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}><ComMarcadores texto={texto} /></p>
       {!!post.roteiro.length && (
         <div><strong>Roteiro</strong><ol style={{ margin: '4px 0 0', paddingLeft: 18 }}>{post.roteiro.map((r) => <li key={r}>{r}</li>)}</ol></div>
       )}
@@ -149,34 +199,42 @@ function CartaoPost({ post, onAgendar }: { post: PostGerado; onAgendar: () => vo
       <p className="card-text" style={{ margin: 0 }}><strong>Melhor horário:</strong> {post.melhor_horario}</p>
       <div className="row" style={{ marginTop: 'auto' }}>
         <Button variant="ghost" size="sm" onClick={() => { void navigator.clipboard.writeText(texto); toast('Legenda copiada.'); }}><Copy className="icon" />Copiar</Button>
-        <Button size="sm" onClick={onAgendar}><CalendarClock className="icon" />Agendar</Button>
+        <Button size="sm" onClick={onAgendar}><CalendarClock className="icon" />{agendado ? 'Agendar outra vez' : 'Agendar'}</Button>
       </div>
     </div>
   );
 }
 
+/** A IA escreve "[preço]" quando não sabe um dado: destaca para o dono preencher antes de publicar. */
+const MARCADOR = /(\[[^[\]\n]{2,60}\])/;
+function ComMarcadores({ texto }: { texto: string }) {
+  return <>{texto.split(MARCADOR).map((t, i) => (i % 2 ? <mark key={i} className="wave-marcador">{t}</mark> : t))}</>;
+}
+
 // ─── Agenda ─────────────────────────────────────────────────
 const STATUS: Record<StatusPost, [string, string]> = {
   agendado: ['Agendado', 'tag-cyan'], publicando: ['Publicando', 'tag-warn'], processando: ['Processando', 'tag-warn'],
-  publicado: ['Publicado', 'tag-green'], erro: ['Erro', 'tag-danger'], cancelado: ['Cancelado', 'tag-muted'],
+  publicado: ['Publicado', 'tag-green'], atrasado: ['Precisa de você', 'tag-warn'], erro: ['Não saiu', 'tag-danger'], cancelado: ['Cancelado', 'tag-muted'],
 };
 
-/** "agora + 1 h" no formato do <input type="datetime-local"> */
-function daquiAUmaHora() {
-  const d = new Date(Date.now() + 3600_000);
+/** Data no formato do <input type="datetime-local"> (horário deste aparelho). */
+function paraInput(quando: Date) {
+  const d = new Date(quando);
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().slice(0, 16);
 }
+const daquiAUmaHora = () => paraInput(new Date(Date.now() + 3600_000));
 
-function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGerado | null; onUsado: () => void }) {
+function Agenda({ marca, contas, trabalho, mudar }: { marca: Marca; contas: Canal[]; trabalho: Trabalho; mudar: Mudar }) {
   const toast = useToast();
   const { play } = useSound();
   const [posts, setPosts] = useState<PostAgendado[] | null>(null);
-  const [rede, setRede] = useState<Rede>(rascunho?.rede || 'instagram');
-  const [legenda, setLegenda] = useState(rascunho?.legenda || '');
-  const [hashtags, setHashtags] = useState(rascunho?.hashtags.join(' ') || '');
-  const [midia, setMidia] = useState<Midia | null>(null);
-  const [contas, setContas] = useState<Canal[]>([]);
+  const [erroPosts, setErroPosts] = useState(false);
+  const { rede, legenda, hashtags, midia } = trabalho.form;
+  const mudarForm = (f: Partial<FormPost>) => mudar({ form: { ...trabalho.form, ...f } });
+  const marcador = legenda.match(MARCADOR)?.[0];
+  const [conferida, setConferida] = useState(false);
+  useEffect(() => setConferida(false), [marcador]);
   const [criador, setCriador] = useState<CriadorTikTok | null>(null);
   const [erroCriador, setErroCriador] = useState('');
   const [opcoesTt, setOpcoesTt] = useState<OpcoesTikTok>(OPCOES_TIKTOK_INICIAIS);
@@ -185,9 +243,8 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
   const [liberarCom, setLiberarCom] = useState(marca.liberar_com);
   const [salvando, setSalvando] = useState(false);
 
-  const carregar = () => api.neuraflow.wave.posts().then(setPosts).catch((e) => toast(e.message, 'error'));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void carregar(); onUsado(); api.neuraflow.canais.listar().then(setContas).catch(() => {}); }, []);
+  const carregar = () => { setErroPosts(false); return api.neuraflow.wave.posts().then(setPosts).catch(() => setErroPosts(true)); };
+  useEffect(() => { void carregar(); }, []);
   const conta = (rede === 'tiktok' && criador?.usuario) || contas.find((c) => c.tipo === rede)?.nome || null;
   // Regra do TikTok: consultar a conta antes de mostrar a tela de postar (e de novo a cada vez que ela abre)
   useEffect(() => {
@@ -199,6 +256,11 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
 
   const agendar = async (e: FormEvent) => {
     e.preventDefault();
+    let hora = new Date(quando);
+    if (hora.getTime() < Date.now()) {
+      if (!confirm('Esse horário já passou. Quer publicar agora?')) return;
+      hora = new Date();
+    }
     if (!midia) { play('error'); toast('Escolha a imagem ou o vídeo do post.', 'error'); return; }
     if (faltaTt) { play('error'); toast(faltaTt, 'error'); return; }
     setSalvando(true);
@@ -206,7 +268,7 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
       await api.neuraflow.wave.agendar({
         rede, legenda, midia_url: midia.url, tipo_midia: midia.tipo,
         hashtags: hashtags.split(/[\s,]+/).filter(Boolean),
-        agendado_para: new Date(quando).toISOString(),
+        agendado_para: hora.toISOString(), legenda_conferida: conferida,
         ocultar_comentarios: ocultar,
         liberar_com: rede === 'instagram' && ocultar && liberarCom > 0 ? liberarCom : null,
         tiktok: rede === 'tiktok' ? opcoesTt : null,
@@ -214,13 +276,27 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
       play('submit');
       toast(rede === 'tiktok' ? 'Agendado! Depois de publicado, o TikTok pode levar alguns minutos para mostrar o vídeo no seu perfil.'
         : 'Post agendado!', 'success');
-      setLegenda(''); setHashtags(''); setMidia(null); setOpcoesTt(OPCOES_TIKTOK_INICIAIS); void carregar();
+      mudar({ form: { ...FORM_VAZIO, rede }, origem: null,
+        agendados: trabalho.origem === null ? trabalho.agendados : [...trabalho.agendados, trabalho.origem] });
+      setOpcoesTt(OPCOES_TIKTOK_INICIAIS); void carregar();
     } catch (err) { play('error'); toast((err as Error).message, 'error'); } finally { setSalvando(false); }
   };
 
   const cancelar = async (p: PostAgendado) => {
     try { await api.neuraflow.wave.cancelar(p.id); toast('Post cancelado.'); void carregar(); }
     catch (err) { toast((err as Error).message, 'error'); }
+  };
+  const reagendar = async (p: PostAgendado, hora: Date) => {
+    try {
+      await api.neuraflow.wave.reagendar(p.id, hora.toISOString());
+      toast(hora.getTime() <= Date.now() ? 'Publicando. Pode levar alguns minutos.' : `Marcado para ${dateTime(hora.toISOString())}.`, 'success');
+      void carregar();
+    } catch (err) { play('error'); toast((err as Error).message, 'error'); }
+  };
+  const usarDeNovo = (p: PostAgendado) => {
+    mudarForm({ rede: p.rede, legenda: p.legenda, hashtags: '', midia: { url: p.midia_url, tipo: p.tipo_midia, previa: p.midia_url } });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast('Texto e mídia copiados para o formulário. Escolha o novo horário.');
   };
 
   return (
@@ -230,16 +306,21 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
           <h2>Agendar um post</h2>
           <div className="form-grid">
             <div className="field"><label htmlFor="nw-rede">Rede</label>
-              <select id="nw-rede" className="input" value={rede} onChange={(e) => setRede(e.target.value as Rede)}>
+              <select id="nw-rede" className="input" value={rede} onChange={(e) => mudarForm({ rede: e.target.value as Rede })}>
                 <option value="instagram">Instagram</option><option value="tiktok">TikTok</option></select></div>
             <div className="field"><label htmlFor="nw-quando">Quando</label>
-              <input id="nw-quando" className="input" type="datetime-local" required value={quando} onChange={(e) => setQuando(e.target.value)} /></div>
+              <input id="nw-quando" className="input" type="datetime-local" required min={paraInput(new Date())} value={quando} onChange={(e) => setQuando(e.target.value)} /></div>
           </div>
           <div className="field"><label htmlFor="nw-legenda">Legenda</label>
-            <textarea id="nw-legenda" className="textarea" rows={5} required maxLength={2200} value={legenda} onChange={(e) => setLegenda(e.target.value)} /></div>
+            <textarea id="nw-legenda" className="textarea" rows={5} required maxLength={2200} value={legenda} onChange={(e) => mudarForm({ legenda: e.target.value })} /></div>
+          {marcador && (
+            <div className="notice notice-warn"><p>Falta preencher <mark className="wave-marcador">{marcador}</mark> na legenda. A IA deixa assim o que ela não sabe, para não inventar.
+              <label className="check-row" style={{ marginTop: 8 }}><input type="checkbox" checked={conferida} onChange={(e) => setConferida(e.target.checked)} />
+                <span>Está certo assim, pode publicar com os colchetes</span></label></p></div>
+          )}
           <div className="field"><label htmlFor="nw-hashtags">Hashtags</label>
-            <input id="nw-hashtags" className="input" value={hashtags} onChange={(e) => setHashtags(e.target.value)} placeholder="#padaria #docesdenatal" /></div>
-          <EscolherMidia rede={rede} midia={midia} onMidia={setMidia} maxSegundos={rede === 'tiktok' ? criador?.max_segundos : undefined} />
+            <input id="nw-hashtags" className="input" value={hashtags} onChange={(e) => mudarForm({ hashtags: e.target.value })} placeholder="#padaria #docesdenatal" /></div>
+          <EscolherMidia rede={rede} midia={midia} onMidia={(m) => mudarForm({ midia: m })} maxSegundos={rede === 'tiktok' ? criador?.max_segundos : undefined} />
           {rede === 'tiktok' && <OpcoesTikTokForm criador={criador} erro={erroCriador} valor={opcoesTt} onChange={setOpcoesTt} />}
           {rede === 'instagram' && (
             <label className="check-row">
@@ -256,29 +337,61 @@ function Agenda({ marca, rascunho, onUsado }: { marca: Marca; rascunho: PostGera
             <p className="field-hint">Para esconder também o número de curtidas: no app do Instagram, abra o post → ⋯ → “Ocultar número de curtidas”.
               O Instagram não deixa apps fazerem isso.</p>
           )}
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando} disabled={!midia || Boolean(faltaTt)}><CalendarClock className="icon" />Aprovar e agendar</Button></div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando} disabled={!midia || Boolean(faltaTt) || Boolean(marcador && !conferida)}><CalendarClock className="icon" />Aprovar e agendar</Button></div>
         </form>
       </div>
       <div className="col-side">
         <PreviaPost rede={rede} conta={conta} midia={midia} legenda={legenda} hashtags={hashtags} />
         <div className="panel">
           <h2>Próximos e recentes</h2>
-          {!posts && <div className="skeleton" style={{ height: 120 }} />}
+          {!posts && (erroPosts
+            ? <div className="empty"><p>Não conseguimos carregar a sua agenda.</p><Button size="sm" onClick={carregar}>Tentar de novo</Button></div>
+            : <div className="skeleton" style={{ height: 120 }} />)}
           {posts && !posts.length && <p className="card-text">Nada agendado ainda.</p>}
           {posts?.map((p) => (
-            <div key={p.id} className="list-row" style={{ alignItems: 'flex-start' }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
+            <div key={p.id} className="wave-post">
+              <div>
                 <div className="row" style={{ gap: 6 }}><TagCanal tipo={p.rede} />
                   <span className={`tag ${STATUS[p.status]?.[1] || 'tag-muted'}`}>{STATUS[p.status]?.[0] || p.status}</span></div>
                 <div className="card-text" style={{ fontSize: 13, marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.legenda}</div>
                 <div className="card-text" style={{ fontSize: 12 }}>{dateTime(p.publicado_em || p.agendado_para)}</div>
                 {p.erro && <div className="card-text" style={{ fontSize: 12, color: 'var(--danger)' }}>{p.erro}</div>}
               </div>
-              {p.status === 'agendado' && <Button variant="ghost" size="sm" onClick={() => cancelar(p)}>Cancelar</Button>}
+              <AcoesPost post={p} onReagendar={(h) => reagendar(p, h)} onCancelar={() => cancelar(p)} onUsar={() => usarDeNovo(p)} />
             </div>
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** O que dá para fazer com cada post da lista, conforme o ponto em que ele está. */
+function AcoesPost({ post, onReagendar, onCancelar, onUsar }: { post: PostAgendado; onReagendar: (h: Date) => void; onCancelar: () => void; onUsar: () => void }) {
+  const [novo, setNovo] = useState<string | null>(null);
+  const parado = post.status === 'erro' || post.status === 'atrasado';
+  if (!parado && post.status !== 'agendado') {
+    return post.status === 'publicado' || post.status === 'cancelado'
+      ? <div className="wave-acoes"><Button variant="ghost" size="sm" onClick={onUsar}>Usar de novo</Button></div> : null;
+  }
+  if (novo !== null) {
+    return (
+      <form className="wave-acoes" onSubmit={(e) => { e.preventDefault(); onReagendar(new Date(novo)); setNovo(null); }}>
+        <input className="input" type="datetime-local" required aria-label="Novo horário" min={paraInput(new Date())} value={novo} onChange={(e) => setNovo(e.target.value)} />
+        <Button type="submit" size="sm">Salvar</Button>
+        <Button variant="ghost" size="sm" onClick={() => setNovo(null)}>Voltar</Button>
+      </form>
+    );
+  }
+  const agora = () => {
+    const aviso = /[Cc]onfira/.test(post.erro) ? 'Você já conferiu na rede se este post não saiu? Publicar de novo pode repetir.' : 'Publicar este post agora?';
+    if (confirm(aviso)) onReagendar(new Date());
+  };
+  return (
+    <div className="wave-acoes">
+      {parado && <Button size="sm" onClick={agora}><Send className="icon icon-sm" />Publicar agora</Button>}
+      <Button variant="outline" size="sm" onClick={() => setNovo(daquiAUmaHora())}>Mudar horário</Button>
+      <Button variant="ghost" size="sm" onClick={onCancelar}>{parado ? 'Descartar' : 'Cancelar'}</Button>
     </div>
   );
 }
@@ -403,7 +516,7 @@ function Lista({ titulo, itens }: { titulo: string; itens: string[] }) {
 }
 
 // ─── Contas ─────────────────────────────────────────────────
-function Contas() {
+function Contas({ onMudou }: { onMudou: () => void }) {
   const toast = useToast();
   const [opcoes, setOpcoes] = useState<OpcoesConexao | null>(null);
   const [canais, setCanais] = useState<Canal[]>([]);
@@ -419,6 +532,7 @@ function Contas() {
   }, []);
 
   const conectar = async (r: Rede) => {
+    if (conectada(r) && !confirm(`Trocar a conta do ${NOMES[r]}? A NeuraWave usa uma conta por rede. Os posts já agendados param e esperam você confirmar o novo horário.`)) return;
     setIndo(r);
     try { window.location.href = (await api.neuraflow.conectar.iniciar(r)).url; }
     catch (err) { toast((err as Error).message, 'error'); setIndo(null); }
@@ -428,7 +542,7 @@ function Contas() {
 
   const remover = async (c: Canal) => {
     if (!confirm(`Desconectar ${c.nome}? Posts agendados para essa rede vão falhar.`)) return;
-    try { await api.neuraflow.canais.remover(c.id); toast('Conta desconectada.'); void carregar(); }
+    try { await api.neuraflow.canais.remover(c.id); toast('Conta desconectada.'); void carregar(); onMudou(); }
     catch (err) { toast((err as Error).message, 'error'); }
   };
 
@@ -445,7 +559,7 @@ function Contas() {
             </p>
             {r === 'instagram' && !conectada(r) && (
               <details className="card-text" style={{ fontSize: 13.5 }}>
-                <summary style={{ cursor: 'pointer', color: 'var(--accent)' }}>Minha conta é pessoal. Como mudo para Profissional? (leva 30 segundos)</summary>
+                <summary style={{ cursor: 'pointer', color: 'var(--accent-text)' }}>Minha conta é pessoal. Como mudo para Profissional? (leva 30 segundos)</summary>
                 <ol style={{ margin: '8px 0 0 18px', display: 'grid', gap: 4 }}>
                   <li>No app do Instagram, abra o seu perfil e toque em ☰ (menu, no canto de cima).</li>
                   <li>Toque em <strong>Tipo de conta e ferramentas</strong> → <strong>Mudar para conta profissional</strong>.</li>
@@ -456,7 +570,7 @@ function Contas() {
             )}
             {conectada(r)
               ? <div className="row" style={{ gap: 10 }}>
-                  <span className="tag tag-green tag-dot">Conectado como @{conectada(r)!.nome || conectada(r)!.externo_id}</span>
+                  <span className="tag tag-green tag-dot">Conectado como {conectada(r)!.nome || conectada(r)!.externo_id}</span>
                   {opcoes?.[r] && <Button variant="ghost" size="sm" onClick={() => conectar(r)} loading={indo === r}>Trocar conta</Button>}
                 </div>
               : opcoes?.[r]

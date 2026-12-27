@@ -4,19 +4,21 @@
  * e os erros chegam como ApiError com a mensagem em português vinda da API.
  */
 import { config } from './config';
+import { lerOrigem } from './origem';
 import type {
-  AnaliseSheet, Aprendizados, Briefing, Canal, ConfigBot, ConfigWidget, Conversa, EnvioMidia, Mensagem, NovoPost, OpcoesConexao, PlanoConteudo, PostAgendado,
+  AnaliseSheet, Aprendizados, Briefing, Canal, ConfigBot, ConfigWidget, Conversa, ConversaAberta, EnvioMidia, NovoPost, OpcoesConexao, OpcoesOrganizar, PlanoConteudo, PostAgendado,
   StatusEnvioMidia, CriadorTikTok,
   ProdutoNeura, RespostaChat, Desempenho, UsoIA, MetricasProduto,
 } from './neuraflow';
 import type {
-  Assinatura, Ativacao, CartItem, ConfigProduto, Order, Pagamento, PagamentoConfig, Plan, PlanInput, Preferences, Product, ProductInput,
+  Ativacao, CartItem, ConfigProduto, Order, Pagamento, PagamentoConfig, Plan, PlanInput, Preferences, Product, ProductInput,
   ProdutoSettings, User, Cargo,
 } from './types';
+import type { AssinaturaConta, Pedido, Previa, Renovacao } from './pagamentos';
 import type {
   Backup, Chamado, DadosPlanilha, Despesa, Escopo, ListaFontes, ListaMemorias, ListaPlanilhas, Memoria, NeuraConfig, NovaFonte,
   PainelNF, Planilha, RecursosPlano, RespostaSuporte, ResumoSeguranca, TabelaPlanos, VersaoPlanilha, Fonte,
-  Equipe, Parceria, PedidoParceria, Depoimento, DepoimentoModeracao, MeuDepoimento, NovoDepoimento,
+  Equipe, Parceria, PedidoParceria, Depoimento, DepoimentoModeracao, MeuDepoimento, NovoDepoimento, Aviso, FiltroClientes, PaginaClientes,
 } from './neura';
 
 export class ApiError extends Error {
@@ -105,7 +107,7 @@ type Sessao = { token: string; usuario: User };
 export type RespostaLogin = Sessao | { precisa2fa: true; etapa: string };
 
 export const api = {
-  health: () => request<{ status: string; banco: string }>('GET', '/health'),
+  health: () => request<{ status: 'online' | 'iniciando' | 'sem_banco' }>('GET', '/health'),
 
   auth: {
     login: (email: string, senha: string) => request<RespostaLogin>('POST', '/auth/login', { email, senha }),
@@ -113,7 +115,8 @@ export const api = {
     passkeyOpcoes: () => request<{ desafioId: string; opcoes: any }>('POST', '/auth/passkey/opcoes'),
     passkey: (desafioId: string, resposta: unknown) => request<Sessao>('POST', '/auth/passkey', { desafioId, resposta }),
     // Só chega aqui com a caixa "Li e aceito os Termos e a Política de Privacidade" marcada (o formulário exige)
-    cadastro: (nome: string, email: string, senha: string) => request<Sessao>('POST', '/auth/cadastro', { nome, email, senha, aceiteTermos: true }),
+    cadastro: (nome: string, email: string, senha: string) => request<Sessao>('POST', '/auth/cadastro',
+      { nome, email, senha, aceiteTermos: true, origem: lerOrigem() }),
     verificarEmail: (tokenEmail: string) => request<{ mensagem: string }>('POST', '/auth/verificar-email', { token: tokenEmail }),
     recuperar: (email: string) => request<{ mensagem: string }>('POST', '/auth/recuperar-senha', { email }),
     redefinir: (tokenReset: string, senha: string) => request<{ mensagem: string }>('POST', '/auth/redefinir-senha', { token: tokenReset, senha }),
@@ -136,8 +139,9 @@ export const api = {
     excluirConta: (d: { senha: string; codigo?: string; confirmacao: string }) => request<{ mensagem: string }>('DELETE', '/usuarios/conta', d),
     salvarFoto: (foto: string) => request<{ usuario: User }>('PUT', '/usuarios/foto', { foto }),
     removerFoto: () => request<{ usuario: User }>('DELETE', '/usuarios/foto'),
-    atualizar: (d: { nome?: string; email?: string }) => request<{ usuario: User }>('PATCH', '/usuarios/perfil', d),
-    trocarSenha: (atual: string, nova: string, sairDosOutros = false) =>
+    /** Trocar o e-mail pede a senha (e o código, com a verificação em duas etapas ligada). */
+    atualizar: (d: { nome?: string; email?: string; senha?: string; codigo?: string }) => request<{ usuario: User }>('PATCH', '/usuarios/perfil', d),
+    trocarSenha: (atual: string, nova: string, sairDosOutros = true) =>
       request<{ mensagem: string; token?: string }>('PUT', '/usuarios/senha', { atual, nova, sairDosOutros }),
     preferencias: (p: Partial<Preferences>) => request<{ preferencias: Partial<Preferences> }>('PUT', '/usuarios/preferencias', p),
   },
@@ -153,11 +157,13 @@ export const api = {
 
   seguranca: {
     resumo: () => request<ResumoSeguranca>('GET', '/seguranca'),
-    iniciar2fa: () => request<{ segredo: string; url: string }>('POST', '/seguranca/2fa/iniciar'),
-    confirmar2fa: (codigo: string) => request<{ codigos: string[] }>('POST', '/seguranca/2fa/confirmar', { codigo }),
+    iniciar2fa: (senha: string) => request<{ segredo: string; url: string }>('POST', '/seguranca/2fa/iniciar', { senha }),
+    /** Sai dos outros aparelhos: o token novo é o deste. */
+    confirmar2fa: (codigo: string) => request<{ codigos: string[]; token: string }>('POST', '/seguranca/2fa/confirmar', { codigo }),
     desligar2fa: (senha: string, codigo: string) => request<{ mensagem: string }>('POST', '/seguranca/2fa/desligar', { senha, codigo }),
     novosCodigos: (senha: string) => request<{ codigos: string[] }>('POST', '/seguranca/codigos-recuperacao', { senha }),
-    passkeyOpcoes: () => request<{ desafioId: string; opcoes: any }>('POST', '/seguranca/passkeys/opcoes'),
+    passkeyOpcoes: (senha: string, codigo?: string) =>
+      request<{ desafioId: string; opcoes: any }>('POST', '/seguranca/passkeys/opcoes', { senha, codigo }),
     criarPasskey: (desafioId: string, resposta: unknown, nome: string) =>
       request<ResumoSeguranca['passkeys']>('POST', '/seguranca/passkeys', { desafioId, resposta, nome }),
     removerPasskey: (id: string) => request<{ removida: boolean }>('DELETE', `/seguranca/passkeys/${id}`),
@@ -169,6 +175,12 @@ export const api = {
     apagarBackup: (id: string) => request<{ removido: boolean }>('DELETE', `/seguranca/backups/${id}`),
   },
 
+  /** Avisos do sino (alguém pediu atendente, post com erro, créditos acabando). */
+  notificacoes: {
+    listar: () => request<{ itens: Aviso[]; naoLidas: number }>('GET', '/notificacoes'),
+    marcarLidas: () => request<{ ok: boolean }>('POST', '/notificacoes/lidas'),
+  },
+
   suporte: {
     mensagem: (d: { mensagem: string; conversaId: string; email?: string }) => request<RespostaSuporte>('POST', '/suporte/mensagem', d),
     chamado: (d: { conversaId: string; email: string; mensagem: string }) =>
@@ -178,6 +190,8 @@ export const api = {
   /** Painel interno da NF (administradores). */
   painel: {
     resumo: (meses = 12) => request<PainelNF>('GET', `/nf-painel?meses=${meses}`),
+    clientes: (d: { busca: string; filtro: FiltroClientes; pagina: number }) =>
+      request<PaginaClientes>('GET', `/nf-painel/clientes?busca=${encodeURIComponent(d.busca)}&filtro=${d.filtro}&pagina=${d.pagina}`),
     despesas: () => request<Despesa[]>('GET', '/nf-painel/despesas'),
     criarDespesa: (d: Omit<Despesa, 'id'>) => request<{ id: string }>('POST', '/nf-painel/despesas', d),
     apagarDespesa: (id: string) => request<{ removida: boolean }>('DELETE', `/nf-painel/despesas/${id}`),
@@ -203,18 +217,24 @@ export const api = {
   },
 
   pedidos: {
-    checkout: (itens: CartItem[]) => request<{ pedido: Order; checkoutUrl: string }>('POST', '/pedidos/checkout', { itens }),
-    listar: () => request<{ pedidos: Order[] }>('GET', '/pedidos'),
+    /** Valores e o que a compra muda na conta, antes de criar o pedido. */
+    previa: (itens: CartItem[], renovacao: Renovacao) => request<Previa>('POST', '/pedidos/previa', { itens, renovacao }),
+    checkout: (itens: CartItem[], renovacao: Renovacao = 'automatica') =>
+      request<{ pedido: Pedido; checkoutUrl: string }>('POST', '/pedidos/checkout', { itens, renovacao }),
+    listar: () => request<{ pedidos: Pedido[] }>('GET', '/pedidos'),
     detalhe: (id: string, paymentId?: string | null) =>
-      request<{ pedido: Order }>('GET', `/pedidos/${id}${paymentId ? `?payment_id=${encodeURIComponent(paymentId)}` : ''}`),
+      request<{ pedido: Pedido }>('GET', `/pedidos/${id}${paymentId ? `?payment_id=${encodeURIComponent(paymentId)}` : ''}`),
     /** Dados do formulário do Mercado Pago (o cartão vira um token no navegador; o número nunca chega aqui). */
-    pagar: (id: string, dados: unknown) => request<{ pedido: Order; pagamento: Pagamento }>('POST', `/pedidos/${id}/pagar`, dados),
+    pagar: (id: string, dados: unknown) => request<{ pedido: Pedido; pagamento: Pagamento }>('POST', `/pedidos/${id}/pagar`, dados),
     /** Só em teste (PAGAMENTO_SIMULADO=true no backend). */
     simular: (id: string) => request<{ pedido: Order }>('POST', `/pedidos/${id}/simular`),
     /** % de desconto de primeira compra que a conta ainda tem (0 se já comprou). */
     desconto: () => request<{ percentual: number }>('GET', '/pedidos/desconto'),
-    assinaturas: () => request<{ assinaturas: Assinatura[] }>('GET', '/pedidos/assinaturas'),
-    cancelarAssinatura: (id: string) => request<{ assinatura: Assinatura }>('POST', `/pedidos/assinaturas/${id}/cancelar`),
+    assinaturas: () => request<{ assinaturas: AssinaturaConta[] }>('GET', '/pedidos/assinaturas'),
+    /** null = a 1ª cobrança nunca passou, então a assinatura some da lista. */
+    cancelarAssinatura: (id: string) => request<{ assinatura: AssinaturaConta | null }>('POST', `/pedidos/assinaturas/${id}/cancelar`),
+    /** Desistência nos 7 primeiros dias: para as cobranças e pede o reembolso à equipe. */
+    desistir: (id: string, motivo: string) => request<{ pedido: Pedido }>('POST', `/pedidos/${id}/desistir`, { ...(motivo ? { motivo } : {}) }),
   },
 
   pagamentos: {
@@ -244,7 +264,10 @@ export const api = {
       salvar: (c: ConfigBot) => request<ConfigBot>('PUT', '/neuraflow/bot/config', c),
       chat: (mensagem: string, conversa_id?: string) => request<RespostaChat>('POST', '/neuraflow/bot/chat', { mensagem, conversa_id }),
       conversas: () => request<Conversa[]>('GET', '/neuraflow/bot/conversas'),
-      conversa: (id: string) => request<{ conversa_id: string; mensagens: Mensagem[] }>('GET', `/neuraflow/bot/conversas/${encodeURIComponent(id)}`),
+      conversa: (id: string) => request<ConversaAberta>('GET', `/neuraflow/bot/conversas/${encodeURIComponent(id)}`),
+      responderConversa: (id: string, mensagem: string) =>
+        request<ConversaAberta>('POST', `/neuraflow/bot/conversas/${encodeURIComponent(id)}/responder`, { mensagem }),
+      resolverConversa: (id: string) => request<ConversaAberta>('POST', `/neuraflow/bot/conversas/${encodeURIComponent(id)}/resolver`),
       widget: () => request<ConfigWidget>('GET', '/neuraflow/bot/widget'),
       salvarWidget: (w: Omit<ConfigWidget, 'chave'>) => request<ConfigWidget>('PUT', '/neuraflow/bot/widget', w),
       novaChaveWidget: () => request<ConfigWidget>('POST', '/neuraflow/bot/widget/nova-chave'),
@@ -253,6 +276,8 @@ export const api = {
     conectar: {
       opcoes: () => request<OpcoesConexao>('GET', '/neuraflow/conectar/opcoes'),
       iniciar: (rede: 'instagram' | 'tiktok') => request<{ url: string }>('POST', `/neuraflow/conectar/${rede}/iniciar`),
+      /** Volta do Instagram/TikTok: liga a conta autorizada (só para quem começou a conexão). */
+      confirmar: (codigo: string) => request<Canal>('POST', '/neuraflow/conectar/confirmar', { codigo }),
       whatsapp: (d: { code: string; phone_number_id: string; waba_id: string }) => request<Canal>('POST', '/neuraflow/conectar/whatsapp', d),
     },
     canais: {
@@ -282,14 +307,15 @@ export const api = {
       nova: (nome: string) => request<Planilha>('POST', '/neuraflow/sheet/planilhas/nova', { nome }),
       criarComIa: (pedido: string) => request<Planilha>('POST', '/neuraflow/sheet/planilhas/criar-com-ia', { pedido }),
       abrir: (id: string) => request<Planilha>('GET', `/neuraflow/sheet/planilhas/${id}`),
-      salvar: (id: string, d: Partial<DadosPlanilha> & { nome?: string }) => request<Planilha>('PUT', `/neuraflow/sheet/planilhas/${id}`, d),
+      salvar: (id: string, d: Partial<DadosPlanilha> & { nome?: string; versao?: number }) => request<Planilha>('PUT', `/neuraflow/sheet/planilhas/${id}`, d),
       apagar: (id: string) => request<{ removida: boolean }>('DELETE', `/neuraflow/sheet/planilhas/${id}`),
       versoes: (id: string) => request<VersaoPlanilha[]>('GET', `/neuraflow/sheet/planilhas/${id}/versoes`),
       restaurar: (id: string, versao: number) => request<Planilha>('POST', `/neuraflow/sheet/planilhas/${id}/versoes/${versao}/restaurar`),
       baixar: (id: string, formato: 'xlsx' | 'csv') => baixar(`/neuraflow/sheet/planilhas/${id}/baixar?formato=${formato}`),
-      relatorioGuardada: (id: string) => baixar(`/neuraflow/sheet/planilhas/${id}/relatorio`),
+      relatorioGuardada: (id: string, o: OpcoesOrganizar) => baixar(`/neuraflow/sheet/planilhas/${id}/relatorio?${new URLSearchParams(
+        Object.entries(o).map(([k, v]) => [k, String(v)]))}`),
       alterarComIa: (id: string, pedido: string) => request<Planilha>('POST', `/neuraflow/sheet/planilhas/${id}/alterar-com-ia`, { pedido }),
-      organizar: (id: string) => request<Planilha>('POST', `/neuraflow/sheet/planilhas/${id}/organizar`, {}),
+      organizar: (id: string, o: OpcoesOrganizar) => request<Planilha>('POST', `/neuraflow/sheet/planilhas/${id}/organizar`, o),
       analisarGuardada: (id: string, f: FormData) => request<AnaliseSheet>('POST', `/neuraflow/sheet/planilhas/${id}/analisar`, f),
       fontes: () => request<ListaFontes>('GET', '/neuraflow/sheet/fontes'),
       criarFonte: (d: NovaFonte) => request<Fonte>('POST', '/neuraflow/sheet/fontes', d),
@@ -303,6 +329,8 @@ export const api = {
       pedirEnvio: (tipo: string, tamanho: number) => request<EnvioMidia>('POST', '/neuraflow/wave/midia', { tipo, tamanho }),
       agendar: (p: NovoPost) => request<PostAgendado>('POST', '/neuraflow/wave/posts', p),
       posts: () => request<PostAgendado[]>('GET', '/neuraflow/wave/posts'),
+      reagendar: (id: string, agendadoPara: string) =>
+        request<PostAgendado>('POST', `/neuraflow/wave/posts/${id}/reagendar`, { agendado_para: agendadoPara }),
       cancelar: (id: string) => request<{ status: string }>('DELETE', `/neuraflow/wave/posts/${id}`),
       desempenho: () => request<Desempenho>('GET', '/neuraflow/wave/desempenho'),
       atualizarDesempenho: () => request<Desempenho>('POST', '/neuraflow/wave/desempenho/atualizar'),

@@ -3,14 +3,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CircleCheck, CircleX, Loader2 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
+import { BotaoTeste, usePodeTestar } from '../../components/loja/TesteGratis';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
+import { config } from '../../lib/config';
 import { AuthLayout } from './AuthLayout';
 
 export default function VerificarEmail() {
   const [params] = useSearchParams();
   const token = params.get('token') || '';
   const { user, refresh } = useAuth();
+  const podeTestar = usePodeTestar();
   const [estado, setEstado] = useState<'carregando' | 'ok' | 'erro'>(token ? 'carregando' : 'erro');
   const [mensagem, setMensagem] = useState(token ? '' : 'Link inválido. Entre na sua conta e peça um novo e-mail de confirmação.');
   const feito = useRef(false);
@@ -31,7 +34,10 @@ export default function VerificarEmail() {
         {estado === 'ok' && <>
           <CircleCheck className="icon icon-lg" style={{ color: 'var(--success)' }} aria-hidden />
           <p><b>E-mail confirmado!</b> Tudo certo com a sua conta.</p>
-          <Button size="lg" block to={user ? '/neuramanager' : '/login'}>{user ? 'Ir para o NeuraManager' : 'Entrar na conta'}</Button>
+          {user && podeTestar ? <>
+            <p>Seu teste de {config.TESTE_DIAS} dias está liberado.</p>
+            <BotaoTeste size="lg" />
+          </> : <Button size="lg" block to={user ? '/neuramanager' : '/login'} state={{ from: '/neuramanager' }}>{user ? 'Ir para o NeuraManager' : 'Entrar na conta'}</Button>}
         </>}
         {estado === 'erro' && <>
           <CircleX className="icon icon-lg" style={{ color: 'var(--danger)' }} aria-hidden />

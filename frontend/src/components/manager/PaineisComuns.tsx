@@ -22,7 +22,7 @@ const ROTULOS: Record<string, string> = {
   planos_gerados: 'Planos de posts', posts_agendados: 'Agendados', posts_publicados: 'Publicados', posts_com_erro: 'Com erro',
   visualizacoes: 'Visualizações', curtidas: 'Curtidas', comentarios: 'Comentários', compartilhamentos: 'Compartilhamentos', salvos: 'Salvos',
 };
-const CANAIS: Record<string, string> = { site: 'Teste no site', telegram: 'Telegram', whatsapp: 'WhatsApp', instagram: 'Instagram', tiktok: 'TikTok' };
+const CANAIS: Record<string, string> = { site: 'Seus testes', widget: 'Chat do seu site', telegram: 'Telegram', whatsapp: 'WhatsApp', instagram: 'Instagram', tiktok: 'TikTok' };
 const numero = new Intl.NumberFormat('pt-BR');
 const diaCurto = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
 
@@ -113,7 +113,7 @@ export function PainelPersonalizar({ slug, settings, onSalvo }:
   const info = infoProduto(slug)!;
   const [pers, setPers] = useState<NonNullable<ConfigProduto['personalizacao']>>(settings.config.personalizacao || {});
   const [notif, setNotif] = useState<NonNullable<ConfigProduto['notificacoes']>>(
-    { email: true, resumoSemanal: false, alertas: true, ...settings.config.notificacoes });
+    { email: true, alertas: true, ...settings.config.notificacoes });
   const [conta, setConta] = useState<Ativacao>(settings.ativacao || { usuario: '', email: '', redes: info.redes.map((r) => r.id) });
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
@@ -172,7 +172,6 @@ export function PainelPersonalizar({ slug, settings, onSalvo }:
         <h3 className="sub-title">Avisos</h3>
         {([
           ['email', 'Avisos por e-mail', 'Quando algo precisa da sua atenção'],
-          ['resumoSemanal', 'Resumo semanal', 'Os números da semana, toda segunda-feira'],
           ['alertas', 'Alertas de limite', 'Quando a IA do mês estiver perto de acabar'],
         ] as const).map(([k, t, d]) => (
           <div key={k} className="setting-row"><div className="txt"><strong>{t}</strong><span>{d}</span></div>

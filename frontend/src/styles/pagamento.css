@@ -1,0 +1,37 @@
+/* Estilos da área: pagamento */
+
+/* Checkout: assinatura no cartão ou só este período */
+.pag-opcoes { display: grid; gap: 10px; min-width: 0; padding: 0; border: 0; }
+.pag-opcoes legend { margin-bottom: 10px; padding: 0; font-size: 14px; font-weight: 600; }
+.pag-opcao { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: var(--radius);
+  border: 1px solid var(--border-strong); background: var(--bg-surface); cursor: pointer; }
+.pag-opcao:hover { border-color: var(--text-muted); }
+.pag-opcao:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.pag-opcao:has(:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.pag-opcao input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: var(--accent); }
+.pag-opcao input:focus-visible { outline: none; }
+.pag-opcao span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pag-opcao strong { font-size: 14.5px; font-weight: 600; }
+.pag-opcao small { font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+
+/* Verde que dá para ler também no tema claro */
+.checkout-desconto { color: var(--success-ink); }
+
+/* Links no meio de um texto continuam no meio do texto, com sublinhado */
+.checkout .notice a:not(.btn), .checkout .field-hint a, .checkout .card-text a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+.notice > div > p + .btn { margin-top: 10px; }
+
+/* Planos: "equivale a" e "economiza" em linhas separadas */
+.plan .save { display: block; }
+/* "Seu plano atual · renova em..." quebra linha no celular em vez de sair do card */
+.plan > .btn { padding-block: 10px; white-space: normal; line-height: 1.35; text-align: center; }
+
+/* Pedidos: prazo embaixo do botão Desistir e a confirmação (<dialog> nativo com a cara dos outros) */
+.pag-prazo { margin-top: 4px; font-size: 12px; white-space: nowrap; }
+.pag-dialogo { width: calc(100% - 32px); max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow-y: auto; color: var(--text); }
+.pag-dialogo::backdrop { background: rgba(0, 0, 0, .55); }
+.pag-dialogo .dialog-foot { flex-wrap: wrap; }
+@media (max-width: 520px) {
+  .assinatura-info { flex-basis: 100%; }
+  .assinatura > .btn, .assinatura-acoes { width: 100%; }
+}

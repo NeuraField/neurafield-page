@@ -1,10 +1,10 @@
 /**
  * Painel interno da NeuraField (só a equipe, por cargo; em produção exige verificação em duas etapas).
- * Abas: Visão geral (financeiro), Suporte, Depoimentos, Parceiros e Equipe (só o dono).
+ * Abas: Visão geral (financeiro), Clientes (quem está em teste vem primeiro), Suporte, Depoimentos, Parceiros e Equipe (só o dono).
  * Clientes por plano e produto, receita x despesas x custo de IA mês a mês, consumo de IA, maiores consumidores,
  * despesas lançadas à mão e chamados que o bot de suporte passou para a equipe.
  */
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Mail, Phone, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 import { Button } from '../components/ui/Button';
@@ -13,21 +13,21 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
 import { date, money } from '../lib/format';
-import type { Chamado, DepoimentoModeracao, Despesa, Equipe, Parceria, PainelNF as Painel } from '../lib/neura';
+import type { Chamado, ClienteNF, DepoimentoModeracao, Despesa, Equipe, FiltroClientes, PaginaClientes, Parceria, PainelNF as Painel } from '../lib/neura';
 import type { Cargo, Permissao } from '../lib/types';
 
 const CATEGORIAS = { ia: 'IA (Anthropic)', infraestrutura: 'Servidores e banco', ferramentas: 'Ferramentas', marketing: 'Marketing',
   pessoas: 'Pessoas', impostos: 'Impostos e taxas', outros: 'Outros' } as const;
-const NIVEIS = { core: 'Core', essencial: 'Essencial', sem_plano: 'Só produto avulso', proprietario: 'Conta da NF' } as const;
+const NIVEIS = { core: 'Core', essencial: 'Essencial', teste: 'Em teste grátis', sem_plano: 'Cadastro sem plano', proprietario: 'Conta da NF' } as const;
 const PRODUTOS = { neurabot: 'NeuraBot', neurasheet: 'NeuraSheet', neurawave: 'NeuraWave' } as const;
 const n = (v: number) => Math.round(v).toLocaleString('pt-BR');
 const mesAtual = () => new Date().toISOString().slice(0, 7);
 const nomeMes = (m: string) => { const [a, mm] = m.split('-'); return `${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(mm) - 1]}/${a.slice(2)}`; };
 
-type Aba = 'visao' | 'suporte' | 'depoimentos' | 'parceiros' | 'equipe';
+type Aba = 'visao' | 'clientes' | 'suporte' | 'depoimentos' | 'parceiros' | 'equipe';
 /** Abas do painel e a permissão que cada uma pede (o backend confere de novo em cada rota). */
 const ABAS: [Aba, string, Permissao][] = [
-  ['visao', 'Visão geral', 'financeiro'], ['suporte', 'Suporte', 'suporte'], ['depoimentos', 'Depoimentos', 'suporte'], ['parceiros', 'Parceiros', 'parceiros'], ['equipe', 'Equipe', 'equipe'],
+  ['visao', 'Visão geral', 'financeiro'], ['clientes', 'Clientes', 'usuarios'], ['suporte', 'Suporte', 'suporte'], ['depoimentos', 'Depoimentos', 'suporte'], ['parceiros', 'Parceiros', 'parceiros'], ['equipe', 'Equipe', 'equipe'],
 ];
 
 export default function PainelNF() {
@@ -68,10 +68,11 @@ export default function PainelNF() {
           </div>
         )}
         {atual === 'visao' && <>
-          {erro && <div className="notice notice-error"><p>{erro}</p></div>}
+          {erro && <Falhou erro={erro} onDeNovo={carregar} />}
           {!p && !erro && <div className="skeleton" style={{ height: 420 }} />}
           {p && <Conteudo p={p} onMudou={carregar} />}
         </>}
+        {atual === 'clientes' && <Clientes />}
         {atual === 'suporte' && <Chamados onMudou={() => podeVisao && carregar()} />}
         {atual === 'depoimentos' && <ModerarDepoimentos />}
         {atual === 'parceiros' && <Parcerias />}
@@ -81,13 +82,21 @@ export default function PainelNF() {
   );
 }
 
+/** Erro ao carregar, com o botão de tentar de novo (sem ele a pessoa teria de recarregar a página). */
+function Falhou({ erro, onDeNovo }: { erro: string; onDeNovo: () => void }) {
+  return (
+    <div className="notice notice-error" role="alert"><p style={{ flex: 1 }}>{erro}</p>
+      <Button size="sm" variant="ghost" onClick={onDeNovo}>Tentar de novo</Button></div>
+  );
+}
+
 function Conteudo({ p, onMudou }: { p: Painel; onMudou: () => void }) {
   const a = p.receita.ano;
   const atual = p.serie[p.serie.length - 1];
   return (
     <>
       <div className="stats">
-        <div className="stat"><b>{n(p.clientes.total)}</b><span>Clientes ativos</span></div>
+        <div className="stat"><b>{n(p.clientes.total)}</b><span>Contas cadastradas</span></div>
         <div className="stat"><b>{money(p.receita.mrr)}</b><span>Receita recorrente mensal (MRR)</span></div>
         <div className="stat"><b>{money(a.receita)}</b><span>Receita no ano</span></div>
         <div className="stat"><b style={{ color: a.lucro < 0 ? 'var(--danger)' : undefined }}>{money(a.lucro)}</b><span>Resultado no ano (receita − despesas − IA)</span></div>
@@ -256,10 +265,97 @@ function Despesas({ onMudou }: { onMudou: () => void }) {
   );
 }
 
+const FILTROS: [FiltroClientes, string][] = [
+  ['todos', 'Todos'], ['teste', 'Em teste grátis'], ['teste_acabou', 'Teste acabou e não assinou'], ['plano', 'Com plano'],
+];
+const diasAte = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
+
+/** O que a conta tem agora, em uma etiqueta. */
+function situacao(c: ClienteNF): [string, string] {
+  if (c.equipe) return ['tag-cyan', `NF · ${c.equipe}`];
+  if (c.testeTerminaEm) {
+    const dias = diasAte(c.testeTerminaEm);
+    return ['tag-warn', dias <= 1 ? 'Teste acaba hoje' : `Teste: faltam ${dias} dias`];
+  }
+  if (c.acesso && c.plano === 'gratuito') return ['tag-green', c.produtos.map((p) => PRODUTOS[p as keyof typeof PRODUTOS] || p).join(', ')];
+  if (c.acesso) return ['tag-green', NIVEIS[c.nivel || 'essencial']];
+  if (c.plano === 'teste') return ['tag-muted', 'Teste acabou'];
+  if (c.plano !== 'gratuito') return ['tag-muted', 'Plano venceu'];
+  return ['tag-muted', c.testeUsado ? 'Sem plano, já testou' : 'Cadastro sem plano'];
+}
+
+/** Contas do site. Quem está em teste vem primeiro, começando por quem acaba antes: é quem mais precisa de ajuda agora. */
+function Clientes() {
+  const [texto, setTexto] = useState('');
+  const [q, setQ] = useState<{ busca: string; filtro: FiltroClientes; pagina: number }>({ busca: '', filtro: 'todos', pagina: 1 });
+  const [r, setR] = useState<PaginaClientes | null>(null);
+  const [erro, setErro] = useState('');
+  const pedido = useRef(0);
+
+  const carregar = useCallback(() => {
+    const este = ++pedido.current;   // só a última busca vale, mesmo que a anterior chegue depois
+    setErro(''); setR(null);
+    api.painel.clientes(q).then((d) => { if (este === pedido.current) setR(d); })
+      .catch((e) => { if (este === pedido.current) setErro(e.message); });
+  }, [q]);
+  useEffect(() => { carregar(); }, [carregar]);
+
+  const paginas = r ? Math.max(1, Math.ceil(r.total / r.porPagina)) : 1;
+  return (
+    <div className="panel">
+      <h2>Clientes</h2>
+      <p className="card-text" style={{ margin: 0 }}>Quem está em teste aparece primeiro, começando por quem acaba antes. Escreva um a um, sobre a conta
+        ou o teste da pessoa: esta lista não é para propaganda.</p>
+      <p className="card-text" style={{ margin: 0 }}><strong>Link de indicação:</strong> cada pessoa do time divulga <code>neurafield.com.br/?de=nome</code> com
+        o próprio nome (letras sem acento e números). Quem se cadastra por ele aparece aqui: busque pelo nome.</p>
+      <form className="row" style={{ alignItems: 'flex-end' }} role="search"
+        onSubmit={(e) => { e.preventDefault(); setQ((x) => ({ ...x, busca: texto.trim(), pagina: 1 })); }}>
+        <div className="field" style={{ flex: '2 1 220px' }}><label htmlFor="cl-busca">Nome, e-mail ou quem indicou</label>
+          <input id="cl-busca" className="input" type="search" maxLength={100} value={texto} onChange={(e) => setTexto(e.target.value)} /></div>
+        <div className="field" style={{ flex: '1 1 180px' }}><label htmlFor="cl-filtro">Mostrar</label>
+          <select id="cl-filtro" className="input" value={q.filtro} onChange={(e) => setQ((x) => ({ ...x, filtro: e.target.value as FiltroClientes, pagina: 1 }))}>
+            {FILTROS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+        <Button type="submit" variant="ghost">Buscar</Button>
+      </form>
+      {erro && <Falhou erro={erro} onDeNovo={carregar} />}
+      {!r && !erro && <div className="skeleton" role="status" aria-label="Carregando" style={{ height: 200 }} />}
+      {r && !r.itens.length && <p className="card-text">{q.busca || q.filtro !== 'todos' ? 'Ninguém encontrado com essa busca.' : 'Nenhum cadastro ainda.'}</p>}
+      {r && r.itens.length > 0 && (
+        <>
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th scope="col">Cliente</th><th scope="col">Situação</th><th scope="col">Vale até</th><th scope="col">Cadastro</th>
+              <th scope="col">Última entrada</th><th scope="col">Indicado por</th></tr></thead>
+            <tbody>{r.itens.map((c) => {
+              const [cor, rotulo] = situacao(c);
+              return (
+                <tr key={c.id}>
+                  <th scope="row">{c.nome}
+                    <div style={{ fontSize: 12.5, fontWeight: 400 }}>
+                      {c.emailVerificado ? <a className="link" href={`mailto:${c.email}`}>{c.email}</a>
+                        : <span className="card-text" style={{ fontSize: 12.5 }}>{c.email} (não confirmado)</span>}</div></th>
+                  <td><span className={`tag ${cor}`}>{rotulo}</span></td>
+                  <td>{date(c.testeTerminaEm || (c.plano !== 'gratuito' ? c.expiraEm : null))}</td><td>{date(c.criadoEm)}</td><td>{date(c.ultimoLogin)}</td><td>{c.origem || '-'}</td></tr>
+              );
+            })}</tbody>
+          </table></div>
+          <div className="row-between">
+            <span className="card-text" role="status">{n(r.total)} {r.total === 1 ? 'conta' : 'contas'} · página {r.pagina} de {paginas}</span>
+            <div className="row" style={{ gap: 8 }}>
+              <Button size="sm" variant="ghost" disabled={r.pagina <= 1} onClick={() => setQ((x) => ({ ...x, pagina: x.pagina - 1 }))}>Anterior</Button>
+              <Button size="sm" variant="ghost" disabled={r.pagina >= paginas} onClick={() => setQ((x) => ({ ...x, pagina: x.pagina + 1 }))}>Próxima</Button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Chamados({ onMudou }: { onMudou: () => void }) {
   const toast = useToast();
   const [lista, setLista] = useState<Chamado[] | null>(null);
-  const carregar = useCallback(() => { api.painel.chamados().then(setLista).catch((e) => toast(e.message, 'error')); }, [toast]);
+  const [erro, setErro] = useState('');
+  const carregar = useCallback(() => { setErro(''); api.painel.chamados().then(setLista).catch((e) => setErro(e.message)); }, []);
   useEffect(() => { carregar(); }, [carregar]);
   const mudar = async (c: Chamado, status: Chamado['status']) => {
     try { await api.painel.statusChamado(c.id, status); carregar(); onMudou(); } catch (err) { toast((err as Error).message, 'error'); }
@@ -267,7 +363,8 @@ function Chamados({ onMudou }: { onMudou: () => void }) {
   return (
     <div className="panel">
       <h2>Chamados que o bot passou para a equipe</h2>
-      {!lista && <div className="skeleton" style={{ height: 80 }} />}
+      {erro && <Falhou erro={erro} onDeNovo={carregar} />}
+      {!lista && !erro && <div className="skeleton" style={{ height: 80 }} />}
       {lista && !lista.length && <p className="card-text">Nenhum chamado. O bot está dando conta.</p>}
       <ul style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {lista?.map((c) => (
@@ -276,6 +373,9 @@ function Chamados({ onMudou }: { onMudou: () => void }) {
               <div className="row" style={{ gap: 6 }}><strong>{c.email || 'sem e-mail'}</strong>
                 <span className="card-text" style={{ fontSize: 12 }}>{date(c.criadoEm)}</span></div>
               <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{c.resumo}</p>
+              {c.email && <a className="link" style={{ display: 'inline-flex', gap: 6, marginTop: 8 }}
+                href={`mailto:${c.email}?subject=${encodeURIComponent('Sua mensagem para a NeuraField')}`}>
+                <Mail className="icon icon-sm" aria-hidden /> Responder por e-mail</a>}
             </div>
             <select className="input" style={{ width: 'auto' }} value={c.status} aria-label="Status do chamado"
               onChange={(e) => mudar(c, e.target.value as Chamado['status'])}>

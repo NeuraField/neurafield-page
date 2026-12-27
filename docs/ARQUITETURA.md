@@ -1,7 +1,7 @@
 # Arquitetura — NeuraField v4.0
 
 ```
- Navegador ──► Frontend React (GitHub Pages / Vercel)
+ Navegador ──► Frontend React (Cloudflare)
                    │  fetch + JWT (Authorization: Bearer)
                    ▼
               API Express (Render) ──► PostgreSQL (Neon)
@@ -185,7 +185,14 @@ Se o valor não bater, o pedido vai para `em_analise`. Todo o processamento é i
 ### Assinaturas e desconto de primeira compra (migração 006)
 
 - **Produtos e planos são recorrentes**; pacotes são únicos. Um pedido não mistura os dois, nem mensal com anual (422).
-  Assinatura só aceita cartão (422 para Pix/boleto).
+  Assinatura só aceita cartão (422 para Pix/boleto). Com `renovacao: 'avulsa'` o cliente paga **um período só**, por Pix,
+  boleto ou cartão, sem renovar.
+- **Validade do acesso** (`acesso.service.js`): sempre recalculada a partir dos pedidos pagos, nunca somada no susto. Toda
+  mudança avisa a neura-api alguns segundos depois (`sincronia.service.js`).
+- **Conferência** (`cobranca.service.js`, a cada rodada das tarefas): busca no Mercado Pago o que o webhook não trouxe,
+  tenta de novo os cancelamentos que falharam e manda os lembretes. Renovação atrasada tem 5 dias de folga.
+- **Desistir em 7 dias** (`POST /pedidos/:id/desistir`): para as cobranças e abre um chamado. O dinheiro é devolvido por
+  uma pessoa, no painel do Mercado Pago; o acesso sai quando o reembolso chega.
 - `POST /pedidos/:id/pagar` com cartão cria uma **PreApproval** no Mercado Pago (`external_reference = sub:<id>`),
   guardada em `subscriptions` (`pendente` → `ativa` → `pausada`/`cancelada`). Sem `MP_PUBLIC_KEY`, o checkout cria a
   assinatura pendente e manda o cliente para o `init_point` do Mercado Pago.
@@ -202,12 +209,12 @@ Se o valor não bater, o pedido vai para `em_analise`. Todo o processamento é i
 
 | Módulo | Rota | Status |
 |---|---|---|
-| Saúde | `GET /health` (testa o banco) | ✅ |
+| Saúde | `GET /health` (não consulta o banco) · `GET /health/banco` (consulta; só para diagnóstico) | ✅ |
 | Auth | `POST /auth/cadastro`, `/auth/login`, `/auth/recuperar-senha`, `/auth/redefinir-senha` | ✅ |
 | Usuário | `GET/PATCH /usuarios/perfil`, `PUT /usuarios/senha`, `PUT /usuarios/preferencias`, `GET /usuarios` (admin) | ✅ |
 | Catálogo | `GET /planos`, `GET /produtos?categoria=`, `GET /produtos/:slug` | ✅ |
 | Catálogo (admin) | `POST /produtos`, `PATCH/DELETE /produtos/:slug`, `POST /planos`, `PATCH/DELETE /planos/:slug` | ✅ |
-| Pedidos | `GET /pedidos`, `POST /pedidos/checkout`, `GET /pedidos/:id`, `POST /pedidos/:id/pagar` | ✅ |
+| Pedidos | `GET /pedidos`, `POST /pedidos/previa`, `POST /pedidos/checkout` (`renovacao`: `automatica` ou `avulsa`), `GET /pedidos/:id`, `POST /pedidos/:id/pagar`, `POST /pedidos/:id/desistir` | ✅ |
 | Assinaturas | `GET /pedidos/desconto`, `GET /pedidos/assinaturas`, `POST /pedidos/assinaturas/:id/cancelar` | ✅ |
 | Pedidos (teste) | `POST /pedidos/:id/simular` (só com `PAGAMENTO_SIMULADO=true` fora de produção) | ✅ |
 | Pagamentos | `POST /pagamentos/webhook` (Mercado Pago), `GET /pagamentos/config` (chave pública) | ✅ |

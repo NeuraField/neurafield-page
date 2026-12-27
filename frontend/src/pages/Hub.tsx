@@ -65,23 +65,24 @@ export default function Hub() {
   const preco = (slug: string) => produtos?.find((p) => p.slug === slug)?.preco;
   const menorPreco = produtos?.filter((p) => VITRINE.some((v) => v.slug === p.slug)).reduce((m, p) => Math.min(m, p.preco), Infinity);
   const essencial = planos?.find((p) => p.slug === 'essencial');
+  const separados = VITRINE.reduce((s, v) => s + (preco(v.slug) ?? 0), 0);
 
   /** O botão principal: testar (quem pode), abrir o painel (quem já tem produto) ou ver os planos. */
   const principal = podeTestar ? <BotaoTeste size="lg" />
     : user?.temAcessoManager ? <Button size="lg" to="/neuramanager">Abrir o NeuraManager <ArrowRight className="icon" /></Button>
-      : <Button size="lg" to="/conta/planos">Escolher um plano <ArrowRight className="icon" /></Button>;
+      : <Button size="lg" to="/planos">Escolher um plano <ArrowRight className="icon" /></Button>;
 
   return (
     <>
       <section className="hero">
         <motion.div className="hero-copy" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07 } } }}>
           <h1>Seu negócio <span className="gradient-text">no automático.</span> Você no controle.</h1>
-          <motion.p className="lead" variants={subir}>
+          <p className="lead">
             A Neura responde seus clientes, arruma suas planilhas e escreve seus posts. Você configura em minutos e acompanha tudo num painel só.
-          </motion.p>
+          </p>
           <motion.div className="hero-actions" variants={subir}>
             {principal}
-            <Button size="lg" variant="ghost" to="/conta/planos">Ver planos e preços</Button>
+            <Button size="lg" variant="ghost" to="/planos">Ver planos e preços</Button>
           </motion.div>
           <motion.ul className="trust" variants={subir}>
             {podeTestar && <li><CheckCircle2 className="icon icon-sm" />{config.TESTE_DIAS} dias grátis, sem cartão</li>}
@@ -98,7 +99,7 @@ export default function Hub() {
           <Reveal className="sec-head">
             <h2>Três ferramentas. <span className="gradient-text">Uma só Neura.</span></h2>
             <p className="sec-lead">Compre só o que precisa e some os outros quando quiser.
-              {essencial && <> Os três juntos saem por {money(essencial.precoMensal)} por mês no <b>Essencial</b>.</>}</p>
+              {essencial && <> Os três juntos saem por {money(essencial.precoMensal)} por mês no <b>Essencial</b>{separados > essencial.precoMensal && <>, em vez de {money(separados)}</>}.</>}</p>
           </Reveal>
           <Stagger className="prod-grid">
             {VITRINE.map((p) => {
@@ -112,7 +113,7 @@ export default function Hub() {
                   {p.aviso && <p className="prod-aviso">{p.aviso}</p>}
                   <div className="prod-pe">
                     <span className="prod-preco">{valor ? <>{money(valor)}<small>/mês</small></> : ' '}</span>
-                    <Button variant="ghost" size="sm" to="/neuraplace">Conhecer <ArrowRight className="icon icon-sm" /></Button>
+                    <Button variant="ghost" size="sm" to={`/${p.slug}`}>Conhecer <ArrowRight className="icon icon-sm" /></Button>
                   </div>
                 </StaggerItem>
               );
@@ -229,7 +230,7 @@ export default function Hub() {
           <section className="cta-final">
             <h2>Coloque a Neura para <span className="gradient-text">trabalhar hoje.</span></h2>
             <p>{podeTestar ? `${config.TESTE_DIAS} dias do Core com os três produtos, sem cartão.` : 'Os três produtos num plano só, e você cancela quando quiser.'}</p>
-            <div className="hero-actions">{principal}<Button size="lg" variant="ghost" to="/conta/planos">Ver planos</Button></div>
+            <div className="hero-actions">{principal}<Button size="lg" variant="ghost" to="/planos">Ver planos</Button></div>
           </section>
         </Reveal>
       </div>

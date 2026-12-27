@@ -18,7 +18,8 @@ export function recarregarPorVersaoNova(): boolean {
   return true;
 }
 
-export function carregarPagina<T extends ComponentType<object>>(importar: () => Promise<{ default: T }>) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- cada página tem as suas propriedades
+export function carregarPagina<T extends ComponentType<any>>(importar: () => Promise<{ default: T }>) {
   return lazy(() => importar().catch((err) => {
     if (recarregarPorVersaoNova()) return new Promise<never>(() => {}); // a página vai recarregar
     throw err;

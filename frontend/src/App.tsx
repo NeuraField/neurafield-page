@@ -9,10 +9,12 @@ import { carregarPagina } from './lib/carregarPagina';
 import { RequireAuth } from './components/layout/RequireAuth';
 import { usePrefs } from './context/PrefsContext';
 import { config } from './lib/config';
+import Hub from './pages/Hub'; // junto com o site: é a página que quase todo mundo abre primeiro
 
-const Hub = carregarPagina(() => import('./pages/Hub'));
 const Sobre = carregarPagina(() => import('./pages/Sobre'));
 const Place = carregarPagina(() => import('./pages/Place'));
+const Produto = carregarPagina(() => import('./pages/Produto'));
+const Servicos = carregarPagina(() => import('./pages/Servicos'));
 const Partners = carregarPagina(() => import('./pages/Partners'));
 const Collaborators = carregarPagina(() => import('./pages/Collaborators'));
 const Manager = carregarPagina(() => import('./pages/Manager'));
@@ -51,6 +53,11 @@ const router = createBrowserRouter([
       { path: '/', element: <Page><Hub /></Page> },
       { path: '/sobre', element: <Page><Sobre /></Page> },
       { path: '/neuraplace', element: <Page><Place /></Page> },
+      { path: '/planos', element: <Page><Planos /></Page> },
+      { path: '/neurabot', element: <Page><Produto slug="neurabot" /></Page> },
+      { path: '/neurasheet', element: <Page><Produto slug="neurasheet" /></Page> },
+      { path: '/neurawave', element: <Page><Produto slug="neurawave" /></Page> },
+      { path: '/servicos', element: <Page><Servicos /></Page> },
       { path: '/neurapartners', element: <Page><Partners /></Page> },
       { path: '/neuracollaborators', element: <Page><Collaborators /></Page> },
       { path: '/neuramanager', element: <Page><Manager /></Page> },
@@ -67,7 +74,7 @@ const router = createBrowserRouter([
       { path: '/conta/acessibilidade', element: <Page><Acessibilidade /></Page> },
       { path: '/conta/seguranca', element: <Page auth><Seguranca /></Page> },
       { path: '/conta/pedidos', element: <Page auth><Pedidos /></Page> },
-      { path: '/conta/planos', element: <Page><Planos /></Page> },
+      { path: '/conta/planos', element: <Navigate to="/planos" replace /> }, // endereço antigo (e-mails e links já enviados)
       { path: '/termos', element: <Page><Termos /></Page> },
       { path: '/privacidade', element: <Page><Privacidade /></Page> },
       { path: '*', element: <Page><NotFound /></Page> },

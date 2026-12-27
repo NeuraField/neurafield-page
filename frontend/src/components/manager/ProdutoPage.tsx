@@ -7,13 +7,14 @@
  * facilitada, sem animações) são aplicadas a toda a página do produto.
  */
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { Lock } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { PageHeader } from '../ui/PageHeader';
 import { PainelAcessibilidade, PainelMetricas, PainelPersonalizar } from './PaineisComuns';
 import { PainelNeura } from './PainelNeura';
+import { AcoesEncerrado, acessoEncerrado, tituloEncerrado } from './AcessoEncerrado';
 import { ManagerNav } from './ManagerNav';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
@@ -46,6 +47,10 @@ export function ProdutoPage<A extends string>({ slug, nome, subtitulo, abas, aba
   const [comum, setComum] = useState<Comum | null>(null);
   const liberado = Boolean(user?.produtos.includes(slug)) && !isDemo;
 
+  // Um aviso aponta para uma aba do produto (?aba=...): sai de Métricas, Personalizar etc. para ela aparecer
+  const { key, search } = useLocation();
+  useEffect(() => { if (search) setComum(null); }, [key, search]);
+
   useEffect(() => {
     if (!liberado) return;
     api.neuraflow.status().then((s) => setIa(s.ia)).catch(() => setIa('fora'));
@@ -62,9 +67,13 @@ export function ProdutoPage<A extends string>({ slug, nome, subtitulo, abas, aba
         <div className="content narrow">
           <div className="panel" style={{ alignItems: 'center', textAlign: 'center' }}>
             <Lock className="icon icon-lg" />
-            <h2>{nome} ainda não está liberado na sua conta</h2>
-            <p className="card-text">Assim que a compra for confirmada, você configura tudo por aqui.</p>
-            <Button to={`/checkout?produto=${slug}`}>Comprar o {nome}</Button>
+            {!isDemo && acessoEncerrado(user) ? <><h2>{tituloEncerrado(user)}</h2><AcoesEncerrado /></> : (
+              <>
+                <h2>{nome} ainda não está liberado na sua conta</h2>
+                <p className="card-text">Assim que a compra for confirmada, você configura tudo por aqui.</p>
+                <Button to={`/checkout?produto=${slug}`}>Assinar o {nome}</Button>
+              </>
+            )}
           </div>
         </div>
       </>
@@ -143,7 +152,7 @@ function BarraUso({ uso, nome }: { uso: UsoIA; nome: string }) {
       </div>
       {p >= 100 && (
         <div className="notice notice-warn"><p>A IA do {nome} acabou este mês. O resto continua funcionando; para mais IA agora,
-          mude para o Core em <Link className="link" to="/conta/planos">Planos</Link>.</p></div>
+          mude para o Core em <Link className="link" to="/planos">Planos</Link>.</p></div>
       )}
     </div>
   );

@@ -1,0 +1,12 @@
+/* Estilos da área: NeuraSheet (pages/manager/NeuraSheet.tsx) */
+.sheet-tabela { max-height: 520px; transition: opacity var(--transition); }
+.sheet-tabela[inert] { opacity: .5; }
+/* Sem moldura até ter foco, como numa planilha comum. O .table no seletor vence o fundo do .input no tema claro. */
+.table .input.sheet-celula { padding: 4px 8px; border-color: transparent; background: transparent; }
+.table .input.sheet-celula:hover { border-color: var(--border-strong); }
+.table .input.sheet-celula:focus { border-color: var(--accent); }
+/* O campo de arquivo fica escondido à vista, mas recebe o foco do teclado: o contorno aparece no botão */
+.sheet-arquivo { position: relative; }
+.sheet-arquivo:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: var(--radius); }
+.sheet-falha { flex-wrap: wrap; align-items: center; }
+.sheet-falha p { flex: 1 1 220px; }

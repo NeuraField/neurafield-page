@@ -20,3 +20,9 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /assets/imgs/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# O chat que o cliente cola no site dele: uma hora, para uma correção nossa chegar logo em todos os sites
+/widget.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin

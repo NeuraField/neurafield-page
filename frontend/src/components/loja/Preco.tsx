@@ -22,7 +22,7 @@ export function DescontoBanner({ pct }: { pct: number }) {
   return (
     <Reveal className="loja-desconto">
       <Sparkles className="icon" aria-hidden />
-      <p><b>{pct}% de desconto na primeira compra.</b> Vale para produtos, planos e pacotes, aplicado sozinho no pagamento.
+      <p><b>{pct}% de desconto na primeira compra.</b> Vale para produtos e planos, aplicado sozinho no pagamento.
         {!user || isDemo ? ' Crie sua conta para usar.' : ''}</p>
     </Reveal>
   );

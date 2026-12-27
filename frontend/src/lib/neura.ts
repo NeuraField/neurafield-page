@@ -13,7 +13,7 @@ export interface RecursosPlano {
   memoria: { ativa: boolean; integrada: boolean; max_lembrancas: number; dias: number | null; por_pedido: number };
   prompts: { global_max: number; produto_max: number };
   neurabot: { canais: number; historico_dias: number };
-  neurasheet: { max_mb: number; max_arquivos: number; versoes: number; fontes: number; busca_automatica: boolean; criar_com_ia: boolean };
+  neurasheet: { max_mb: number; max_total_mb?: number; max_arquivos: number; versoes: number; fontes: number; busca_automatica: boolean; criar_com_ia: boolean };
   neurawave: { posts_mes: number; redes: number; tipos_redes?: string[]; aprender_com_resultados: boolean };
   backup_dias: number;
   suporte: string;
@@ -39,8 +39,8 @@ export interface PlanilhaResumo {
   id: string; nome: string; tamanho: number; origem: 'upload' | 'criada' | 'ia' | 'fonte'; versao: number;
   colunas: number; linhas: number; criado_em: string; atualizado_em: string;
 }
-export interface Planilha extends PlanilhaResumo { dados: DadosPlanilha; observacoes?: string; alteracoes?: Record<string, number> }
-export interface ListaPlanilhas { itens: PlanilhaResumo[]; uso: { arquivos: number; max_arquivos: number; bytes: number; max_mb: number; versoes: number } }
+export interface Planilha extends PlanilhaResumo { dados: DadosPlanilha; observacoes?: string; alteracoes?: string[] }
+export interface ListaPlanilhas { itens: PlanilhaResumo[]; uso: { arquivos: number; max_arquivos: number; /** Com as versões guardadas. */ bytes: number; max_mb: number; max_total_mb?: number; versoes: number } }
 export interface VersaoPlanilha { id: number; versao: number; motivo: string; criado_em: string; linhas: number; colunas: number }
 
 export interface Fonte {
@@ -60,15 +60,20 @@ export interface ResumoSeguranca {
   twoFactorAtivo: boolean; codigosRestantes: number; passkeys: Passkey[]; backupDias: number;
   eventos: { tipo: string; ip: string | null; agente: string | null; em: string }[];
 }
-export interface Backup { id: string; origem: 'manual' | 'automatico'; tamanho: number; criadoEm: string }
+export interface Backup { id: string; origem: 'manual' | 'automatico'; tamanho: number; criadoEm: string;
+  /** true = na hora da cópia não deu para buscar os dados dos produtos. */
+  parcial?: boolean }
+
+// ─── Avisos (sino) ──────────────────────────────────────────
+export interface Aviso { id: string; tipo: 'pediu_humano' | 'post_erro' | 'cota'; titulo: string; texto: string; link: string | null; lida: boolean; criadoEm: string }
 
 // ─── Suporte ────────────────────────────────────────────────
-export interface RespostaSuporte { resposta: string; transferido: boolean; chamado: string | null; fonte: 'neurabot' | 'faq' }
+export interface RespostaSuporte { resposta: string; transferido: boolean; /** A equipe só recebe se a pessoa deixar um e-mail. */ precisaEmail?: boolean; chamado: string | null; fonte: 'neurabot' | 'faq' }
 
 // ─── Painel da NF ───────────────────────────────────────────
 export interface PainelNF {
   geradoEm: string;
-  clientes: { total: number; porNivel: Record<'core' | 'essencial' | 'sem_plano' | 'proprietario', number>; porProduto: Record<ProdutoNeura, number> };
+  clientes: { total: number; porNivel: Record<'core' | 'essencial' | 'teste' | 'sem_plano' | 'proprietario', number>; porProduto: Record<ProdutoNeura, number> };
   receita: { mrr: number; ano: { receita: number; despesas: number; custoIa: number; lucro: number } };
   serie: { mes: string; receita: number; despesas: number; custoIa: number; lucro: number; creditosIa: number; novosClientes: number }[];
   ia: {
@@ -78,6 +83,16 @@ export interface PainelNF {
   };
   suporte: Partial<Record<'aberto' | 'respondido' | 'fechado', number>>;
 }
+export type FiltroClientes = 'todos' | 'teste' | 'plano' | 'teste_acabou';
+export interface ClienteNF {
+  id: string; nome: string; email: string; emailVerificado: boolean; plano: string; nivel: Nivel; produtos: string[];
+  /** Nome do cargo na NF (null = cliente). */
+  equipe: string | null;
+  testeTerminaEm: string | null; testeUsado: boolean; acesso: boolean; expiraEm: string | null; criadoEm: string; ultimoLogin: string | null;
+  /** Quem indicou (link ?de=nome). */
+  origem: string | null;
+}
+export interface PaginaClientes { total: number; pagina: number; porPagina: number; itens: ClienteNF[] }
 export interface Despesa { id: string; descricao: string; categoria: string; valor: number; mes: string; recorrente: boolean }
 export interface Chamado { id: string; conversaId: string; email: string | null; resumo: string; status: 'aberto' | 'respondido' | 'fechado'; criadoEm: string; atualizadoEm: string }
 

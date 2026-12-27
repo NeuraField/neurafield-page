@@ -5,7 +5,7 @@
 import { config } from './config';
 
 export const CONTATO = {
-  /** E-mail de contato. Vem do VITE_SUPPORT_EMAIL (Vercel → Environment Variables) ou escreva aqui. */
+  /** E-mail de contato. Vem do VITE_SUPPORT_EMAIL (Cloudflare → Workers → neurafield-page → Settings → Build → Variables) ou escreva aqui. */
   email: config.SUPPORT_EMAIL,
   /** WhatsApp no formato internacional, só números (ex.: '5511999999999'). Vira um link wa.me. */
   whatsapp: '',

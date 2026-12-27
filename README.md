@@ -6,7 +6,7 @@ e **compras pelo Mercado Pago** (Checkout Pro — Pix, cartão e boleto).
 
 | Parte | Tecnologia | Onde fica no ar |
 |---|---|---|
-| Frontend | React 19, Vite, TypeScript, Motion, React Router | GitHub Pages (ou Vercel) |
+| Frontend | React 19, Vite, TypeScript, Motion, React Router | Cloudflare (`https://neurafield.com.br`) |
 | API | Node 24, Express, `pg`, Zod, JWT, bcrypt | Render |
 | Banco | PostgreSQL | Neon |
 | Pagamentos | Mercado Pago Checkout Pro + webhook | — |
@@ -80,7 +80,7 @@ npm test                     # 40 testes: cadastro, login, checkout, pagamento n
    - `RESEND_API_KEY` (envio de e-mails).
 
    O `JWT_SECRET` é gerado sozinho.
-3. A API está em `https://neurafield-api-fc01.onrender.com` e o site em `https://neurafield-plataform.vercel.app` (já configurados no `render.yaml`).
+3. A API está em `https://neurafield-api-fc01.onrender.com` e o site em `https://neurafield.com.br` (já configurados no `render.yaml`).
 
 > No plano gratuito do Render a API "dorme" após ~15 min sem uso e leva de 30 s a 1 min para acordar.
 > O site já ajuda: chama `/health` assim que abre (acorda a API antes do primeiro clique) e mostra
@@ -133,17 +133,19 @@ em cada card, com as opções:
 Excluir tira o item do catálogo, mas os pedidos antigos continuam registrados. Para dar ou tirar a permissão,
 mude a variável no Render; não precisa de deploy de código.
 
-### Frontend — GitHub Pages
+### Frontend — Cloudflare (é aqui que o site está)
 
-1. **Uma vez só:** no GitHub, **Settings → Pages → Build and deployment → Source = GitHub Actions**.
-2. **Settings → Secrets and variables → Actions → Variables → New variable:** `VITE_API_URL` = endereço da API no Render.
-3. Todo push na `main` que mexer em `frontend/` publica sozinho (`.github/workflows/deploy-frontend.yml`).
-   Endereço: https://neurafield.github.io/neurafield-page/
+O Worker `neurafield-page` compila e publica a pasta `frontend` a cada push na `main` (comando `npm run build`, saída
+`dist`, variável de build `VITE_API_URL` = endereço da API). O `npm run build` também gera um HTML por página pública
+(`scripts/paginas.mjs`), para o Google e a prévia do WhatsApp mostrarem o título certo de cada uma.
 
-### Frontend — Vercel (opcional)
+O GitHub Pages fica só como cópia de emergência: **Actions → Deploy do frontend → Run workflow**
+(`.github/workflows/deploy-frontend.yml`). No dia a dia deixe desligado, para não existir um site duplicado no ar.
 
-Importe o repositório e escolha **Root Directory = `frontend`**. O `frontend/vercel.json` cuida do resto.
-Coloque `VITE_API_URL` nas variáveis do projeto e adicione o domínio da Vercel em `CORS_ORIGIN` no Render.
+### Testes automáticos
+
+A cada push o GitHub roda os testes da API, os do site e a compilação (`.github/workflows/testes.yml`). Se algo quebrar,
+chega um e-mail.
 
 ---
 
@@ -205,7 +207,7 @@ neurafield-page/
 │   └── .env.example
 ├── docs/ARQUITETURA.md          como as peças se encaixam + mapa de rotas
 ├── render.yaml                  blueprint do Render (API)
-└── .github/workflows/           deploy do frontend no GitHub Pages
+└── .github/workflows/           testes a cada push · cópia de emergência no GitHub Pages (manual)
 ```
 
 Detalhes técnicos, banco de dados e o mapa completo de rotas: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).

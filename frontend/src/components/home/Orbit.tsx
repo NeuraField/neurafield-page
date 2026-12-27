@@ -83,7 +83,7 @@ export function Orbit() {
               <ativo.icon className="icon" />
             </motion.span>
           ) : (
-            <motion.img key="logo" src={asset('assets/imgs/nflogo.png')} alt="" className="orbit-logo"
+            <motion.img key="logo" src={asset('assets/imgs/nflogo-192.webp')} alt="" className="orbit-logo"
               initial={{ rotateY: 90, scale: 0.6, opacity: 0 }}
               animate={agitado ? { rotate: [0, -16, 360], scale: [1, 1.18, 1.08], opacity: 1, rotateY: 0 } : { rotate: 0, scale: 1, opacity: 1, rotateY: 0 }}
               exit={{ rotateY: -90, scale: 0.6, opacity: 0 }}

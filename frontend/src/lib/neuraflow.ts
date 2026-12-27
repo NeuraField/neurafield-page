@@ -30,7 +30,7 @@ export interface InfoProduto {
 
 export const PRODUTOS: InfoProduto[] = [
   {
-    slug: 'neurabot', nome: 'NeuraBot', descricao: 'Atendente que responde seus clientes no WhatsApp e no Telegram.',
+    slug: 'neurabot', nome: 'NeuraBot', descricao: 'Atendente que responde seus clientes no seu site e no Telegram.',
     faz: [
       'Responde dúvidas a qualquer hora com o que você ensinar: horários, preços, regras',
       'Passa a conversa para você quando o cliente pede uma pessoa',
@@ -48,7 +48,7 @@ export const PRODUTOS: InfoProduto[] = [
     redes: [],
   },
   {
-    slug: 'neurawave', nome: 'NeuraWave', descricao: 'Posts prontos e publicados sozinhos no Instagram e no TikTok.',
+    slug: 'neurawave', nome: 'NeuraWave', descricao: 'Legendas, hashtags e roteiros prontos para revisar, com agenda.',
     faz: [
       'Escreve legenda, hashtags e roteiro a partir do perfil da sua marca',
       'Agenda e publica no horário certo',
@@ -92,15 +92,32 @@ export interface RespostaChat {
   conversa_id: string;
 }
 
-export interface Conversa {
+/** Quem está atendendo: o bot, ninguém ainda (o cliente pediu uma pessoa) ou o dono, pelo painel. */
+export interface SituacaoConversa {
   conversa_id: string;
+  canal: 'site' | 'widget' | 'telegram' | 'whatsapp';
+  nome: string;
+  /** Número do WhatsApp ou @usuario do Telegram. */
+  contato: string;
+  status: 'bot' | 'esperando' | 'humano';
+  /** O próximo passo é do dono. */
+  esperando: boolean;
+  /** Até quando o bot fica quieto nesta conversa. */
+  pausado_ate: string | null;
+}
+
+export interface Conversa extends SituacaoConversa {
   mensagens: number;
   transferida: boolean;
   ultima_mensagem: string;
   atualizado_em: string;
 }
 
-export interface Mensagem { role: 'user' | 'assistant'; content: string; transferir: boolean; criado_em: string }
+/** `impedimento`: por que não dá para responder pelo painel (vazio quando dá). */
+export interface ConversaAberta extends SituacaoConversa { mensagens: Mensagem[]; impedimento: string; contato_humano?: string }
+
+/** user = cliente, assistant = IA, humano = o dono pelo painel, aviso = texto pronto do sistema. */
+export interface Mensagem { role: 'user' | 'assistant' | 'humano' | 'aviso'; content: string; transferir: boolean; criado_em: string }
 
 export interface Canal {
   id: string;
@@ -149,6 +166,7 @@ export interface PrefsSheet {
   padronizar_datas: boolean;
   remover_duplicados: boolean;
 }
+export type OpcoesOrganizar = Omit<PrefsSheet, 'usar_ia'>;
 
 // ─── NeuraWave ──────────────────────────────────────────────
 export interface Briefing {
@@ -181,6 +199,8 @@ export interface PlanoConteudo { estrategia: string; posts: PostGerado[] }
 export interface NovoPost {
   rede: Rede;
   legenda: string;
+  /** O cliente viu que a legenda tem um [marcador] e quer publicar assim. */
+  legenda_conferida?: boolean;
   hashtags: string[];
   midia_url: string;
   tipo_midia: 'imagem' | 'video';
@@ -207,7 +227,7 @@ export interface CriadorTikTok {
 export interface EnvioMidia { url_envio: string; cabecalhos: Record<string, string>; url_publica: string; tipo_midia: 'imagem' | 'video' }
 export interface StatusEnvioMidia { disponivel: boolean; max_mb: { imagem: number; video: number }; tipos: string[] }
 
-export type StatusPost = 'agendado' | 'publicando' | 'processando' | 'publicado' | 'erro' | 'cancelado';
+export type StatusPost = 'agendado' | 'publicando' | 'processando' | 'publicado' | 'atrasado' | 'erro' | 'cancelado';
 
 export interface PostAgendado {
   id: string;

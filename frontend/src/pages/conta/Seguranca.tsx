@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import QRCode from 'qrcode';
 import { Archive, Download, ExternalLink, Fingerprint, History, KeyRound, Lock, LogOut, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
+import { PasswordField } from '../../components/ui/PasswordField';
 import { Reveal } from '../../components/ui/Reveal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -19,7 +20,8 @@ const EVENTOS: Record<string, string> = {
   '2fa_ligado': 'Verificação em duas etapas ligada', '2fa_desligado': 'Verificação em duas etapas desligada',
   codigos_recuperacao_novos: 'Novos códigos de recuperação', passkey_criada: 'Passkey criada', passkey_removida: 'Passkey removida',
   sair_de_todos: 'Saiu de todos os aparelhos', senha_trocada: 'Senha trocada', dados_exportados: 'Dados exportados',
-  backup_criado: 'Backup criado',
+  backup_criado: 'Backup criado', senha_redefinida: 'Senha criada de novo pelo link do e-mail', email_trocado: 'E-mail da conta trocado',
+  cargo_alterado: 'Cargo na equipe alterado', cargo_removido: 'Cargo na equipe removido',
 };
 
 function aparelho(agente: string | null) {
@@ -37,11 +39,14 @@ export default function Seguranca() {
   const [resumo, setResumo] = useState<ResumoSeguranca | null>(null);
   const [backups, setBackups] = useState<Backup[]>([]);
   const [ocupado, setOcupado] = useState('');
+  const [erro, setErro] = useState('');
+  const [novaPasskey, setNovaPasskey] = useState<{ senha: string; codigo: string; nome: string } | null>(null);
 
   const carregar = useCallback(() => {
-    api.seguranca.resumo().then(setResumo).catch((e) => toast(e.message, 'error'));
+    setErro('');
+    api.seguranca.resumo().then(setResumo).catch((e) => setErro(e.message));
     api.seguranca.backups().then((b) => setBackups(b.itens)).catch(() => {});
-  }, [toast]);
+  }, []);
   useEffect(carregar, [carregar]);
 
   const acao = async (nome: string, fn: () => Promise<void>) => {
@@ -52,7 +57,29 @@ export default function Seguranca() {
     } finally { setOcupado(''); }
   };
 
-  if (!resumo) return <div className="content narrow"><div className="skeleton" style={{ height: 420 }} /></div>;
+  if (!resumo) return (
+    <div className="content narrow">
+      <h1 className="h1-settings">Privacidade e segurança</h1>
+      {erro ? (
+        <div className="notice notice-error" role="alert"><p style={{ flex: 1 }}>Não foi possível carregar esta página. {erro}</p>
+          <Button size="sm" variant="ghost" onClick={carregar}>Tentar de novo</Button></div>
+      ) : <div className="skeleton" role="status" aria-label="Carregando" style={{ height: 420 }} />}
+    </div>
+  );
+
+  const criarPasskey = (e: FormEvent) => {
+    e.preventDefault();
+    if (!novaPasskey) return;
+    acao('passkey', async () => {
+      const { startRegistration } = await import('@simplewebauthn/browser');
+      const { desafioId, opcoes } = await api.seguranca.passkeyOpcoes(novaPasskey.senha, novaPasskey.codigo || undefined);
+      const resposta = await startRegistration({ optionsJSON: opcoes });
+      await api.seguranca.criarPasskey(desafioId, resposta, novaPasskey.nome.trim() || 'Passkey');
+      setNovaPasskey(null);
+      toast('Passkey criada. Da próxima vez, entre sem senha.', 'success');
+      carregar();
+    });
+  };
 
   const pontos = 1 + Number(resumo.twoFactorAtivo) + Number(resumo.passkeys.length > 0) + Number(resumo.codigosRestantes > 0);
   const nivel = ['Baixo', 'Básico', 'Bom', 'Muito bom', 'Excelente'][pontos];
@@ -73,17 +100,28 @@ export default function Seguranca() {
 
       <Reveal className="panel">
         <div className="row-between"><h2><Fingerprint className="icon" /> Passkeys</h2>
-          <Button size="sm" loading={ocupado === 'passkey'} onClick={() => acao('passkey', async () => {
-            const { startRegistration } = await import('@simplewebauthn/browser');
-            const { desafioId, opcoes } = await api.seguranca.passkeyOpcoes();
-            const resposta = await startRegistration({ optionsJSON: opcoes });
-            const nome = window.prompt('Dê um nome para esta passkey (ex.: Celular, Notebook):', aparelho(navigator.userAgent)) || 'Passkey';
-            await api.seguranca.criarPasskey(desafioId, resposta, nome);
-            toast('Passkey criada. Da próxima vez, entre sem senha.', 'success');
-            carregar();
-          })}>Criar passkey</Button></div>
+          {!novaPasskey && <Button size="sm" onClick={() => setNovaPasskey({ senha: '', codigo: '', nome: aparelho(navigator.userAgent) })}>
+            Criar passkey</Button>}</div>
         <p className="card-text">Entre com a digital, o rosto ou o PIN do aparelho, sem digitar senha. A chave fica só no seu aparelho
           ou no seu gerenciador de senhas; a NeuraField guarda apenas a parte pública.</p>
+        {novaPasskey && (
+          <form onSubmit={criarPasskey} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <PasswordField icon={false} label="Sua senha" autoComplete="current-password" required value={novaPasskey.senha}
+              onChange={(e) => setNovaPasskey((n) => n && { ...n, senha: e.target.value })} />
+            {resumo.twoFactorAtivo && (
+              <div className="field"><label htmlFor="pk-codigo">Código do app autenticador (ou um código de recuperação)</label>
+                <input id="pk-codigo" className="input" required autoComplete="one-time-code" maxLength={20} value={novaPasskey.codigo}
+                  onChange={(e) => setNovaPasskey((n) => n && { ...n, codigo: e.target.value })} /></div>
+            )}
+            <div className="field"><label htmlFor="pk-nome">Nome da passkey (ex.: Celular, Notebook)</label>
+              <input id="pk-nome" className="input" maxLength={60} value={novaPasskey.nome}
+                onChange={(e) => setNovaPasskey((n) => n && { ...n, nome: e.target.value })} /></div>
+            <div className="row" style={{ gap: 8 }}>
+              <Button type="submit" loading={ocupado === 'passkey'}>Continuar</Button>
+              <Button variant="ghost" onClick={() => setNovaPasskey(null)}>Cancelar</Button>
+            </div>
+          </form>
+        )}
         {resumo.passkeys.length === 0 ? <p className="muted">Nenhuma passkey ainda.</p> : (
           <ul style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {resumo.passkeys.map((p) => (
@@ -110,7 +148,8 @@ export default function Seguranca() {
             toast('Os outros aparelhos foram desconectados.', 'success');
             carregar();
           })}>Sair de todos os outros aparelhos</Button></div>
-        <p className="card-text">Use se perdeu um aparelho ou entrou num computador que não é seu. Trocar a senha também oferece essa opção.</p>
+        <p className="card-text">Use se perdeu um aparelho ou entrou num computador que não é seu. Trocar a senha também
+          desconecta os outros aparelhos.</p>
       </Reveal>
 
       <Reveal className="panel">
@@ -118,20 +157,25 @@ export default function Seguranca() {
           <div className="row" style={{ gap: 8 }}>
             <Button variant="ghost" size="sm" loading={ocupado === 'exportar'} onClick={() => acao('exportar', async () => {
               const { blob, nome } = await api.seguranca.exportar(); salvarArquivo(blob, nome);
+              if (nome.includes('sem-produtos')) toast('Baixamos os dados da conta, mas não conseguimos buscar os dos produtos. Tente de novo em alguns minutos.', 'error');
             })}><Download className="icon icon-sm" /> Baixar meus dados</Button>
             <Button size="sm" loading={ocupado === 'backup'} onClick={() => acao('backup', async () => {
-              await api.seguranca.criarBackup(); toast('Backup feito.', 'success'); carregar();
+              const b = await api.seguranca.criarBackup();
+              if (b.parcial) toast('Backup feito só com os dados da conta: os dos produtos não responderam. Tente de novo em alguns minutos.', 'error');
+              else toast('Backup feito.', 'success');
+              carregar();
             })}>Fazer backup agora</Button>
           </div></div>
-        <p className="card-text">O backup guarda sua conta, pedidos, configurações e tudo da NeuraFlow: prompts, memórias da Neura e planilhas
-          (com as versões). {user?.nivel ? `Com seu plano, fazemos um backup automático por dia e guardamos por ${resumo.backupDias} dias.`
+        <p className="card-text">O backup guarda sua conta, pedidos, configurações e o que está na NeuraFlow: prompts, memórias da Neura e
+          planilhas (na versão atual, até 2 MB no total; as maiores ficam só na NeuraSheet). {user?.nivel ? `Com seu plano, fazemos um backup automático por dia e guardamos por ${resumo.backupDias} dias.`
             : `Backups ficam guardados por ${resumo.backupDias} dias.`} Cada planilha também guarda as versões anteriores a cada mudança.</p>
         {backups.length > 0 && (
           <ul style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {backups.map((b) => (
               <li key={b.id} className="list-row"><Archive className="icon" />
                 <div style={{ flex: '1 1 200px' }}><strong>{dateTime(b.criadoEm)}</strong>
-                  <div className="card-text" style={{ fontSize: 12.5 }}>{b.origem === 'automatico' ? 'Automático' : 'Manual'} · {bytes(b.tamanho)}</div></div>
+                  <div className="card-text" style={{ fontSize: 12.5 }}>{b.origem === 'automatico' ? 'Automático' : 'Manual'} · {bytes(b.tamanho)}
+                    {b.parcial && <> <span className="tag tag-warn">Só a conta, sem os dados dos produtos</span></>}</div></div>
                 <Button variant="ghost" size="sm" aria-label="Baixar backup" onClick={() => acao('b' + b.id, async () => {
                   const { blob, nome } = await api.seguranca.baixarBackup(b.id); salvarArquivo(blob, nome);
                 })}><Download className="icon icon-sm" /></Button>
@@ -200,11 +244,12 @@ function Autenticadores() {
 /** Ligar/desligar o 2FA e gerar códigos de recuperação. */
 function DuasEtapas({ resumo, onMudou }: { resumo: ResumoSeguranca; onMudou: () => void }) {
   const toast = useToast();
+  const { trocarToken } = useAuth();
   const [config, setConfig] = useState<{ segredo: string; qr: string } | null>(null);
   const [codigo, setCodigo] = useState('');
   const [senha, setSenha] = useState('');
   const [codigos, setCodigos] = useState<string[] | null>(null);
-  const [modo, setModo] = useState<'' | 'desligar' | 'novos'>('');
+  const [modo, setModo] = useState<'' | 'ligar' | 'desligar' | 'novos'>('');
   const [carregando, setCarregando] = useState(false);
 
   const rodar = async (fn: () => Promise<void>) => {
@@ -212,17 +257,19 @@ function DuasEtapas({ resumo, onMudou }: { resumo: ResumoSeguranca; onMudou: () 
     try { await fn(); } catch (e) { toast((e as Error).message, 'error'); } finally { setCarregando(false); }
   };
 
-  const iniciar = () => rodar(async () => {
-    const r = await api.seguranca.iniciar2fa();
-    setConfig({ segredo: r.segredo, qr: await QRCode.toDataURL(r.url, { margin: 1, width: 200 }) });
-  });
-
   const confirmar = (e: FormEvent) => { e.preventDefault(); rodar(async () => {
     const r = await api.seguranca.confirmar2fa(codigo);
+    trocarToken(r.token);   // os outros aparelhos saíram; este continua com o token novo
     setCodigos(r.codigos); setConfig(null); setCodigo(''); onMudou();
   }); };
 
   const enviarModo = (e: FormEvent) => { e.preventDefault(); rodar(async () => {
+    if (modo === 'ligar') {
+      const r = await api.seguranca.iniciar2fa(senha);
+      setConfig({ segredo: r.segredo, qr: await QRCode.toDataURL(r.url, { margin: 1, width: 200 }) });
+      setModo(''); setSenha('');
+      return;
+    }
     if (modo === 'desligar') { await api.seguranca.desligar2fa(senha, codigo); toast('Verificação em duas etapas desligada.'); }
     else { const r = await api.seguranca.novosCodigos(senha); setCodigos(r.codigos); }
     setModo(''); setSenha(''); setCodigo(''); onMudou();
@@ -237,7 +284,7 @@ function DuasEtapas({ resumo, onMudou }: { resumo: ResumoSeguranca; onMudou: () 
       <div className="row-between">
         <h2><Lock className="icon" /> Verificação em duas etapas{' '}
           <span className={`tag ${resumo.twoFactorAtivo ? 'tag-green' : 'tag-warn'}`}>{resumo.twoFactorAtivo ? 'Ligada' : 'Desligada'}</span></h2>
-        {!resumo.twoFactorAtivo && !config && <Button size="sm" loading={carregando} onClick={iniciar}>Ligar</Button>}
+        {!resumo.twoFactorAtivo && !config && !modo && <Button size="sm" onClick={() => setModo('ligar')}>Ligar</Button>}
         {resumo.twoFactorAtivo && !modo && (
           <div className="row" style={{ gap: 8 }}>
             <Button variant="ghost" size="sm" onClick={() => setModo('novos')}>Novos códigos de recuperação</Button>
@@ -264,7 +311,7 @@ function DuasEtapas({ resumo, onMudou }: { resumo: ResumoSeguranca; onMudou: () 
                     .then(() => toast('Chave copiada.', 'success'), () => {})}>Copiar</button>
                 </span>
               </li>
-              <li>Digite o código de 6 dígitos que aparecer.</li>
+              <li>Digite o código de 6 dígitos que aparecer. Seus outros aparelhos vão precisar entrar de novo.</li>
             </ol>
             <input className="input mono tfa-codigo" inputMode="numeric" autoComplete="one-time-code" placeholder="000000" maxLength={7}
               required aria-label="Código do app" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
@@ -278,16 +325,16 @@ function DuasEtapas({ resumo, onMudou }: { resumo: ResumoSeguranca; onMudou: () 
 
       {modo && (
         <form onSubmit={enviarModo} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <input className="input" type="password" autoComplete="current-password" placeholder="Sua senha" required
-            aria-label="Sua senha" value={senha} onChange={(e) => setSenha(e.target.value)} />
+          <PasswordField icon={false} label="Sua senha" autoComplete="current-password" required value={senha}
+            onChange={(e) => setSenha(e.target.value)} />
           {modo === 'desligar' && (
             <input className="input mono" placeholder="Código do app ou de recuperação" required aria-label="Código"
               value={codigo} onChange={(e) => setCodigo(e.target.value)} />
           )}
           <div className="row" style={{ gap: 8 }}>
             <Button type="submit" variant={modo === 'desligar' ? 'danger' : 'primary'} loading={carregando}>
-              {modo === 'desligar' ? 'Desligar' : 'Gerar novos códigos'}</Button>
-            <Button variant="ghost" onClick={() => setModo('')}>Cancelar</Button>
+              {modo === 'ligar' ? 'Continuar' : modo === 'desligar' ? 'Desligar' : 'Gerar novos códigos'}</Button>
+            <Button variant="ghost" onClick={() => { setModo(''); setSenha(''); setCodigo(''); }}>Cancelar</Button>
           </div>
         </form>
       )}

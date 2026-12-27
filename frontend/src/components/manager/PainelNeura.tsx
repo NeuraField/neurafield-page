@@ -97,7 +97,7 @@ function OpcoesMemoria({ cfg, onSalvo }: { cfg: NeuraConfig; onSalvo: (c: NeuraC
         <div><strong>Memória integrada entre os produtos {!core && <span className="tag tag-cyan" style={{ marginLeft: 6 }}>Core</span>}</strong>
           <p className="card-text" style={{ margin: 0 }}>A NeuraWave lembra do que a NeuraSheet analisou, a NeuraSheet lembra das campanhas, e assim por diante.
             {' '}O NeuraBot, que fala com seus clientes, só usa as lembranças que você fixar.
-            {!core && <> Disponível no <Link className="link" to="/conta/planos">plano Core</Link>.</>}</p></div>
+            {!core && <> Disponível no <Link className="link" to="/planos">plano Core</Link>.</>}</p></div>
         <Switch checked={core && cfg.opcoes.memoria_integrada} disabled={!core}
           onChange={(v: boolean) => mudar('memoria_integrada', v)} label="Memória integrada" />
       </div>

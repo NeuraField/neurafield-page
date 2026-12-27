@@ -36,7 +36,8 @@ export function ComparativoPlanos() {
     ['NeuraBot: canais conectados', n(e.neurabot.canais), n(c.neurabot.canais)],
     ['NeuraSheet: planilhas guardadas', `${n(e.neurasheet.max_arquivos)} · até ${e.neurasheet.max_mb} MB cada`,
       `${n(c.neurasheet.max_arquivos)} · até ${c.neurasheet.max_mb} MB cada`],
-    ['NeuraSheet: versões guardadas de cada planilha', n(e.neurasheet.versoes), n(c.neurasheet.versoes)],
+    ['NeuraSheet: espaço total (contando as versões)', `${n(e.neurasheet.max_total_mb ?? 0)} MB`, `${n(c.neurasheet.max_total_mb ?? 0)} MB`],
+    ['NeuraSheet: versões guardadas de cada planilha', `até ${n(e.neurasheet.versoes)}`, `até ${n(c.neurasheet.versoes)}`],
     ['NeuraSheet: fontes de dados (buscar/receber do seu site)', n(e.neurasheet.fontes), n(c.neurasheet.fontes)],
     ['NeuraSheet: busca automática de dados', sim(e.neurasheet.busca_automatica), sim(c.neurasheet.busca_automatica)],
     ['NeuraWave: posts agendados por mês', n(e.neurawave.posts_mes), n(c.neurawave.posts_mes)],
@@ -55,6 +56,8 @@ export function ComparativoPlanos() {
         <thead><tr><th scope="col">Recurso</th><th scope="col">Essencial</th><th scope="col">Core</th></tr></thead>
         <tbody>{linhas.map(([r, a, b]) => <tr key={r}><th scope="row" style={{ fontWeight: r.startsWith('·') ? 400 : 600 }}>{r}</th><td>{a}</td><td>{b}</td></tr>)}</tbody>
       </table></div>
+      <p className="card-text" style={{ marginTop: 12 }}>O NeuraBot já atende no seu site e no Telegram. WhatsApp e publicação automática no Instagram e no
+        TikTok entram quando a Meta e o TikTok liberarem o nosso acesso. Até lá, você copia o post pronto e publica pelo aplicativo.</p>
     </section>
   );
 }

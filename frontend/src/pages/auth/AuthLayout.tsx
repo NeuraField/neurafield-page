@@ -5,17 +5,19 @@ import { motion } from 'motion/react';
 import { CircleX, KeyRound, ShieldCheck, Zap } from 'lucide-react';
 import { Backdrop } from '../../components/layout/AppShell';
 import { asset } from '../../lib/config';
+import { useTituloDaPagina } from '../../lib/titulos';
 
 function Brand() {
   return (
     <Link to="/" className="brand" aria-label="NeuraField, ir para o início" style={{ padding: 0 }}>
-      <img src={asset('assets/imgs/nflogo.png')} alt="" />
+      <img src={asset('assets/imgs/nflogo-192.webp')} alt="" />
       <span><span className="brand-name">Neura<span>Field</span></span><span className="brand-tag">Plataforma</span></span>
     </Link>
   );
 }
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+  useTituloDaPagina();
   return (
     <div className="auth">
       <Backdrop />

@@ -1,7 +1,7 @@
 /**
  * NeuraPlace: a loja. Mesma linguagem da NeuraHub — primeiro os pacotes completos (planos Essencial e Core,
  * com os três produtos juntos), depois os três produtos avulsos. Tudo é assinatura no cartão, com desconto
- * na primeira compra. Os pacotes extras de pagamento único (créditos, armazenamento) ficam em Planos.
+ * na primeira compra.
  */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -17,7 +17,9 @@ import { aplicarDesconto, useDesconto } from '../hooks/useDesconto';
 import { infoProduto } from '../lib/neuraflow';
 import { vitrine } from '../lib/vitrine';
 import { config } from '../lib/config';
+import { money } from '../lib/format';
 import { DescontoBanner, Preco } from '../components/loja/Preco';
+import { FaixaTeste } from '../components/loja/TesteGratis';
 import type { Product } from '../lib/types';
 
 const ORDEM = ['neurabot', 'neurasheet', 'neurawave'];
@@ -55,6 +57,8 @@ export default function Place() {
 
   const tem = (slug: string) => Boolean(user && !isDemo && user.produtos.includes(slug));
   const comDesconto = (centavos: number) => aplicarDesconto(centavos, desconto);
+  /** Quanto custa assinar os três separados (para comparar com o pacote). */
+  const separados = lista.filter((p) => ORDEM.includes(p.slug)).reduce((s, p) => s + p.preco, 0);
 
   return (
     <div className="content hub pag">
@@ -72,7 +76,7 @@ export default function Place() {
         </div>
       </header>
 
-      <DescontoBanner pct={desconto} />
+      {user?.teste || desconto <= 0 ? <FaixaTeste /> : <DescontoBanner pct={desconto} />}
 
       {offline && (
         <div className="notice notice-warn"><TriangleAlert className="icon" />
@@ -91,8 +95,7 @@ export default function Place() {
           <ChipGroup segmented label="Forma de cobrança" value={ciclo} onChange={setCiclo}
             options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: `Anual · economize ${config.DESCONTO_ANUAL}%` }]} />
         </div>
-        <Stagger key={planos.loading ? "carregando" : "pronto"} className="plano-grid">
-          {planos.loading && [0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 460, borderRadius: 16 }} />)}
+        <Stagger className="plano-grid">
           {(planos.data || []).map((p) => {
             const preco = ciclo === 'anual' ? p.precoAnual : p.precoMensal;
             const sufixo = ciclo === 'anual' ? '/ano' : '/mês';
@@ -101,7 +104,7 @@ export default function Place() {
               <StaggerItem key={p.slug} className={`prod-card plano-card${p.destaque ? ' is-destaque' : ''}`}>
                 <div className="prod-topo">
                   {p.destaque ? <Sparkles className="prod-icon" aria-hidden /> : <Layers className="prod-icon" aria-hidden />}
-                  {p.destaque && <span className="plano-selo">Mais escolhido</span>}
+                  {p.destaque && <span className="plano-selo">Recomendado para o dia a dia</span>}
                   {isAdmin && admPlano.menu(p)}
                 </div>
                 <h3 className="prod-nome">Pacote <span className="gradient-text">{p.nome}</span></h3>
@@ -110,7 +113,12 @@ export default function Place() {
                   {p.recursos.map((r) => <li key={r}><Check className="icon icon-sm" aria-hidden />{r}</li>)}
                 </ul>
                 <div className="prod-pe">
-                  <Preco preco={preco} final={desconto > 0 ? comDesconto(preco) : null} sufixo={sufixo} />
+                  <div>
+                    <Preco preco={preco} final={desconto > 0 ? comDesconto(preco) : null} sufixo={sufixo} />
+                    {ciclo === 'anual' && <small className="prod-conta">Equivale a {money(Math.round(preco / 12))} por mês</small>}
+                    {ciclo === 'mensal' && p.slug === 'essencial' && separados > preco && <small className="prod-conta">
+                      Separados: {money(separados)}. Você economiza {money(separados - preco)} por mês.</small>}
+                  </div>
                   <Button size="sm" variant={p.destaque ? 'primary' : 'outline'} disabled={offline}
                     loading={loadingKey === `${p.slug}-${ciclo}`}
                     onClick={() => comprar([{ tipo: 'plano', slug: p.slug, ciclo }], `${p.slug}-${ciclo}`)}>
@@ -120,8 +128,7 @@ export default function Place() {
             );
           })}
         </Stagger>
-        <p className="loja-nota"><Link to="/conta/planos">Comparar os pacotes em detalhes</Link> · pacotes extras de créditos,
-          armazenamento e suporte também ficam lá.</p>
+        <p className="loja-nota"><Link to="/planos">Comparar os pacotes em detalhes</Link></p>
       </section>
 
       {/* ─── Produtos individuais (assinatura) ─── */}
@@ -132,8 +139,7 @@ export default function Place() {
           <p className="sec-lead">Cada produto também pode ser assinado sozinho. Você paga uma vez no cartão e a renovação
             acontece sozinha todo mês; o acesso continua até o fim do período mesmo se cancelar.</p>
         </Reveal>
-        <Stagger key={produtos.loading ? "carregando" : "pronto"} className="prod-grid">
-          {produtos.loading && [0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 420, borderRadius: 16 }} />)}
+        <Stagger className="prod-grid">
           {lista.map((p) => {
             const v = vitrine(p.slug);
             const info = infoProduto(p.slug);
@@ -148,11 +154,13 @@ export default function Place() {
                 <h3 className="prod-nome"><NomeProduto p={p} /></h3>
                 <p className="prod-titulo">{v?.titulo || p.descricao}</p>
                 <p className="prod-texto">{v?.texto || info?.descricao || ''}</p>
+                {v?.aviso && <p className="prod-aviso">{v.aviso}</p>}
                 {info && (
                   <ul className="prod-lista">
                     {info.faz.map((f) => <li key={f}><Check className="icon icon-sm" aria-hidden />{f}</li>)}
                   </ul>
                 )}
+                {v && <Link className="link" to={`/${p.slug}`}>Ver em detalhes <ArrowRight className="icon icon-sm" aria-hidden /></Link>}
                 <div className="prod-pe">
                   <Preco preco={p.preco} final={desconto > 0 && !ja ? comDesconto(p.preco) : null}
                     sufixo={p.recorrencia === 'anual' ? '/ano' : '/mês'} />
@@ -189,11 +197,11 @@ export default function Place() {
       </section>
 
       <Reveal className="cta-final">
-        <h2>Precisa de algo <span className="gradient-text">sob medida?</span></h2>
-        <p>Conte o que você precisa e a equipe NeuraField monta uma proposta.</p>
+        <h2>Sem tempo para <span className="gradient-text">configurar?</span></h2>
+        <p>A equipe da NeuraField deixa tudo pronto para você, ou faz o site do seu negócio.</p>
         <div className="hero-actions">
-          <Button to="/neurapartners">Falar com a equipe <ArrowRight className="icon icon-sm" /></Button>
-          <Button variant="ghost" to="/conta/planos">Ver planos</Button>
+          <Button to="/servicos">Pedir uma proposta <ArrowRight className="icon icon-sm" /></Button>
+          <Button variant="ghost" to="/planos">Ver planos</Button>
         </div>
       </Reveal>
     </div>

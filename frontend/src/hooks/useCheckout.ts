@@ -7,15 +7,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { urlCheckout } from '../lib/pagamentos';
 import type { CartItem } from '../lib/types';
-
-/** Endereço do checkout para um item do catálogo. */
-export function urlCheckout(item: CartItem) {
-  const q = item.tipo === 'plano'
-    ? new URLSearchParams({ plano: item.slug, ciclo: item.ciclo })
-    : new URLSearchParams({ produto: item.slug, ...(item.quantidade && item.quantidade > 1 ? { qtd: String(item.quantidade) } : {}) });
-  return `/checkout?${q}`;
-}
 
 export function useCheckout() {
   const { user, isDemo } = useAuth();

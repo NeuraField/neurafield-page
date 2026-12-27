@@ -29,8 +29,11 @@ export function PasswordField({ label, showStrength, icon = true, value, ...rest
           <div className="strength-bar" aria-hidden>
             {[0, 1, 2, 3].map((i) => <i key={i} style={{ background: i < score ? COLORS[score - 1] : undefined }} />)}
           </div>
-          {v && <span className="field-hint" style={{ color: score ? COLORS[score - 1] : undefined, fontWeight: 600 }}>
-            Força da senha: {(LABELS[score - 1] || LABELS[0]).toLowerCase()}</span>}
+          {v ? (
+            <span className="field-hint" style={{ color: score ? COLORS[score - 1] : undefined, fontWeight: 600 }}>
+              Força da senha: {(LABELS[score - 1] || LABELS[0]).toLowerCase()}
+            </span>
+          ) : <span className="field-hint">Pelo menos 8 caracteres, com letras e números.</span>}
         </div>
       )}
     </div>

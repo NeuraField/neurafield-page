@@ -2,10 +2,10 @@
  * "Casca" comum das páginas da plataforma e das configurações:
  * fundo animado, menu lateral, barra superior, rodapé e transição entre páginas.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, Menu, Search } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { INTERNO, PLATFORM, SETTINGS } from '../../lib/nav';
@@ -18,6 +18,8 @@ import { SuporteChat } from './SuporteChat';
 import { Rodape } from './Rodape';
 import { AvisoEmail } from './AvisoEmail';
 import { Tour } from '../tour/Tour';
+import { useTituloDaPagina } from '../../lib/titulos';
+import { Sino } from './Sino';
 
 export function Backdrop() {
   return (
@@ -34,6 +36,16 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [palette, setPalette] = useState(false);
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
+  const botaoMenu = useRef<HTMLButtonElement>(null);
+  const primeiraPagina = useRef(true);
+  useTituloDaPagina();
+
+  // Página nova na tela: o foco vai para ela (quem usa teclado ou leitor de tela não volta para o começo do site)
+  const focarPagina = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    if (!primeiraPagina.current && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    primeiraPagina.current = false;
+  }, []);
 
   const section = pathname.startsWith('/conta') ? 'settings' : 'platform';
   const todos = [...PLATFORM, ...SETTINGS, ...INTERNO];
@@ -41,7 +53,7 @@ export function AppShell() {
   const crumb = todos.find((i) => i.to === pathname)?.label
     ?? (produto ? { neurabot: 'NeuraBot', neurasheet: 'NeuraSheet', neurawave: 'NeuraWave' }[produto] : undefined)
     ?? (pathname === '/neuramanager/neura' ? 'Memória da Neura' : undefined)
-    ?? ({ '/termos': 'Termos de Uso', '/privacidade': 'Política de Privacidade' } as Record<string, string>)[pathname]
+    ?? ({ '/termos': 'Termos de Uso', '/privacidade': 'Política de Privacidade', '/sobre': 'Sobre a NF', '/neurabot': 'NeuraBot', '/neurasheet': 'NeuraSheet', '/neurawave': 'NeuraWave' } as Record<string, string>)[pathname]
     ?? (pathname.startsWith('/pagamento') ? 'Pagamento' : pathname.startsWith('/checkout') ? 'Pagamento' : 'Página');
 
   useEffect(() => {
@@ -60,7 +72,7 @@ export function AppShell() {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    api.health().then(() => setApiOnline(true)).catch(() => setApiOnline(false));
+    api.health().then((r) => setApiOnline(r.status === 'online')).catch(() => setApiOnline(false));
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((p) => !p); }
       if (e.key === 'Escape') setMenuOpen(false);
@@ -68,6 +80,14 @@ export function AppShell() {
     window.addEventListener('keydown', onKey);
     return () => { ctrl.abort(); window.removeEventListener('keydown', onKey); };
   }, []);
+
+  // Menu do celular: ao abrir, o foco entra nele; ao fechar com Esc ou no fundo, volta para o botão
+  const abriu = useRef(false);
+  useEffect(() => {
+    if (menuOpen) document.querySelector<HTMLElement>('#nf-sidebar a')?.focus();
+    else if (abriu.current && document.activeElement?.closest('#nf-sidebar')) botaoMenu.current?.focus();
+    abriu.current = menuOpen;
+  }, [menuOpen]);
 
   return (
     <>
@@ -78,7 +98,7 @@ export function AppShell() {
         {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
         <div className="main">
           <header className="topbar">
-            <Button variant="ghost" icon className="menu-toggle" data-tour="menu" aria-label="Abrir menu" aria-expanded={menuOpen}
+            <Button ref={botaoMenu} variant="ghost" icon className="menu-toggle" data-tour="menu" aria-label="Abrir menu" aria-expanded={menuOpen}
               aria-controls="nf-sidebar" onClick={() => setMenuOpen((o) => !o)}><Menu className="icon" /></Button>
             <nav className="crumbs" aria-label="Você está em">
               <span>{section === 'settings' ? 'Configurações' : 'NeuraField'}</span><span aria-hidden>/</span>
@@ -88,16 +108,15 @@ export function AppShell() {
               <Search className="icon icon-sm" /><span>Pesquisar na plataforma...</span><span className="kbd">Ctrl K</span>
             </button>
             <div className="topbar-actions">
-              {section === 'platform' && <Button variant="ghost" to="/conta/planos" className="hide-sm" style={{ color: 'var(--accent)' }}>Planos</Button>}
               {user ? (
                 <>
-                  <Button variant="ghost" icon aria-label="Notificações" className="hide-sm"><Bell className="icon" /></Button>
+                  <Sino />
                   <AccountMenu />
                 </>
               ) : (
                 <>
-                  <Button variant="ghost" to="/login">Entrar</Button>
-                  <Button to="/cadastro" className="hide-sm">Criar conta</Button>
+                  <Button variant="ghost" to="/login" className="hide-sm">Entrar</Button>
+                  <Button to="/cadastro">Criar conta</Button>
                 </>
               )}
             </div>
@@ -105,7 +124,7 @@ export function AppShell() {
 
           <AvisoEmail />
           <AnimatePresence mode="wait" initial={false}>
-            <motion.main key={pathname} id="conteudo" tabIndex={-1} className="page"
+            <motion.main ref={focarPagina} key={pathname} id="conteudo" tabIndex={-1} className="page"
               initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
               {outlet}

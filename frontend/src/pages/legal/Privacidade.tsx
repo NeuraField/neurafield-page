@@ -1,7 +1,7 @@
 /**
  * Política de Privacidade da NeuraField (LGPD). Dados do responsável e versão em lib/legal.ts.
  * A lista de dados e de fornecedores segue o que o sistema faz de verdade: se trocar um fornecedor
- * (ex.: Vercel → Cloudflare) ou começar a guardar um dado novo, atualize aqui.
+ * ou começar a guardar um dado novo, atualize aqui.
  */
 import { Link } from 'react-router-dom';
 import { Contato, PaginaLegal, Responsavel, type Secao } from '../../components/legal/PaginaLegal';
@@ -18,6 +18,10 @@ const DADOS: [string, string, string][] = [
   ['Contas conectadas', 'Quando você conecta Instagram, TikTok ou outra conta, guardamos a autorização (token) que essa plataforma nos dá, de forma cifrada. Nunca pedimos nem guardamos a senha dessas contas.',
     'Executar o contrato, a seu pedido.'],
   ['Suporte', 'As mensagens que você manda no chat de ajuda e o e-mail, se você informar.', 'Executar o contrato e legítimo interesse em responder você.'],
+  ['Indicação', 'Se você chegou por um link de indicação, o nome de quem indicou. Fica no seu navegador por 30 dias e vai para a sua conta quando você se cadastra.',
+    'Legítimo interesse em reconhecer quem indicou.'],
+  ['Pedido de orçamento', 'Nome, negócio, e-mail, telefone (se você informar) e o que você escreveu na página de Serviços.',
+    'Procedimentos preliminares a um contrato, a seu pedido (responder com uma proposta).'],
   ['Pedido de parceria', 'Nome, empresa, porte, e-mail e telefone de contato, redes da empresa e as respostas do formulário do NeuraPartners.',
     'Procedimentos preliminares a um contrato, a seu pedido (avaliar e responder a parceria).'],
   ['Depoimento', 'O nome que você escolher mostrar, empresa ou atividade (opcional), a nota e o texto. Só aparece no site depois de aprovado, e você pode apagar quando quiser.',
@@ -29,7 +33,7 @@ const DADOS: [string, string, string][] = [
 const FORNECEDORES: [string, string, string][] = [
   ['Neon', 'Banco de dados onde ficam as informações da conta e dos produtos.', 'Estados Unidos'],
   ['Render', 'Servidores que rodam a API e a IA da NeuraField.', 'Estados Unidos'],
-  ['Vercel', 'Hospedagem das páginas do site.', 'Estados Unidos'],
+  ['Cloudflare', 'Entrega das páginas do site e do chat, e encaminhamento dos e-mails do nosso endereço.', 'Servidores em vários países'],
   ['Groq', 'Processa os textos enviados à IA para gerar as respostas. Não usa os dados para treinar modelos.', 'Estados Unidos'],
   ['Resend', 'Envio dos e-mails da conta (confirmação, recuperação de senha, avisos).', 'Estados Unidos'],
   ['Mercado Pago', 'Processamento dos pagamentos e assinaturas.', 'Brasil'],
@@ -86,6 +90,8 @@ const SECOES: Secao[] = [
     id: 'tempo', titulo: 'Por quanto tempo guardamos',
     corpo: <ul>
       <li><b>Conta e conteúdo:</b> enquanto a conta existir. Quando você pede a exclusão, apagamos em até 30 dias, menos o que a lei manda guardar.</li>
+      <li><b>Teste grátis e desconto da primeira compra:</b> valem uma vez por pessoa. Se você já usou e exclui a conta, guardamos por até 2 anos um
+        código feito a partir do seu e-mail, sem o e-mail. Ele serve só para essa conferência.</li>
       <li><b>Backups automáticos:</b> 7 dias no plano Essencial e 30 dias no Core; depois são substituídos.</li>
       <li><b>Registros de acesso:</b> pelo menos 6 meses, como exige o Marco Civil da Internet.</li>
       <li><b>Pedidos e pagamentos:</b> pelo prazo das obrigações fiscais (em geral 5 anos).</li>

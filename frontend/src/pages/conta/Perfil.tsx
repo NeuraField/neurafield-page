@@ -26,7 +26,7 @@ async function reduzirFoto(arquivo: File): Promise<string> {
 }
 
 export default function Perfil() {
-  const { user, setUser, isDemo } = useAuth();
+  const { user, setUser, trocarToken, isDemo } = useAuth();
   const toast = useToast();
   const { play } = useSound();
   const [foto, setFoto] = useState<string | null>(user?.foto || null);
@@ -50,6 +50,9 @@ export default function Perfil() {
     finally { setEnviandoFoto(false); }
   };
   const [dados, setDados] = useState({ nome: user?.nome || '', email: user?.email || '' });
+  // Trocar o e-mail pede a senha: quem controla o e-mail controla a conta
+  const [prova, setProva] = useState({ senha: '', codigo: '' });
+  const trocouEmail = dados.email.trim().toLowerCase() !== (user?.email || '').toLowerCase();
   const [senha, setSenha] = useState({ atual: '', nova: '', conf: '' });
   const [salvando, setSalvando] = useState<'dados' | 'senha' | null>(null);
 
@@ -60,8 +63,11 @@ export default function Perfil() {
     if (isDemo) return toast('Modo demonstração: conecte o backend para salvar.');
     setSalvando('dados');
     try {
-      const { usuario } = await api.usuario.atualizar({ nome: dados.nome.trim(), email: dados.email.trim() });
-      setUser(usuario); play('submit'); toast('Dados salvos.', 'success');
+      const { usuario } = await api.usuario.atualizar({ nome: dados.nome.trim(), email: dados.email.trim(),
+        ...(trocouEmail ? { senha: prova.senha, ...(user?.twoFactorAtivo ? { codigo: prova.codigo } : {}) } : {}) });
+      setUser(usuario); setDados({ nome: usuario.nome, email: usuario.email }); setProva({ senha: '', codigo: '' });
+      play('submit');
+      toast(trocouEmail ? `Dados salvos. Agora abra o link que mandamos para ${usuario.email}.` : 'Dados salvos.', 'success');
     } catch (err) { falha(err); } finally { setSalvando(null); }
   };
 
@@ -71,8 +77,9 @@ export default function Perfil() {
     if (isDemo) return toast('Modo demonstração: conecte o backend para salvar.');
     setSalvando('senha');
     try {
-      await api.usuario.trocarSenha(senha.atual, senha.nova);
-      setSenha({ atual: '', nova: '', conf: '' }); play('submit'); toast('Senha atualizada.', 'success');
+      const r = await api.usuario.trocarSenha(senha.atual, senha.nova);
+      if (r.token) trocarToken(r.token);   // o token antigo parou de valer em todos os aparelhos, inclusive neste
+      setSenha({ atual: '', nova: '', conf: '' }); play('submit'); toast(r.mensagem, 'success');
     } catch (err) { falha(err); } finally { setSalvando(null); }
   };
 
@@ -103,16 +110,28 @@ export default function Perfil() {
           <div className="field"><label htmlFor="email">E-mail</label>
             <input id="email" className="input" type="email" autoComplete="email" required
               value={dados.email} onChange={(e) => setDados((d) => ({ ...d, email: e.target.value }))} />
-            {user?.emailVerificado
+            {trocouEmail ? <span className="field-hint">Vamos mandar um link para o endereço novo. Até abrir o link, ele fica sem confirmar.</span>
+              : user?.emailVerificado
               ? <span className="field-ok"><BadgeCheck className="icon icon-sm" />E-mail verificado</span>
-              : <span className="field-hint row-wrap">E-mail ainda não confirmado: abra o link que mandamos. <BotaoReenviar /></span>}
+              : <span className="field-hint row-wrap">E-mail ainda não confirmado: abra o link que mandamos.
+                  {user?.confirmarParaLiberar && ' Os acessos da equipe NeuraField só valem depois disso.'} <BotaoReenviar /></span>}
           </div>
+          {trocouEmail && (
+            <PasswordField icon={false} label="Sua senha (para trocar o e-mail)" autoComplete="current-password" required value={prova.senha}
+              onChange={(e) => setProva((p) => ({ ...p, senha: e.target.value }))} />
+          )}
+          {trocouEmail && user?.twoFactorAtivo && (
+            <div className="field"><label htmlFor="pf-codigo">Código do app autenticador (ou um código de recuperação)</label>
+              <input id="pf-codigo" className="input" required autoComplete="one-time-code" maxLength={20} value={prova.codigo}
+                onChange={(e) => setProva((p) => ({ ...p, codigo: e.target.value }))} /></div>
+          )}
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando === 'dados'}>Salvar alterações</Button></div>
       </form></Reveal>
 
       <Reveal delay={0.15}><form className="panel" onSubmit={salvarSenha}>
-        <div><h2>Trocar senha</h2><p className="card-text">Use pelo menos 8 caracteres, com letras, números e, de preferência, símbolos.</p></div>
+        <div><h2>Trocar senha</h2><p className="card-text">Use pelo menos 8 caracteres, com letras, números e, de preferência, símbolos.
+          Os outros aparelhos conectados saem da conta; você continua aqui.</p></div>
         <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
           <PasswordField icon={false} label="Senha atual" autoComplete="current-password" required value={senha.atual} onChange={(e) => setSenha((s) => ({ ...s, atual: e.target.value }))} />
           <PasswordField icon={false} label="Nova senha" autoComplete="new-password" required showStrength value={senha.nova} onChange={(e) => setSenha((s) => ({ ...s, nova: e.target.value }))} />

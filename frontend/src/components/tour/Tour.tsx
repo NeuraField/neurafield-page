@@ -1,7 +1,8 @@
 /**
  * Tour de boas-vindas (estilo Trello): escurece a tela, destaca uma parte do site e explica num balão.
  *
- * - Abre sozinho no primeiro login de cada conta (fica salvo no navegador: nf.tour.v1.<id do usuário>).
+ * - Abre sozinho no primeiro login de cada conta (fica salvo no navegador: nf.tour.v1.<id do usuário>), só no início e no
+ *   NeuraManager: nunca por cima de um pagamento.
  * - Pode ser aberto de novo pelo menu da conta ("Ver o tour de novo"), que dispara o evento `nf:tour`.
  * - Cada passo aponta para um elemento com `data-tour="..."`. Se ele não estiver visível
  *   (ex.: menu lateral fechado no celular), o passo é pulado.
@@ -26,7 +27,7 @@ const PASSOS = (nome: string): Passo[] => [
   { alvo: 'nav:/neuraplace', lado: 'direita', titulo: 'Aqui você escolhe as ferramentas',
     texto: 'No NeuraPlace estão o NeuraBot (atende seus clientes), o NeuraSheet (cuida das planilhas) e o NeuraWave (posta nas redes sociais).' },
   { alvo: 'nav:/neuramanager', lado: 'direita', titulo: 'Seu painel de controle',
-    texto: 'Depois da primeira compra o cadeado some. É aqui que você configura e acompanha tudo o que comprou.' },
+    texto: 'O cadeado some com o teste grátis ou depois da compra. É aqui que você configura e acompanha tudo.' },
   { alvo: 'busca', lado: 'baixo', titulo: 'Não achou algo? Pesquise',
     texto: 'Digite o que você procura, como "planos" ou "senha". No computador, o atalho Ctrl + K abre a busca de qualquer tela.' },
   { alvo: 'conta', lado: 'baixo', titulo: 'Sua conta',
@@ -47,6 +48,7 @@ function elementoVisivel(alvo?: string): HTMLElement | null {
   return visivel ? el : null;
 }
 
+const ABRE_SOZINHO = new Set(['/', '/neuramanager']);
 const BALAO_L = 320;
 const GAP = 14;
 
@@ -66,17 +68,17 @@ export function Tour() {
     setI(0); setPassos(lista);
   }, [user]);
 
-  const fechar = useCallback(() => {
-    if (user) localStorage.setItem(chave(user.id), new Date().toISOString());
-    setPassos(null);
-  }, [user]);
+  const fechar = useCallback(() => setPassos(null), []);
 
-  // Primeiro login: abre sozinho (só nas telas da plataforma, depois que a página carregou)
+  // Primeiro login: abre sozinho uma vez. Já fica marcado como visto ao abrir (recarregar a página não repete)
+  const id = user?.id;
+  const abrir = useRef(iniciar);
+  abrir.current = iniciar;
   useEffect(() => {
-    if (!user || pathname.startsWith('/conta') || localStorage.getItem(chave(user.id))) return;
-    const t = setTimeout(iniciar, 900);
+    if (!id || !ABRE_SOZINHO.has(pathname) || localStorage.getItem(chave(id))) return;
+    const t = setTimeout(() => { localStorage.setItem(chave(id), new Date().toISOString()); abrir.current(); }, 900);
     return () => clearTimeout(t);
-  }, [user, pathname, iniciar]);
+  }, [id, pathname]);
 
   useEffect(() => {
     window.addEventListener('nf:tour', iniciar);

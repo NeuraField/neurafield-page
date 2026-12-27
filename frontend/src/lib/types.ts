@@ -22,6 +22,8 @@ export interface User {
   foto?: string | null;
   role: 'user' | 'moderator' | 'admin';
   emailVerificado: boolean;
+  /** Conta da NF que ainda precisa confirmar o e-mail para liberar o cargo e os produtos. */
+  confirmarParaLiberar?: boolean;
   plano: string;
   planoExpiraEm?: string | null;
   produtos: string[];

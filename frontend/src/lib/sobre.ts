@@ -126,7 +126,7 @@ export const SOBRE = {
       + 'A equipe trabalha com código revisado em pull request (nada vai direto para produção), tarefas organizadas no Trello '
       + 'e uma reunião semanal para decidir os próximos passos.',
     produtos: [
-      ['NeuraBot', 'Agente de IA que atende seus clientes no WhatsApp e no Telegram, com as informações do seu negócio.'],
+      ['NeuraBot', 'Agente de IA que atende seus clientes no seu site e no Telegram, com as informações do seu negócio.'],
       ['NeuraSheet', 'Analisa dados, cria e organiza planilhas e gera relatórios automáticos. Recebe dados direto do seu site.'],
       ['NeuraWave', 'Planeja, escreve e agenda posts para Instagram e TikTok, e aprende com o que deu certo.'],
     ] as [string, string][],

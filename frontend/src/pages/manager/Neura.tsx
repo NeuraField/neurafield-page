@@ -19,7 +19,7 @@ export default function Neura() {
     return (
       <div className="content narrow"><div className="panel" style={{ alignItems: 'center', textAlign: 'center' }}>
         <Lock className="icon icon-lg" /><h2>Disponível depois da primeira compra</h2>
-        <Button to="/conta/planos">Ver planos</Button></div></div>
+        <Button to="/planos">Ver planos</Button></div></div>
     );
   }
   const nivel = user!.teste ? 'Teste do Core' : user!.proprietario || user!.nivel === 'core' ? 'Core' : 'Essencial';

@@ -5,17 +5,18 @@ import { useAuth } from '../../context/AuthContext';
 import { asset } from '../../lib/config';
 import { capitalize } from '../../lib/format';
 import { INTERNO, PLATFORM, SETTINGS, type NavItem } from '../../lib/nav';
+import { Button } from '../ui/Button';
 
 function Brand() {
   return (
     <NavLink to="/" className="brand" aria-label="NeuraField, ir para o início">
-      <img src={asset('assets/imgs/nflogo.png')} alt="" />
+      <img src={asset('assets/imgs/nflogo-192.webp')} alt="" />
       <span><span className="brand-name">Neura<span>Field</span></span><span className="brand-tag">Plataforma</span></span>
     </NavLink>
   );
 }
 
-function Item({ item, locked }: { item: NavItem; locked: boolean }) {
+function Item({ item, locked, comTexto }: { item: NavItem; locked: boolean; comTexto?: boolean }) {
   const Icon = item.icon;
   return (
     <NavLink to={item.to} end={item.to === '/'} data-tour={`nav:${item.to}`} className={`nav-link${locked ? ' is-locked' : ''}`}>
@@ -23,9 +24,9 @@ function Item({ item, locked }: { item: NavItem; locked: boolean }) {
         <>
           {isActive && <motion.span layoutId="nav-active" className="nav-active" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
           <Icon className="icon" aria-hidden />
-          <span>{item.label}</span>
+          <span className="nav-texto">{item.label}{comTexto && item.sub && <small>{item.sub}</small>}</span>
           {locked && (
-            <span className="lock" title="Liberado após a compra de um produto">
+            <span className="lock" title="Abre com o teste grátis ou depois da compra">
               <Lock className="icon icon-sm" aria-hidden /><span className="sr-only">(bloqueado)</span>
             </span>
           )}
@@ -51,7 +52,7 @@ export function Sidebar({ section, open, apiOnline }: { section: 'platform' | 's
       ) : (
         <nav className="nav" aria-label="Módulos da plataforma">
           <div className="nav-label">Plataforma</div>
-          {PLATFORM.map((i) => <Item key={i.to} item={i} locked={Boolean(i.requiresProduct && !hasProduct)} />)}
+          {PLATFORM.map((i) => <Item key={i.to} item={i} comTexto locked={Boolean(i.requiresProduct && !hasProduct)} />)}
           {Boolean(user?.equipe?.permissoes.length) && <>
             <div className="nav-label" style={{ marginTop: 16 }}>Equipe NF</div>
             {INTERNO.map((i) => <Item key={i.to} item={i} locked={false} />)}
@@ -63,12 +64,18 @@ export function Sidebar({ section, open, apiOnline }: { section: 'platform' | 's
           <div className="plan-box">
             <small>Plano atual</small>
             <strong>{capitalize(user.plano || 'gratuito')}</strong>
-            <NavLink className="btn btn-ghost btn-sm btn-block" to="/conta/planos" style={{ color: 'var(--accent)' }}>Gerenciar plano</NavLink>
+            <NavLink className="btn btn-ghost btn-sm btn-block" to="/planos" style={{ color: 'var(--accent-text)' }}>{hasProduct ? 'Gerenciar plano' : 'Ver planos'}</NavLink>
           </div>
         )}
-        <div className="status" title="Status da API">
-          <span className={`status-dot${apiOnline === false ? ' is-off' : ''}`} />
-          {apiOnline === false ? 'API indisponível no momento' : 'Sistemas operacionais'}
+        {!user && (
+          <div className="entrar-box">
+            <Button block to="/cadastro">Criar conta grátis</Button>
+            <Button block variant="ghost" to="/login">Já tenho conta</Button>
+          </div>
+        )}
+        <div className="status" role="status">
+          <span className={`status-dot${apiOnline ? '' : ' is-off'}`} />
+          {apiOnline === null ? 'Conectando ao servidor…' : apiOnline ? 'Tudo funcionando' : 'Servidor fora do ar agora'}
         </div>
       </div>
     </aside>

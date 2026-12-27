@@ -15,7 +15,7 @@ const CENAS: { id: Cena; nome: string; faz: string; icon: LucideIcon }[] = [
 
 const CONVERSA: { de: 'cliente' | 'bot'; texto: string }[] = [
   { de: 'cliente', texto: 'Oi! Vocês fazem bolo pra sábado?' },
-  { de: 'bot', texto: 'Oi! Fazemos sim. O de chocolate de 1 kg sai por R$ 45,00 e precisa ser pedido com 24 h de antecedência.' },
+  { de: 'bot', texto: 'Oi! Fazemos sim. O de chocolate de 1 kg sai por R$\u00a045,00 e precisa ser pedido com 24 h de antecedência.' },
   { de: 'cliente', texto: 'Dá pra escrever um nome em cima?' },
   { de: 'bot', texto: 'Dá, sem custo. Quer que eu chame a Carla para fechar o pedido?' },
 ];
@@ -27,19 +27,21 @@ const LINHAS: { produto: string; qtd: string; valor: string; erro?: string }[] =
   { produto: 'Sonho', qtd: '46', valor: 'R$ 230,00' },
 ];
 
-export function Demonstracao() {
-  const [cena, setCena] = useState<Cena>('bot');
+/** `so`: mostra um produto só, sem as abas (página do produto). */
+export function Demonstracao({ so }: { so?: Cena }) {
+  const [aba, setCena] = useState<Cena>('bot');
+  const cena = so ?? aba;
   return (
     <figure className="demo">
-      <div className="demo-abas" role="tablist" aria-label="Exemplos dos produtos">
+      {!so && <div className="demo-abas" role="tablist" aria-label="Exemplos dos produtos">
         {CENAS.map((c) => (
           <button key={c.id} type="button" role="tab" id={`demo-aba-${c.id}`} aria-controls="demo-cena" aria-selected={cena === c.id}
             className="demo-aba" onClick={() => setCena(c.id)}>
             <c.icon className="icon" aria-hidden /><span><b>{c.nome}</b> <small>{c.faz}</small></span>
           </button>
         ))}
-      </div>
-      <div className="demo-cena" id="demo-cena" role="tabpanel" aria-labelledby={`demo-aba-${cena}`}>
+      </div>}
+      <div className="demo-cena" id="demo-cena" {...(so ? {} : { role: 'tabpanel', 'aria-labelledby': `demo-aba-${cena}` })}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={cena} className="demo-quadro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
             {cena === 'bot' && <Bot />}

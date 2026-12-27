@@ -15,4 +15,4 @@
 .widget-codigo { display: flex; flex-direction: column; gap: 10px; padding-top: 18px; border-top: 1px solid var(--border); }
 .widget-linha { padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-surface); font: 13px/1.6 var(--font-mono);
   overflow-wrap: anywhere; user-select: all; }
-@media (max-width: 860px) { .widget-config { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .widget-config { grid-template-columns: minmax(0, 1fr); } }

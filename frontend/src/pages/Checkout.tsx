@@ -1,19 +1,21 @@
 /**
  * Checkout do site (exige login — sem conta, o RequireAuth leva para /login e volta para cá).
  *
- *   /checkout?produto=neurabot      1. resumo + conta que o produto vai gerenciar (NeuraBot / NeuraWave)
+ *   /checkout?produto=neurabot      1. resumo, como pagar + conta que o produto vai gerenciar (NeuraBot / NeuraWave)
  *   /checkout?plano=x&ciclo=anual        → cria o pedido e segue para o passo 2
+ *   ...&renovacao=avulsa                 já abre em "Pagar só este período"
  *   /checkout/:pedidoId             2. formulário do Mercado Pago (cartão, Pix, boleto) dentro do site
  *
  * Pagou → o backend libera o produto e o NeuraManager na hora (cartão) ou quando o Mercado Pago
  * confirmar (Pix e boleto, pelo webhook). Esta tela acompanha e leva para /pagamento/sucesso.
  *
- * Produtos mensais e planos são assinaturas: só cartão de crédito, e o Mercado Pago cobra sozinho a cada ciclo.
+ * Produtos mensais e planos: assinatura no cartão de crédito (o Mercado Pago cobra sozinho a cada ciclo) ou só um
+ * período, com Pix, boleto ou cartão. Na assinatura, a 1ª cobrança pode levar até 1 hora depois do cartão aceito.
  * Primeira compra da conta tem desconto (só na primeira cobrança), mostrado no resumo.
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, Copy, CreditCard, FileText, Loader2, Lock, QrCode } from 'lucide-react';
+import { ArrowLeft, Check, Copy, CreditCard, FileText, Info, Loader2, Lock, QrCode, TriangleAlert } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
@@ -22,7 +24,8 @@ import { api, ApiError } from '../lib/api';
 import { money } from '../lib/format';
 import { montarPagamento, motivoRecusa, type DadosBrick } from '../lib/mercadopago';
 import { infoProduto } from '../lib/neuraflow';
-import type { Ativacao, CartItem, Order, Pagamento, PagamentoConfig, RedeGerenciada } from '../lib/types';
+import { TEXTO_COBRANDO, urlRefazer, type Pedido, type Previa, type Renovacao } from '../lib/pagamentos';
+import type { Ativacao, CartItem, Pagamento, PagamentoConfig, RedeGerenciada } from '../lib/types';
 
 export default function Checkout() {
   const { pedidoId } = useParams();
@@ -46,6 +49,12 @@ function Moldura({ passo, children }: { passo: 1 | 2; children: React.ReactNode 
   );
 }
 
+/** Direito de desistir (CDC, art. 49): fica logo acima do botão de pagar. */
+const SeteDias = () => (
+  <p className="field-hint">Você tem 7 dias depois do pagamento para desistir e receber todo o dinheiro de volta. É só pedir em
+    {' '}<Link to="/conta/pedidos">Pedidos e pagamentos</Link>. Ao pagar, você concorda com os <Link to="/termos" target="_blank">Termos de uso</Link>.</p>
+);
+
 // ─── Passo 1: resumo e conta gerenciada ──────────────────────
 
 interface Item { slug: string; nome: string; descricao: string; preco: number; periodo: string; tipo: 'plano' | 'produto' }
@@ -67,12 +76,28 @@ function Resumo() {
   const [conta, setConta] = useState<Ativacao>({ usuario: '', email: user?.email || '', redes: info?.redes.map((r) => r.id) || [] });
   const [erro, setErro] = useState<{ msg: string; campo?: string }>({ msg: '' });
   const [enviando, setEnviando] = useState(false);
-  const [desconto, setDesconto] = useState(0);
+  const [renovacao, setRenovacao] = useState<Renovacao>(q.get('renovacao') === 'avulsa' ? 'avulsa' : 'automatica');
+  const [previa, setPrevia] = useState<Previa | null>(null);
+  const [erroPrevia, setErroPrevia] = useState('');
+  const [tentativa, setTentativa] = useState(0);
 
-  useEffect(() => { api.pedidos.desconto().then((r) => setDesconto(r.percentual)).catch(() => {}); }, []);
+  // O carrinho sem a conta gerenciada: é o que o servidor precisa para dizer o valor e o que muda na conta
+  const carrinho: CartItem | null = slugPlano && !slugProduto ? { tipo: 'plano', slug: slugPlano, ciclo }
+    : slugProduto ? { tipo: 'produto', slug: slugProduto, ...(qtd > 1 ? { quantidade: qtd } : {}) } : null;
+
+  useEffect(() => {
+    if (!carrinho) return;
+    let vivo = true;
+    setPrevia(null); setErroPrevia('');
+    api.pedidos.previa([carrinho], renovacao)
+      .then((p) => { if (vivo) setPrevia(p); })
+      .catch((e) => { if (vivo) setErroPrevia((e as Error).message); });
+    return () => { vivo = false; };
+  }, [slugProduto, slugPlano, ciclo, qtd, renovacao, tentativa]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     (async () => {
+      setErroCarga('');
       try {
         if (slugProduto) {
           const { produto: p } = await api.catalogo.produto(slugProduto);
@@ -86,22 +111,20 @@ function Resumo() {
         } else throw new Error('Escolha um produto no NeuraPlace.');
       } catch (e) { setErroCarga((e as Error).message); }
     })();
-  }, [slugProduto, slugPlano, ciclo, qtd]);
+  }, [slugProduto, slugPlano, ciclo, qtd, tentativa]);
 
   const alternarRede = (r: RedeGerenciada) =>
     setConta((c) => ({ ...c, redes: c.redes.includes(r) ? c.redes.filter((x) => x !== r) : [...c.redes, r] }));
 
   async function continuar(e: FormEvent) {
     e.preventDefault();
-    if (!item) return;
+    if (!item || !carrinho) return;
     setErro({ msg: '' });
     if (precisaConta && !conta.redes.length) return setErro({ msg: 'Escolha pelo menos uma rede.', campo: 'ativacao.redes' });
-    const carrinho: CartItem = item.tipo === 'plano'
-      ? { tipo: 'plano', slug: item.slug, ciclo }
-      : { tipo: 'produto', slug: item.slug, ...(qtd > 1 ? { quantidade: qtd } : {}), ...(precisaConta ? { ativacao: conta } : {}) };
     setEnviando(true);
     try {
-      const { pedido } = await api.pedidos.checkout([carrinho]);
+      const { pedido } = await api.pedidos.checkout(
+        [carrinho.tipo === 'produto' && precisaConta ? { ...carrinho, ativacao: conta } : carrinho], recorrente ? renovacao : 'automatica');
       navigate(`/checkout/${pedido.id}`, { replace: true });
     } catch (err) {
       setEnviando(false);
@@ -111,12 +134,20 @@ function Resumo() {
     }
   }
 
+  const recorrente = item?.periodo === 'por mês' || item?.periodo === 'por ano';
+  const assina = recorrente && renovacao === 'automatica';
+
   if (erroCarga) {
-    return <Moldura passo={1}><div className="panel"><p>{erroCarga}</p><Button to="/neuraplace">Ver produtos</Button></div></Moldura>;
+    return (
+      <Moldura passo={1}><div className="panel" role="alert"><p>{erroCarga}</p>
+        <div className="row">{carrinho && <Button onClick={() => setTentativa((t) => t + 1)}>Tentar de novo</Button>}
+          <Button variant="ghost" to="/neuraplace">Ver produtos</Button></div></div></Moldura>
+    );
   }
   if (!item) return <Moldura passo={1}><div className="skeleton" style={{ height: 260 }} /></Moldura>;
 
-  const jaTem = user?.produtos.includes(item.slug);
+  const total = previa?.total ?? item.preco;
+  const umPeriodo = item.periodo === 'por ano' ? '1 ano' : '1 mês';
   const erroDe = (campo: string) => (erro.campo?.startsWith(campo) ? erro.msg : '');
 
   return (
@@ -130,7 +161,26 @@ function Resumo() {
               {info.faz.map((f) => <li key={f}><Check className="icon icon-sm" />{f}</li>)}
             </ul>
           )}
-          {jaTem && <div className="notice"><p>Você já tem o {item.nome}. Comprar de novo soma mais um período ao que falta.</p></div>}
+          {previa?.bloqueio && (
+            <div className="notice notice-warn" role="alert"><TriangleAlert className="icon" aria-hidden />
+              <p>{previa.bloqueio} <Link to="/conta/pedidos">Ver pedidos e pagamentos</Link></p></div>
+          )}
+          {previa?.avisos.map((a) => <div key={a} className="notice"><Info className="icon" aria-hidden /><p>{a}</p></div>)}
+
+          {recorrente && (
+            <fieldset className="pag-opcoes">
+              <legend>Como você quer pagar</legend>
+              {([
+                ['automatica', 'Cartão de crédito, renova sozinho', `O Mercado Pago cobra ${money(item.preco)} ${item.periodo}. Cancele quando quiser.`],
+                ['avulsa', `Só este período: ${umPeriodo}`, 'Com Pix, boleto ou cartão. Não renova sozinho: avisamos por e-mail antes de acabar.'],
+              ] as const).map(([valor, titulo, texto]) => (
+                <label key={valor} className="pag-opcao">
+                  <input type="radio" name="renovacao" value={valor} checked={renovacao === valor} onChange={() => setRenovacao(valor)} />
+                  <span><strong>{titulo}</strong><small>{texto}</small></span>
+                </label>
+              ))}
+            </fieldset>
+          )}
 
           {precisaConta && info && (
             <fieldset className="checkout-conta">
@@ -169,40 +219,46 @@ function Resumo() {
         <aside className="panel checkout-total">
           <h2>Resumo</h2>
           <div className="row-between"><span>{item.nome}</span><span>{money(item.preco)}</span></div>
-          {desconto > 0 && (
-            <div className="row-between checkout-desconto"><span>Desconto de primeira compra ({desconto}%)</span>
-              <span>− {money(Math.floor((item.preco * desconto) / 100))}</span></div>
+          {previa && previa.desconto > 0 && (
+            <div className="row-between checkout-desconto"><span>Desconto de primeira compra ({previa.percentual}%)</span>
+              <span>− {money(previa.desconto)}</span></div>
           )}
-          <div className="row-between checkout-sum"><strong>{recorrenteItem(item) ? 'Hoje' : 'Total'}</strong>
-            <strong>{money(item.preco - Math.floor((item.preco * desconto) / 100))}</strong></div>
-          <p className="field-hint">{recorrenteItem(item)
-            ? <>Assinatura: depois, {money(item.preco)} {item.periodo}, cobrado automaticamente no cartão. Cancele quando quiser em Pedidos e pagamentos. </>
-            : null}
-            Liberado no NeuraManager assim que o pagamento for aprovado.</p>
-          <Button type="submit" size="lg" block loading={enviando}>Continuar para o pagamento</Button>
+          <div className="row-between checkout-sum"><strong>{assina ? 'Hoje' : 'Total'}</strong><strong>{money(total)}</strong></div>
+          <p className="field-hint">{assina
+            ? <>Depois, {money(item.preco)} {item.periodo}, cobrado sozinho no cartão até você cancelar. </>
+            : recorrente ? <>Vale {umPeriodo}. Não renova sozinho. </> : null}
+            O NeuraManager é liberado quando o pagamento for aprovado.</p>
+          <SeteDias />
+          {erroPrevia && (
+            <div className="notice notice-error" role="alert"><div><p>Não conseguimos conferir sua compra agora. {erroPrevia}</p>
+              <Button size="sm" variant="ghost" onClick={() => setTentativa((t) => t + 1)}>Tentar de novo</Button></div></div>
+          )}
+          <Button type="submit" size="lg" block loading={enviando || (!previa && !erroPrevia)} disabled={!previa || Boolean(previa.bloqueio)}>
+            Continuar para o pagamento</Button>
         </aside>
       </form>
     </Moldura>
   );
 }
 
-/** Produto mensal/anual ou plano: vira assinatura com cobrança automática. */
-const recorrenteItem = (item: Item) => item.periodo === 'por mês' || item.periodo === 'por ano';
-
 // ─── Passo 2: pagamento ──────────────────────────────────────
+
+/** Cartão aceito, esperando a 1ª cobrança da assinatura. */
+const COBRANDO: Pagamento = { id: '', status: 'in_process', statusDetalhe: 'assinatura_autorizada', metodo: '', pix: null, boletoUrl: null };
 
 function Pagar({ pedidoId }: { pedidoId: string }) {
   const { user, refresh } = useAuth();
   const { prefs } = usePrefs();
   const toast = useToast();
   const navigate = useNavigate();
-  const [pedido, setPedido] = useState<Order | null>(null);
+  const [pedido, setPedido] = useState<Pedido | null>(null);
   const [cfg, setCfg] = useState<PagamentoConfig | null>(null);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [formPronto, setFormPronto] = useState(false);
   const [aguardando, setAguardando] = useState<Pagamento | null>(null);   // Pix, boleto ou cartão em análise
   const [simulando, setSimulando] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const brick = useRef<{ unmount: () => void } | null>(null);
 
   const concluir = async (paymentId?: string) => {
@@ -210,21 +266,28 @@ function Pagar({ pedidoId }: { pedidoId: string }) {
     navigate(`/pagamento/sucesso?external_reference=${pedidoId}${paymentId ? `&payment_id=${paymentId}` : ''}`, { replace: true });
   };
 
+  /** Mostra o pedido como ele está agora: pago sai desta tela; cartão aceito volta para a espera. */
+  const mostrar = (p: Pedido) => {
+    if (p.status === 'pago') { concluir(); return; }
+    setPedido(p);
+    if (p.cobrando) setAguardando(COBRANDO);
+  };
+
   useEffect(() => {
     Promise.all([api.pedidos.detalhe(pedidoId), api.pagamentos.config()])
-      .then(([{ pedido: p }, c]) => {
-        if (p.status === 'pago') { concluir(); return; }
-        setPedido(p); setCfg(c);
-      })
+      .then(([{ pedido: p }, c]) => { setCfg(c); mostrar(p); })
       .catch((e) => setErro((e as Error).message));
-  }, [pedidoId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pedidoId, tentativa]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const podePagar = pedido && ['pendente', 'recusado'].includes(pedido.status);
+  const mostraForm = Boolean(pedido && cfg?.publicKey && podePagar && !aguardando);
+  const tentarDeNovo = () => { setErro(''); setTentativa((t) => t + 1); };
 
   // Formulário do Mercado Pago dentro da página
   useEffect(() => {
-    if (!pedido || !cfg?.publicKey || !podePagar) return;
+    if (!mostraForm || !pedido || !cfg?.publicKey) return;
     let cancelado = false;
+    setFormPronto(false);
     montarPagamento({
       publicKey: cfg.publicKey, container: 'mp-pagamento', valor: pedido.total / 100, email: user?.email || '',
       preferenceId: pedido.preferenceId, soCartao: pedido.recorrente, tema: prefs.theme === 'dark' ? 'dark' : 'default',
@@ -236,16 +299,18 @@ function Pagar({ pedidoId }: { pedidoId: string }) {
           const { pedido: p, pagamento } = await api.pedidos.pagar(pedidoId, dados);
           setPedido(p);
           if (p.status === 'pago') return concluir(pagamento.id);
-          if (pagamento.status === 'rejected') { setAviso(motivoRecusa(pagamento.statusDetalhe)); return; }
+          if (pagamento.status === 'rejected') { setAviso(`${motivoRecusa(pagamento.statusDetalhe)} Nada foi cobrado.`); return; }
           setAguardando(pagamento);
         } catch (e) {
           setAviso(e instanceof ApiError ? e.message : 'Não foi possível concluir o pagamento.');
+          // O pedido pode ter mudado (cobrança em andamento, desconto já usado): mostra como ele está
+          if (e instanceof ApiError && e.status === 409) await api.pedidos.detalhe(pedidoId).then((r) => mostrar(r.pedido)).catch(() => {});
         }
       },
     }).then((c) => { if (cancelado) c.unmount(); else brick.current = c; })
       .catch((e) => setErro((e as Error).message));
     return () => { cancelado = true; brick.current?.unmount(); brick.current = null; };
-  }, [pedido?.id, cfg?.publicKey, podePagar]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pedido?.id, cfg?.publicKey, mostraForm, tentativa]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pix / boleto / em análise: confere o pedido a cada 5 s até o Mercado Pago confirmar
   useEffect(() => {
@@ -254,7 +319,8 @@ function Pagar({ pedidoId }: { pedidoId: string }) {
       try {
         const { pedido: p } = await api.pedidos.detalhe(pedidoId, aguardando.id);
         if (p.status === 'pago') { clearInterval(t); concluir(aguardando.id); }
-        if (p.status === 'recusado' || p.status === 'cancelado') { clearInterval(t); setAguardando(null); setPedido(p); }
+        // Recusado: some a espera e o formulário volta, com o motivo
+        if (p.status === 'recusado' || p.status === 'cancelado') { clearInterval(t); setAviso(''); setAguardando(null); setPedido(p); }
       } catch { /* tenta de novo no próximo ciclo */ }
     }, 5000);
     return () => clearInterval(t);
@@ -266,7 +332,12 @@ function Pagar({ pedidoId }: { pedidoId: string }) {
     catch (e) { toast((e as Error).message, 'error'); setSimulando(false); }
   }
 
-  if (erro && !pedido) return <Moldura passo={2}><div className="notice notice-error"><p>{erro}</p></div></Moldura>;
+  if (erro && !pedido) {
+    return (
+      <Moldura passo={2}><div className="notice notice-error" role="alert"><div><p>Não conseguimos abrir seu pedido. {erro}</p>
+        <Button size="sm" variant="ghost" onClick={tentarDeNovo}>Tentar de novo</Button></div></div></Moldura>
+    );
+  }
   if (!pedido || !cfg) return <Moldura passo={2}><div className="skeleton" style={{ height: 320 }} /></Moldura>;
 
   const conta = pedido.itens.find((i) => i.ativacao)?.ativacao;
@@ -276,25 +347,37 @@ function Pagar({ pedidoId }: { pedidoId: string }) {
       <div className="checkout-grid">
         <section className="panel">
           <h1 className="checkout-title">Pagamento</h1>
+          {aviso && !aguardando && <div className="notice notice-warn" role="alert"><p>{aviso}</p></div>}
           {!podePagar && !aguardando && (
-            <div className="notice"><p>Este pedido está {pedido.status.replace('_', ' ')}. Acompanhe em <Link className="link" to="/conta/pedidos">Meus pedidos</Link>.</p></div>
+            <div className="notice"><div><p>Este pedido está {pedido.status === 'em_analise' ? 'em análise' : pedido.status}. Acompanhe em
+              {' '}<Link to="/conta/pedidos">Pedidos e pagamentos</Link>.</p>
+              {pedido.status === 'cancelado' && <Button size="sm" to={urlRefazer(pedido)}>Fazer o pedido de novo</Button>}</div></div>
           )}
-          {pedido.status === 'recusado' && !aviso && <div className="notice notice-warn"><p>O último pagamento não foi aprovado. Você pode tentar de novo.</p></div>}
-          {aviso && <div className="notice notice-warn" role="alert"><p>{aviso}</p></div>}
-          {erro && <div className="notice notice-error" role="alert"><p>{erro}</p></div>}
+          {pedido.status === 'recusado' && !aviso && (
+            <div className="notice notice-warn" role="alert"><p><strong>O último pagamento não passou, e nada foi cobrado.</strong>{' '}
+              {motivoRecusa(pedido.recusa || '')}</p></div>
+          )}
+          {pedido.status === 'recusado' && pedido.recorrente && (
+            <p className="card-text">Prefere Pix ou boleto? <Link to={urlRefazer(pedido, 'avulsa')}>Pague só este período</Link>.</p>
+          )}
+          {erro && (
+            <div className="notice notice-error" role="alert"><div><p>{erro}</p>
+              <Button size="sm" variant="ghost" onClick={tentarDeNovo}>Tentar de novo</Button></div></div>
+          )}
 
           {aguardando ? <Aguardando pagamento={aguardando} /> : podePagar && (
             <>
+              {pedido.recorrente && (
+                <div className="notice"><p><strong>Assinatura no cartão de crédito.</strong> O Mercado Pago cobra o mesmo cartão a cada
+                  {' '}{pedido.itens[0]?.ciclo === 'anual' ? 'ano' : 'mês'}, até você cancelar em
+                  {' '}<Link to="/conta/pedidos">Pedidos e pagamentos</Link>.</p></div>
+              )}
+              <SeteDias />
               {cfg.publicKey && (
                 <>
-                  {!formPronto && <div className="empty"><Loader2 className="icon spin" /><p>Abrindo o formulário de pagamento...</p></div>}
+                  {!formPronto && !erro && <div className="empty" role="status"><Loader2 className="icon spin" /><p>Abrindo o formulário de pagamento...</p></div>}
                   <div id="mp-pagamento" className="mp-form" />
                 </>
-              )}
-              {pedido.recorrente && (
-                <div className="notice"><p><strong>Assinatura com cobrança automática.</strong> Você paga agora com cartão de crédito e o
-                  Mercado Pago cobra o mesmo cartão a cada {pedido.itens[0]?.ciclo === 'anual' ? 'ano' : 'mês'}. Cancele quando quiser em
-                  {' '}<Link className="link" to="/conta/pedidos">Pedidos e pagamentos</Link>.</p></div>
               )}
               {!cfg.publicKey && pedido.checkoutUrl && (
                 <div className="pay-options">
@@ -334,8 +417,9 @@ function Pagar({ pedidoId }: { pedidoId: string }) {
           <div className="row-between checkout-sum"><strong>{pedido.recorrente ? 'Hoje' : 'Total'}</strong><strong>{money(pedido.total)}</strong></div>
           {pedido.recorrente && (
             <p className="field-hint">Depois, {money(pedido.subtotal)} por {pedido.itens[0]?.ciclo === 'anual' ? 'ano' : 'mês'}, cobrado
-              automaticamente no mesmo cartão.</p>
+              sozinho no mesmo cartão.</p>
           )}
+          {!pedido.recorrente && pedido.itens[0]?.ciclo !== 'unico' && <p className="field-hint">Não renova sozinho.</p>}
           {conta && (
             <div className="checkout-conta-resumo">
               <span className="field-hint">Conta gerenciada</span>
@@ -368,7 +452,7 @@ function Aguardando({ pagamento }: { pagamento: Pagamento }) {
             <input id="pix-codigo" className="input" readOnly value={pagamento.pix.qrCode} onFocus={(e) => e.currentTarget.select()} />
             <Button variant="ghost" onClick={() => copiar(pagamento.pix!.qrCode)}><Copy className="icon icon-sm" />Copiar</Button>
           </div></div>
-        <p className="field-hint"><Loader2 className="icon icon-sm spin" /> Aguardando o pagamento...</p>
+        <p className="field-hint" role="status"><Loader2 className="icon icon-sm spin" aria-hidden /> Aguardando o pagamento. Pode fechar esta página: avisamos por e-mail quando ele cair.</p>
       </div>
     );
   }
@@ -376,20 +460,20 @@ function Aguardando({ pagamento }: { pagamento: Pagamento }) {
     return (
       <div className="pix">
         <p className="card-text">Seu boleto está pronto. Ele pode levar até 3 dias úteis para ser confirmado depois de pago;
-          liberamos o acesso automaticamente.</p>
+          aí liberamos o acesso e avisamos por e-mail.</p>
         <Button href={pagamento.boletoUrl}>Abrir boleto</Button>
       </div>
     );
   }
   if (pagamento.statusDetalhe === 'assinatura_autorizada') {
     return (
-      <div className="empty"><Loader2 className="icon spin" />
-        <p><strong>Assinatura confirmada!</strong> O Mercado Pago está fazendo a primeira cobrança no seu cartão. Seu produto é
-          liberado sozinho em instantes, e você pode fechar esta página.</p></div>
+      <div className="empty" role="status"><Loader2 className="icon spin" aria-hidden />
+        <strong>Falta só a primeira cobrança</strong><p>{TEXTO_COBRANDO}</p>
+        <p>Se o banco recusar, avisamos por e-mail e você pode usar outro cartão.</p></div>
     );
   }
   return (
-    <div className="empty"><Loader2 className="icon spin" />
-      <p>O pagamento está em análise pelo Mercado Pago. Você pode fechar esta página: avisamos e liberamos o acesso quando for aprovado.</p></div>
+    <div className="empty" role="status"><Loader2 className="icon spin" aria-hidden />
+      <p>O pagamento está em análise pelo Mercado Pago. Você pode fechar esta página: quando for aprovado, liberamos o acesso e avisamos por e-mail.</p></div>
   );
 }

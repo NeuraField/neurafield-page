@@ -1,8 +1,10 @@
 /** NeuraBot no NeuraManager: configurar o atendente, testar, conectar canais e ver as conversas. */
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ExternalLink, Send, UserRound } from 'lucide-react';
 import { ChatNoSite } from '../../components/manager/ChatNoSite';
 import { ConectarWhatsApp } from '../../components/manager/ConectarWhatsApp';
+import { ConversasBot } from '../../components/manager/ConversasBot';
 import { ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
 import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../context/AuthContext';
@@ -10,7 +12,7 @@ import { useSound } from '../../context/SoundContext';
 import { useToast } from '../../context/ToastContext';
 import { api, ApiError } from '../../lib/api';
 import { date } from '../../lib/format';
-import type { Canal, ConfigBot, Conversa, Mensagem, OpcoesConexao } from '../../lib/neuraflow';
+import type { Canal, ConfigBot, OpcoesConexao } from '../../lib/neuraflow';
 
 const ABAS = [
   { id: 'config', label: 'Configuração' },
@@ -21,38 +23,54 @@ const ABAS = [
 type Aba = (typeof ABAS)[number]['id'];
 
 export default function NeuraBot() {
-  const [aba, setAba] = useState<Aba>('config');
+  const [params, setParams] = useSearchParams();
+  const conversa = params.get('conversa');      // os avisos abrem direto na conversa
+  const pedida = ABAS.find((a) => a.id === params.get('aba'))?.id;
+  const [aba, setAba] = useState<Aba>(conversa ? 'conversas' : pedida ?? 'config');
+  useEffect(() => { if (conversa) setAba('conversas'); else if (pedida) setAba(pedida); }, [conversa, pedida]);
+  const trocarAba = (a: Aba) => { setAba(a); if (conversa || pedida) setParams({}, { replace: true }); };
   return (
-    <ProdutoPage slug="neurabot" nome="NeuraBot" abas={ABAS} aba={aba} onAba={setAba}
-      subtitulo="Seu atendente com IA: responde clientes no seu site, no WhatsApp e no Telegram.">
-      {aba === 'config' && <Configuracao onPronto={() => setAba('testar')} />}
+    <ProdutoPage slug="neurabot" nome="NeuraBot" abas={ABAS} aba={aba} onAba={trocarAba}
+      subtitulo="Seu atendente com IA: responde clientes no seu site e no Telegram.">
+      {aba === 'config' && <Configuracao onPronto={() => trocarAba('testar')} />}
       {aba === 'testar' && <Testar />}
       {aba === 'canais' && <Canais />}
-      {aba === 'conversas' && <Conversas />}
+      {aba === 'conversas' && <ConversasBot onConfigurar={() => trocarAba('config')} />}
     </ProdutoPage>
   );
 }
 
 // ─── Configuração ───────────────────────────────────────────
+const EM_BRANCO: ConfigBot = { nome_negocio: '', nome_atendente: 'Neura', segmento: '', tom: 'cordial, claro e objetivo',
+  base_conhecimento: '', regras: [], contato_humano: '' };
+
 function Configuracao({ onPronto }: { onPronto: () => void }) {
   const { user } = useAuth();
   const toast = useToast();
   const { play } = useSound();
   const [cfg, setCfg] = useState<ConfigBot | null>(null);
   const [regras, setRegras] = useState('');
+  const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
 
-  useEffect(() => {
+  const carregar = useCallback(() => {
+    setErro(''); setCfg(null);
     api.neuraflow.bot.config()
       .then((c) => { setCfg(c); setRegras(c.regras.join('\n')); })
-      .catch((e: ApiError) => {
-        if (e.status !== 404) toast(e.message, 'error');
-        setCfg({ nome_negocio: '', nome_atendente: 'Neura', segmento: '', tom: 'cordial, claro e objetivo',
-          base_conhecimento: '', regras: [], contato_humano: '' });
-      });
-  }, [toast, user?.id]);
+      // Só o 404 quer dizer "ainda não configurou". Em qualquer outra falha, mostrar o formulário vazio faria o cliente
+      // salvar por cima do que ele já tem.
+      .catch((e: ApiError) => { if (e.status === 404) { setCfg(EM_BRANCO); setRegras(''); } else setErro(e.message); });
+  }, []);
+  useEffect(carregar, [carregar, user?.id]);
 
-  if (!cfg) return <div className="skeleton" style={{ height: 320 }} />;
+  if (erro) {
+    return (
+      <div className="panel" role="alert"><h2>Não consegui abrir a sua configuração</h2>
+        <p className="card-text">{erro} O que você já salvou continua guardado e o bot segue usando.</p>
+        <div><Button variant="ghost" size="sm" onClick={carregar}>Tentar de novo</Button></div></div>
+    );
+  }
+  if (!cfg) return <div className="skeleton" style={{ height: 320 }} aria-label="Carregando a configuração" />;
   const campo = (k: keyof ConfigBot) => (e: { target: { value: string } }) => setCfg({ ...cfg, [k]: e.target.value });
 
   const salvar = async (e: FormEvent) => {
@@ -90,7 +108,9 @@ function Configuracao({ onPronto }: { onPronto: () => void }) {
             placeholder={'Não dar desconto sem falar com o gerente\nSempre oferecer a entrega'} /></div>
         <div className="field"><label htmlFor="nb-humano">Como o cliente fala com uma pessoa</label>
           <textarea id="nb-humano" className="textarea" rows={4} maxLength={300} value={cfg.contato_humano} onChange={campo('contato_humano')}
-            placeholder="Ex.: WhatsApp (11) 90000-0000, de seg a sex, das 8h às 18h" /></div>
+            placeholder="Ex.: WhatsApp (11) 90000-0000, de seg a sex, das 8h às 18h" />
+          <span className="field-hint">O bot passa este contato quando alguém pede uma pessoa. No Telegram e no WhatsApp, você
+            também responde pela aba Conversas.</span></div>
       </div>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando}>Salvar atendente</Button></div>
     </form>
@@ -123,7 +143,7 @@ function Testar() {
   return (
     <div className="panel">
       <div className="row-between"><div><h2>Teste como se fosse um cliente</h2>
-        <p className="card-text">É exatamente o que seus clientes vão receber no site, no WhatsApp e no Telegram.</p></div>
+        <p className="card-text">É exatamente o que seus clientes vão receber no seu site e no Telegram.</p></div>
         <Button variant="ghost" size="sm" onClick={() => { setMsgs([]); setConversa(undefined); }}>Nova conversa</Button></div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 260, maxHeight: 460, overflowY: 'auto',
         padding: 14, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--bg-surface)' }}>
@@ -156,18 +176,19 @@ function Canais() {
   const toast = useToast();
   const { play } = useSound();
   const [opcoes, setOpcoes] = useState<OpcoesConexao | null>(null);
-  const [canais, setCanais] = useState<Canal[]>([]);
+  const [canais, setCanais] = useState<Canal[] | null>(null);
+  const [erro, setErro] = useState('');
   const [token, setToken] = useState('');
   const [conectando, setConectando] = useState(false);
 
-  const carregar = () => api.neuraflow.canais.listar()
-    .then((l) => setCanais(l.filter((c) => c.tipo === 'telegram' || c.tipo === 'whatsapp')))
-    .catch((e) => toast(e.message, 'error'));
-  useEffect(() => {
-    api.neuraflow.conectar.opcoes().then(setOpcoes).catch((e) => toast(e.message, 'error'));
-    void carregar();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const carregar = useCallback(async () => {
+    setErro('');
+    try {
+      const [o, l] = await Promise.all([api.neuraflow.conectar.opcoes(), api.neuraflow.canais.listar()]);
+      setOpcoes(o); setCanais(l.filter((c) => c.tipo === 'telegram' || c.tipo === 'whatsapp'));
+    } catch (e) { setErro((e as Error).message); }
   }, []);
+  useEffect(() => { void carregar(); }, [carregar]);
 
   const conectarTelegram = async (e: FormEvent) => {
     e.preventDefault();
@@ -191,7 +212,7 @@ function Canais() {
         <div className="panel">
           <h2>WhatsApp</h2>
           <p className="card-text">Clique, entre com o Facebook da sua empresa e escolha o número. Leva cerca de 2 minutos.</p>
-          {opcoes?.whatsapp.disponivel ? (
+          {!opcoes ? !erro && <div className="skeleton" style={{ height: 44 }} aria-label="Carregando" /> : opcoes.whatsapp.disponivel ? (
             <ConectarWhatsApp appId={opcoes.whatsapp.app_id} configId={opcoes.whatsapp.config_id}
               onConectado={(c) => { play('submit'); toast(`WhatsApp conectado: ${c.nome}`, 'success'); void carregar(); }}
               onErro={(m) => { play('error'); toast(m, 'error'); }} />
@@ -220,8 +241,13 @@ function Canais() {
       <div className="col-side">
         <div className="panel">
           <h2>Conectados</h2>
-          {!canais.length && <p className="card-text">Nenhum canal ainda.</p>}
-          {canais.map((c) => (
+          {erro && (
+            <div role="alert"><p className="card-text">Não consegui ver os seus canais. {erro}</p>
+              <Button variant="ghost" size="sm" onClick={() => void carregar()} style={{ marginTop: 10 }}>Tentar de novo</Button></div>
+          )}
+          {!canais && !erro && <div className="skeleton" style={{ height: 60 }} aria-label="Carregando canais" />}
+          {canais && !canais.length && <p className="card-text">Nenhum canal ainda.</p>}
+          {canais?.map((c) => (
             <div key={c.id} className="list-row">
               <div style={{ flex: 1 }}><TagCanal tipo={c.tipo} /><div><strong>{c.nome || c.externo_id}</strong></div>
                 <div className="card-text" style={{ fontSize: 12.5 }}>Desde {date(c.criado_em)}</div></div>
@@ -230,52 +256,6 @@ function Canais() {
           ))}
         </div>
       </div>
-    </div>
-  );
-}
-
-// ─── Conversas ──────────────────────────────────────────────
-function Conversas() {
-  const toast = useToast();
-  const [lista, setLista] = useState<Conversa[] | null>(null);
-  const [aberta, setAberta] = useState<{ id: string; mensagens: Mensagem[] } | null>(null);
-
-  useEffect(() => { api.neuraflow.bot.conversas().then(setLista).catch((e) => toast(e.message, 'error')); }, [toast]);
-
-  const abrir = async (id: string) => {
-    try { const r = await api.neuraflow.bot.conversa(id); setAberta({ id, mensagens: r.mensagens }); }
-    catch (err) { toast((err as Error).message, 'error'); }
-  };
-  const origem = (id: string) => ({ site: 'Seu teste', widget: 'Chat do seu site', telegram: 'Telegram', whatsapp: 'WhatsApp' }[id.split(':')[0]] || id);
-
-  return (
-    <div className="two-col">
-      <div className="col-main"><div className="panel">
-        <h2>Conversas recentes</h2>
-        {!lista && <div className="skeleton" style={{ height: 120 }} />}
-        {lista && !lista.length && <p className="card-text">Quando os clientes falarem com o bot, as conversas aparecem aqui.</p>}
-        {lista?.map((c) => (
-          <button key={c.conversa_id} type="button" className="list-row" style={{ textAlign: 'left', width: '100%' }} onClick={() => abrir(c.conversa_id)}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="row" style={{ gap: 8 }}><strong>{origem(c.conversa_id)}</strong>
-                {c.transferida && <span className="tag tag-warn">Pediu humano</span>}</div>
-              <div className="card-text" style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.ultima_mensagem}</div>
-            </div>
-            <span className="card-text" style={{ fontSize: 12 }}>{c.mensagens} msgs · {date(c.atualizado_em)}</span>
-          </button>
-        ))}
-      </div></div>
-      <div className="col-side"><div className="panel">
-        <h2>Conversa</h2>
-        {!aberta && <p className="card-text">Escolha uma conversa para ler.</p>}
-        {aberta?.mensagens.map((m, i) => (
-          <div key={i} style={{ padding: '8px 0', borderTop: i ? '1px solid var(--border)' : undefined }}>
-            <strong style={{ fontSize: 12.5 }}>{m.role === 'user' ? 'Cliente' : 'Bot'}</strong>
-            <p style={{ whiteSpace: 'pre-wrap', margin: '2px 0 0' }}>{m.content}</p>
-            {m.transferir && <span className="tag tag-warn">Pediu humano</span>}
-          </div>
-        ))}
-      </div></div>
     </div>
   );
 }

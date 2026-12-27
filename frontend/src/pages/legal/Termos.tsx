@@ -30,7 +30,7 @@ const SECOES: Secao[] = [
     corpo: <>
       <p>A NeuraField oferece ferramentas de inteligência artificial e automação, como o NeuraBot (atendimento), a NeuraSheet (planilhas e dados)
         e a NeuraWave (redes sociais), gerenciadas pelo NeuraManager. O que cada plano inclui está descrito na
-        página de <Link className="link" to="/conta/planos">Planos</Link>, que faz parte destes Termos.</p>
+        página de <Link className="link" to="/planos">Planos</Link>, que faz parte destes Termos.</p>
       <p>Podemos melhorar, mudar ou retirar funções. Se uma mudança tirar algo importante de um plano que você já pagou, avisamos antes e você
         pode cancelar com reembolso proporcional do período não usado.</p>
       <p>Funções que dependem de outras empresas (por exemplo publicar no Instagram ou no TikTok) seguem também as regras dessas empresas e podem
@@ -54,7 +54,9 @@ const SECOES: Secao[] = [
           os dados do seu cartão.</li>
         <li>Assinaturas mensais e anuais renovam sozinhas no fim de cada período, até você cancelar. Você pode cancelar a qualquer momento em
           <Link className="link" to="/conta/pedidos"> Pedidos e pagamentos</Link>: o plano continua até o fim do período já pago e não renova.</li>
-        <li>Se um pagamento de renovação falhar, o plano pode ser pausado até o pagamento ser regularizado. Nada do que você criou é apagado por isso.</li>
+        <li>Você também pode pagar só um período, com Pix, boleto ou cartão. Ele não renova sozinho, e avisamos por e-mail antes de acabar.</li>
+        <li>Se um pagamento de renovação falhar, o acesso continua por mais 5 dias. Depois disso o plano pausa até o pagamento ser regularizado.
+          Nada do que você criou é apagado por isso.</li>
         <li>Se o preço mudar, avisamos antes da próxima renovação. O preço novo só vale a partir dela.</li>
       </ul>
     </>,
@@ -63,7 +65,8 @@ const SECOES: Secao[] = [
     id: 'arrependimento', titulo: 'Direito de arrependimento e reembolso',
     corpo: <>
       <p>Como a compra é feita pela internet, você pode desistir em até <b>7 dias</b> depois da contratação (art. 49 do Código de Defesa do
-        Consumidor) e recebe de volta o valor pago, pelo mesmo meio de pagamento. Para pedir, fale com a gente em <Contato />.</p>
+        Consumidor) e recebe de volta o valor pago, pelo mesmo meio de pagamento. Para pedir, toque em <b>Desistir</b> na compra, em
+        <Link className="link" to="/conta/pedidos"> Pedidos e pagamentos</Link>, ou fale com a gente em <Contato />.</p>
       <p>Depois desses 7 dias, o cancelamento interrompe as próximas cobranças, mas o período já pago não é devolvido, salvo falha nossa
         que impeça o uso do serviço ou o que a lei exigir.</p>
     </>,
@@ -118,7 +121,8 @@ const SECOES: Secao[] = [
   {
     id: 'encerramento', titulo: 'Suspensão e encerramento',
     corpo: <>
-      <p>Você pode parar de usar e pedir a exclusão da sua conta quando quiser, falando com a gente em <Contato />.</p>
+      <p>Você pode parar de usar e excluir a sua conta quando quiser, no fim da página
+        <Link className="link" to="/conta/perfil"> Minha conta</Link>, ou falando com a gente em <Contato />.</p>
       <p>Podemos suspender ou encerrar uma conta que viole estes Termos, depois de avisar e dar chance de explicação, exceto em casos graves
         (fraude, risco à segurança ou a outras pessoas, ordem judicial). Planos pagos encerrados sem culpa sua têm reembolso proporcional.</p>
     </>,

@@ -7,8 +7,8 @@
  *   Análise rápida — manda um arquivo e recebe a análise, sem guardar.
  *   Opções     — como a NeuraSheet organiza os dados.
  */
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { Link, useBlocker } from 'react-router-dom';
 import {
   ArrowLeft, Copy, Download, FileSpreadsheet, History, Link2, Plus, RefreshCw, Save, Sparkles, Trash2, Upload, Wand2,
 } from 'lucide-react';
@@ -17,9 +17,10 @@ import { Button } from '../../components/ui/Button';
 import { Switch } from '../../components/ui/Switch';
 import { useSound } from '../../context/SoundContext';
 import { useToast } from '../../context/ToastContext';
-import { api } from '../../lib/api';
+import { api, type ApiError } from '../../lib/api';
+import { formatarCelula, paraCelula } from '../../lib/celula';
 import { bytes, date, salvarArquivo } from '../../lib/format';
-import type { AnaliseSheet, PrefsSheet } from '../../lib/neuraflow';
+import type { AnaliseSheet, OpcoesOrganizar, PrefsSheet } from '../../lib/neuraflow';
 import type { Celula, Fonte, ListaFontes, ListaPlanilhas, NovaFonte, Planilha, VersaoPlanilha } from '../../lib/neura';
 
 const ABAS = [
@@ -30,13 +31,51 @@ const ABAS = [
 ] as const;
 type Aba = (typeof ABAS)[number]['id'];
 
-const PADRAO: PrefsSheet = { usar_ia: true, aparar_textos: true, padronizar_datas: true, remover_duplicados: true };
+// Linhas iguais ficam por padrão: duas vendas iguais no mesmo dia são duas vendas
+const PADRAO: PrefsSheet = { usar_ia: true, aparar_textos: true, padronizar_datas: true, remover_duplicados: false };
 const TIPOS = { numero: 'Número', texto: 'Texto', data: 'Data', booleano: 'Sim/Não' } as const;
 const ORIGENS = { upload: 'Enviada', criada: 'Criada aqui', ia: 'Criada pela IA', fonte: 'Conexão de dados' } as const;
+/** Por que cada versão antiga foi guardada (o que a API manda → o que a pessoa lê). */
+const MOTIVOS: Record<string, string> = {
+  edicao: 'antes de uma edição', ia: 'antes da mudança com IA', organizada: 'antes de organizar', restaurada: 'antes de restaurar outra versão',
+  busca: 'antes de chegarem dados novos', entrada: 'antes de chegarem dados novos',
+};
 const erroMsg = (e: unknown) => (e as Error).message;
+const opcoesOrganizar = (p: PrefsSheet): OpcoesOrganizar => (
+  { aparar_textos: p.aparar_textos, padronizar_datas: p.padronizar_datas, remover_duplicados: p.remover_duplicados });
+
+/** Mudanças ainda não salvas da planilha aberta. */
+interface Rascunho { p: Planilha; nome: string; colunas: string[]; linhas: Celula[][] }
+interface Aberta { id: string; observacao: string }
+
+/** Com mudança não salva, pergunta antes de ir para outra página do site ou de fechar e recarregar a aba do navegador. */
+function useAvisoAoSair(rascunho: RefObject<Rascunho | null>) {
+  const bloqueio = useBlocker(({ currentLocation, nextLocation }) =>
+    rascunho.current !== null && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (bloqueio.state !== 'blocked') return;
+    if (confirm('Sua planilha tem mudanças não salvas. Sair e perder essas mudanças?')) bloqueio.proceed(); else bloqueio.reset();
+  }, [bloqueio]);
+  useEffect(() => {
+    const segurar = (e: BeforeUnloadEvent) => { if (rascunho.current) e.preventDefault(); };
+    window.addEventListener('beforeunload', segurar);
+    return () => window.removeEventListener('beforeunload', segurar);
+  }, [rascunho]);
+}
+
+function Falha({ texto, onTentar }: { texto: string; onTentar: () => void }) {
+  return (
+    <div className="notice notice-error sheet-falha" role="alert"><p>{texto}</p>
+      <Button variant="ghost" size="sm" onClick={onTentar}>Tentar de novo</Button></div>
+  );
+}
 
 export default function NeuraSheet() {
   const [aba, setAba] = useState<Aba>('planilhas');
+  const [aberta, setAberta] = useState<Aberta | null>(null);
+  // Trocar de aba desmonta o editor. O que não foi salvo fica guardado aqui, e ao voltar ele continua de onde parou.
+  const rascunho = useRef<Rascunho | null>(null);
+  useAvisoAoSair(rascunho);
   const [prefs, setPrefs] = useState<PrefsSheet>(PADRAO);
   const [novaBusca, setNovaBusca] = useState(false);
 
@@ -47,7 +86,7 @@ export default function NeuraSheet() {
   return (
     <ProdutoPage slug="neurasheet" nome="NeuraSheet" abas={ABAS} aba={aba} onAba={(a) => { setNovaBusca(false); setAba(a); }}
       subtitulo="Suas planilhas num só lugar: envie, edite, peça à Neura para criar ou analisar, e conecte aos seus sistemas.">
-      {aba === 'planilhas' && <Planilhas prefs={prefs} onBuscarDados={() => { setNovaBusca(true); setAba('conexoes'); }} />}
+      {aba === 'planilhas' && <Planilhas prefs={prefs} aberta={aberta} setAberta={setAberta} rascunho={rascunho} onBuscarDados={() => { setNovaBusca(true); setAba('conexoes'); }} />}
       {aba === 'conexoes' && <Conexoes abrirBusca={novaBusca} />}
       {aba === 'analisar' && <Analisar prefs={prefs} />}
       {aba === 'preferencias' && <Preferencias prefs={prefs} onSalvo={setPrefs} />}
@@ -56,18 +95,19 @@ export default function NeuraSheet() {
 }
 
 // ─── Planilhas ──────────────────────────────────────────────
-function Planilhas({ prefs, onBuscarDados }: { prefs: PrefsSheet; onBuscarDados: () => void }) {
+function Planilhas({ prefs, aberta, setAberta, rascunho, onBuscarDados }: {
+  prefs: PrefsSheet; aberta: Aberta | null; setAberta: (a: Aberta | null) => void; rascunho: RefObject<Rascunho | null>; onBuscarDados: () => void;
+}) {
   const toast = useToast();
   const [lista, setLista] = useState<ListaPlanilhas | null>(null);
-  const [aberta, setAberta] = useState<string | null>(null);
+  const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState<'' | 'subir' | 'nova' | 'ia'>('');
   const [pedido, setPedido] = useState('');
-  const [observacao, setObservacao] = useState('');
 
-  const carregar = useCallback(() => { api.neuraflow.sheet.planilhas().then(setLista).catch((e) => toast(erroMsg(e), 'error')); }, [toast]);
+  const carregar = useCallback(() => { setErro(''); api.neuraflow.sheet.planilhas().then(setLista).catch((e) => setErro(erroMsg(e))); }, []);
   useEffect(() => { carregar(); }, [carregar]);
 
-  const abrir = (p: Planilha, obs = '') => { setObservacao(obs); setAberta(p.id); carregar(); };
+  const abrir = (p: Planilha) => setAberta({ id: p.id, observacao: p.observacoes || '' });
 
   const subir = async (arquivo: File | undefined) => {
     if (!arquivo) return;
@@ -83,26 +123,32 @@ function Planilhas({ prefs, onBuscarDados }: { prefs: PrefsSheet; onBuscarDados:
   const criarComIa = async (e: FormEvent) => {
     e.preventDefault();
     setOcupado('ia');
-    try { const p = await api.neuraflow.sheet.criarComIa(pedido.trim()); setPedido(''); abrir(p, p.observacoes || ''); }
+    try { const p = await api.neuraflow.sheet.criarComIa(pedido.trim()); setPedido(''); abrir(p); }
     catch (err) { toast(erroMsg(err), 'error'); } finally { setOcupado(''); }
   };
 
-  if (aberta) return <Editor id={aberta} prefs={prefs} observacao={observacao} onFechar={() => { setAberta(null); carregar(); }} />;
+  if (aberta) {
+    return <Editor key={aberta.id} id={aberta.id} prefs={prefs} observacao={aberta.observacao} rascunho={rascunho}
+      onFechar={() => { rascunho.current = null; setAberta(null); carregar(); }} />;
+  }
 
   const u = lista?.uso;
   const cheio = !!u && u.arquivos >= u.max_arquivos;
+  const quaseSemEspaco = !!u?.max_total_mb && u.bytes > 0.9 * u.max_total_mb * 1024 ** 2;
   return (
     <>
       <div className="panel">
         <div className="row-between"><h2>Comece uma planilha</h2>
           <Button variant="ghost" onClick={onBuscarDados}><Link2 className="icon" />Buscar dados · de onde?</Button></div>
         {cheio && <div className="notice notice-warn"><p>Você chegou ao limite de {u!.max_arquivos} planilhas do seu plano. Apague alguma ou
-          mude para o <Link className="link" to="/conta/planos">Core</Link>.</p></div>}
+          mude para o <Link className="link" to="/planos">Core</Link>.</p></div>}
+        {quaseSemEspaco && <div className="notice notice-warn"><p>Seu espaço para planilhas está acabando. Apague as que você não usa mais.
+          Quando falta espaço, as versões mais antigas são apagadas primeiro.</p></div>}
         <div className="option-grid">
-          <label className={`option${cheio ? ' muted' : ''}`} style={{ cursor: cheio ? 'not-allowed' : 'pointer' }}>
+          <label className={`option sheet-arquivo${cheio ? ' muted' : ''}`} style={{ cursor: cheio ? 'not-allowed' : 'pointer' }}>
             <Upload className="icon" /><strong>{ocupado === 'subir' ? 'Enviando…' : 'Enviar arquivo'}</strong>
             <span className="card-text">.xlsx ou .csv, até {u?.max_mb ?? '—'} MB</span>
-            <input type="file" accept=".xlsx,.xls,.csv" hidden disabled={cheio || !!ocupado}
+            <input type="file" accept=".xlsx,.csv" className="sr-only" disabled={cheio || !!ocupado}
               onChange={(e) => { subir(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
           <button type="button" className="option" onClick={nova} disabled={cheio || !!ocupado}>
@@ -122,13 +168,15 @@ function Planilhas({ prefs, onBuscarDados }: { prefs: PrefsSheet; onBuscarDados:
 
       <div className="panel">
         <div className="row-between"><h2>Suas planilhas</h2>
-          {u && <span className="card-text" style={{ fontSize: 13 }}>{u.arquivos} de {u.max_arquivos} · {bytes(u.bytes)} usados · guarda {u.versoes} versões de cada</span>}</div>
-        {!lista && <div className="skeleton" style={{ height: 120 }} />}
+          {u && <span className="card-text" style={{ fontSize: 13 }}>{u.arquivos} de {u.max_arquivos} · {bytes(u.bytes)}{u.max_total_mb ? ` de ${u.max_total_mb} MB` : ''} usados,
+            contando as versões · guarda até {u.versoes} versões de cada</span>}</div>
+        {erro && <Falha texto={erro} onTentar={carregar} />}
+        {!lista && !erro && <div className="skeleton" style={{ height: 120 }} />}
         {lista && !lista.itens.length && <p className="card-text">Nenhuma planilha ainda. Envie um arquivo ou crie uma acima.</p>}
         <ul style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {lista?.itens.map((p) => (
             <li key={p.id}>
-              <button type="button" className="list-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setAberta(p.id)}>
+              <button type="button" className="list-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setAberta({ id: p.id, observacao: '' })}>
                 <span className="icone-quadro" style={{ width: 42, height: 42 }}><FileSpreadsheet className="icon" /></span>
                 <div style={{ flex: 1, minWidth: 0 }}><strong>{p.nome}</strong>
                   <div className="card-text" style={{ fontSize: 12.5 }}>
@@ -144,24 +192,35 @@ function Planilhas({ prefs, onBuscarDados }: { prefs: PrefsSheet; onBuscarDados:
   );
 }
 
-/** Converte o texto digitado na célula de volta para número quando for claramente um número. */
-function paraCelula(texto: string): Celula {
-  const t = texto.trim();
-  if (t === '') return null;
-  if (/^-?(0|[1-9]\d*)([.,]\d+)?$/.test(t)) return Number(t.replace(',', '.'));
-  return texto;
-}
-
 const POR_PAGINA = 100;
 
-function Editor({ id, prefs, observacao, onFechar }: { id: string; prefs: PrefsSheet; observacao: string; onFechar: () => void }) {
+/**
+ * Uma célula. Enquanto há foco, o campo mostra exatamente o que a pessoa digitou; a planilha recebe o texto inteiro
+ * convertido a cada tecla. Se o campo mostrasse o valor convertido, "12,0" viraria "12" no meio da digitação de 12,05.
+ */
+const CampoCelula = memo(function CampoCelula({ valor, i, j, rotulo, onMudar }: {
+  valor: Celula | undefined; i: number; j: number; rotulo: string; onMudar: (i: number, j: number, v: Celula) => void;
+}) {
+  const [digitado, setDigitado] = useState<string | null>(null);
+  return (
+    <input className="input sheet-celula" value={digitado ?? formatarCelula(valor)} aria-label={rotulo}
+      onChange={(e) => { setDigitado(e.target.value); onMudar(i, j, paraCelula(e.target.value)); }} onBlur={() => setDigitado(null)} />
+  );
+});
+
+function Editor({ id, prefs, observacao, rascunho, onFechar }: {
+  id: string; prefs: PrefsSheet; observacao: string; rascunho: RefObject<Rascunho | null>; onFechar: () => void;
+}) {
   const toast = useToast();
   const { play } = useSound();
-  const [p, setP] = useState<Planilha | null>(null);
-  const [nome, setNome] = useState('');
-  const [colunas, setColunas] = useState<string[]>([]);
-  const [linhas, setLinhas] = useState<Celula[][]>([]);
-  const [sujo, setSujo] = useState(false);
+  const [inicial] = useState(() => (rascunho.current?.p.id === id ? rascunho.current : null));
+  const [p, setP] = useState<Planilha | null>(inicial?.p ?? null);
+  const [nome, setNome] = useState(inicial?.nome ?? '');
+  const [colunas, setColunas] = useState<string[]>(inicial?.colunas ?? []);
+  const [linhas, setLinhas] = useState<Celula[][]>(inicial?.linhas ?? []);
+  const [sujo, setSujo] = useState(!!inicial);
+  const [erro, setErro] = useState('');
+  const edicoes = useRef(0);     // conta as mudanças, para saber se a pessoa continuou digitando enquanto salvava
   const [pagina, setPagina] = useState(0);
   const [ocupado, setOcupado] = useState('');
   const [versoes, setVersoes] = useState<VersaoPlanilha[] | null>(null);
@@ -173,47 +232,72 @@ function Editor({ id, prefs, observacao, onFechar }: { id: string; prefs: PrefsS
   const aplicar = useCallback((x: Planilha) => {
     setP(x); setNome(x.nome); setColunas([...x.dados.colunas]); setLinhas(x.dados.linhas.map((l) => [...l])); setSujo(false);
   }, []);
-  useEffect(() => { api.neuraflow.sheet.abrir(id).then(aplicar).catch((e) => { toast(erroMsg(e), 'error'); onFechar(); }); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const abrir = useCallback(() => {
+    setErro(''); api.neuraflow.sheet.abrir(id).then(aplicar).catch((e) => setErro(erroMsg(e)));
+  }, [id, aplicar]);
+  useEffect(() => { if (!inicial) abrir(); }, [inicial, abrir]);
+  useEffect(() => { rascunho.current = sujo && p ? { p, nome, colunas, linhas } : null; }, [rascunho, sujo, p, nome, colunas, linhas]);
+  const marcar = useCallback(() => { edicoes.current += 1; setSujo(true); }, []);
 
   const paginas = Math.max(1, Math.ceil(linhas.length / POR_PAGINA));
-  const visiveis = useMemo(() => linhas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA), [linhas, pagina]);
+  const atual = Math.min(pagina, paginas - 1);     // apagar linhas ou restaurar pode deixar menos páginas
+  const visiveis = useMemo(() => linhas.slice(atual * POR_PAGINA, (atual + 1) * POR_PAGINA), [linhas, atual]);
+  // Estas trocam a planilha inteira: o que fosse digitado durante a espera seria perdido
+  const bloqueada = ['organizar', 'ia', 'restaurar'].includes(ocupado);
 
   const tarefa = async (nomeTarefa: string, fn: () => Promise<void>) => {
     setOcupado(nomeTarefa);
     try { await fn(); } catch (e) { play('error'); toast(erroMsg(e), 'error'); } finally { setOcupado(''); }
   };
   const garantirSalvo = async () => {
-    if (!sujo) return;
-    aplicar(await api.neuraflow.sheet.salvar(id, { nome, colunas, linhas }));
+    if (!sujo || !p) return;
+    const antes = edicoes.current;
+    const enviar = (versao?: number) => api.neuraflow.sheet.salvar(id, { nome, colunas, linhas, versao });
+    let salva: Planilha;
+    try { salva = await enviar(p.versao); } catch (e) {
+      // A planilha mudou por outro lado (busca automática, outra aba): quem decide é a pessoa
+      if ((e as ApiError).status !== 409 || !confirm('Esta planilha recebeu mudanças de outro lugar enquanto você editava. Salvar a sua '
+        + 'por cima? A outra fica guardada em "Versões anteriores".')) throw e;
+      salva = await enviar();
+    }
+    if (edicoes.current !== antes) { setP(salva); return; }     // continuou digitando: não passa por cima, só falta salvar de novo
+    rascunho.current = null;
+    aplicar(salva);
   };
 
   const salvar = () => tarefa('salvar', async () => { await garantirSalvo(); setVersoes(null); toast('Planilha salva.', 'success'); });
-  const mudarCelula = (i: number, j: number, v: string) => {
-    setLinhas((ls) => { const n = [...ls]; n[i] = [...n[i]]; n[i][j] = paraCelula(v); return n; }); setSujo(true);
-  };
-  const mudarColuna = (j: number, v: string) => { setColunas((c) => c.map((x, k) => (k === j ? v : x))); setSujo(true); };
-  const addLinha = () => { setLinhas((ls) => [...ls, colunas.map(() => null)]); setPagina(Math.floor(linhas.length / POR_PAGINA)); setSujo(true); };
+  const mudarCelula = useCallback((i: number, j: number, v: Celula) => {
+    setLinhas((ls) => { const n = [...ls]; n[i] = [...n[i]]; n[i][j] = v; return n; }); marcar();
+  }, [marcar]);
+  const mudarColuna = (j: number, v: string) => { setColunas((c) => c.map((x, k) => (k === j ? v : x))); marcar(); };
+  const addLinha = () => { setLinhas((ls) => [...ls, colunas.map(() => null)]); setPagina(Math.floor(linhas.length / POR_PAGINA)); marcar(); };
   const addColuna = () => {
     let n = colunas.length + 1; while (colunas.includes(`Coluna ${n}`)) n += 1;
-    setColunas((c) => [...c, `Coluna ${n}`]); setLinhas((ls) => ls.map((l) => [...l, null])); setSujo(true);
+    setColunas((c) => [...c, `Coluna ${n}`]); setLinhas((ls) => ls.map((l) => [...l, null])); marcar();
   };
-  const tirarLinha = (i: number) => { setLinhas((ls) => ls.filter((_, k) => k !== i)); setSujo(true); };
+  const tirarLinha = (i: number) => { setLinhas((ls) => ls.filter((_, k) => k !== i)); marcar(); };
   const tirarColuna = (j: number) => {
     if (!confirm(`Apagar a coluna "${colunas[j]}"?`)) return;
-    setColunas((c) => c.filter((_, k) => k !== j)); setLinhas((ls) => ls.map((l) => l.filter((_, k) => k !== j))); setSujo(true);
+    setColunas((c) => c.filter((_, k) => k !== j)); setLinhas((ls) => ls.map((l) => l.filter((_, k) => k !== j))); marcar();
   };
 
   const baixar = (formato: 'xlsx' | 'csv') => tarefa(formato, async () => {
     await garantirSalvo(); const { blob, nome: n } = await api.neuraflow.sheet.baixar(id, formato); salvarArquivo(blob, n || `${nome}.${formato}`);
   });
   const relatorio = () => tarefa('relatorio', async () => {
-    await garantirSalvo(); const { blob, nome: n } = await api.neuraflow.sheet.relatorioGuardada(id); salvarArquivo(blob, n || 'relatorio.xlsx');
+    await garantirSalvo(); const { blob, nome: n } = await api.neuraflow.sheet.relatorioGuardada(id, opcoesOrganizar(prefs)); salvarArquivo(blob, n || 'relatorio.xlsx');
   });
   const organizar = () => tarefa('organizar', async () => {
+    const opcoes = opcoesOrganizar(prefs);
+    if (opcoes.remover_duplicados) {
+      const iguais = linhas.length - new Set(linhas.map((l) => JSON.stringify(l))).size;
+      opcoes.remover_duplicados = iguais > 0 && confirm(`Há ${iguais} linha(s) repetida(s). Clique em OK para apagar as repetidas ou em `
+        + 'Cancelar para organizar sem apagar nenhuma.');
+    }
     await garantirSalvo();
-    const r = await api.neuraflow.sheet.organizar(id); aplicar(r); setVersoes(null);
-    const a = r.alteracoes || {};
-    setAviso(`Organizada: ${Object.entries(a).filter(([, v]) => v).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(' · ') || 'nada precisou mudar'}. A versão anterior ficou guardada.`);
+    const r = await api.neuraflow.sheet.organizar(id, opcoes); aplicar(r); setVersoes(null);
+    setAviso(r.alteracoes?.length ? `Planilha organizada. ${r.alteracoes.join(' ')} A versão anterior ficou guardada.`
+      : 'Está tudo em ordem: nada precisou mudar.');
   });
   const alterarComIa = (e: FormEvent) => {
     e.preventDefault();
@@ -242,15 +326,22 @@ function Editor({ id, prefs, observacao, onFechar }: { id: string; prefs: PrefsS
   };
   const fechar = () => { if (!sujo || confirm('Sair sem salvar as mudanças?')) onFechar(); };
 
-  if (!p) return <div className="skeleton" style={{ height: 420 }} />;
+  if (!p) {
+    return (
+      <div className="panel">
+        <div><Button variant="text" size="sm" onClick={onFechar}><ArrowLeft className="icon" />Voltar para a lista</Button></div>
+        {erro ? <Falha texto={erro} onTentar={abrir} /> : <div className="skeleton" style={{ height: 420 }} aria-label="Abrindo a planilha" />}
+      </div>
+    );
+  }
   return (
     <>
       <div className="panel">
         <div className="row-between">
           <div className="row" style={{ flex: '1 1 300px' }}>
             <Button variant="text" size="sm" icon aria-label="Voltar para a lista" onClick={fechar}><ArrowLeft className="icon" /></Button>
-            <input className="input" style={{ flex: 1, fontWeight: 600 }} maxLength={120} value={nome} aria-label="Nome da planilha"
-              onChange={(e) => { setNome(e.target.value); setSujo(true); }} />
+            <input className="input" style={{ flex: 1, fontWeight: 600 }} maxLength={120} value={nome} aria-label="Nome da planilha" disabled={bloqueada}
+              onChange={(e) => { setNome(e.target.value); marcar(); }} />
           </div>
           <div className="row">
             <Button onClick={salvar} loading={ocupado === 'salvar'} disabled={!sujo}><Save className="icon" />{sujo ? 'Salvar' : 'Salvo'}</Button>
@@ -260,10 +351,11 @@ function Editor({ id, prefs, observacao, onFechar }: { id: string; prefs: PrefsS
         </div>
         <p className="card-text" style={{ margin: 0, fontSize: 12.5 }}>
           {linhas.length.toLocaleString('pt-BR')} linhas · {colunas.length} colunas · versão {p.versao} · {ORIGENS[p.origem]}
+          {sujo && <strong> · mudanças não salvas</strong>}
         </p>
-        {aviso && <div className="notice notice-success"><p>{aviso}</p></div>}
+        {aviso && <div className="notice notice-success" role="status"><p>{aviso}</p></div>}
 
-        <div className="table-wrap" style={{ maxHeight: 520 }}>
+        <div className="table-wrap sheet-tabela" inert={bloqueada} aria-busy={bloqueada}>
           <table className="table" style={{ fontSize: 13 }}>
             <thead><tr>
               <th style={{ width: 44 }} aria-label="Linha" />
@@ -280,15 +372,13 @@ function Editor({ id, prefs, observacao, onFechar }: { id: string; prefs: PrefsS
             </tr></thead>
             <tbody>
               {visiveis.map((l, k) => {
-                const i = pagina * POR_PAGINA + k;
+                const i = atual * POR_PAGINA + k;
                 return (
                   <tr key={i}>
                     <td className="card-text">{i + 1}</td>
                     {colunas.map((c, j) => (
                       <td key={j} style={{ padding: 2 }}>
-                        <input className="input" style={{ padding: '4px 8px', border: 'none', background: 'transparent' }}
-                          value={l[j] == null ? '' : String(l[j])} aria-label={`${c}, linha ${i + 1}`}
-                          onChange={(e) => mudarCelula(i, j, e.target.value)} />
+                        <CampoCelula valor={l[j]} i={i} j={j} rotulo={`${c}, linha ${i + 1}`} onMudar={mudarCelula} />
                       </td>
                     ))}
                     <td><Button variant="text" size="sm" icon aria-label={`Apagar linha ${i + 1}`} onClick={() => tirarLinha(i)}><Trash2 className="icon icon-sm" /></Button></td>
@@ -299,12 +389,12 @@ function Editor({ id, prefs, observacao, onFechar }: { id: string; prefs: PrefsS
           </table>
         </div>
         <div className="row-between">
-          <Button variant="ghost" size="sm" onClick={addLinha}><Plus className="icon" />Linha</Button>
+          <Button variant="ghost" size="sm" onClick={addLinha} disabled={bloqueada}><Plus className="icon" />Linha</Button>
           {paginas > 1 && (
             <div className="row">
-              <Button variant="ghost" size="sm" disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>Anterior</Button>
-              <span className="card-text" style={{ fontSize: 13 }}>Página {pagina + 1} de {paginas}</span>
-              <Button variant="ghost" size="sm" disabled={pagina >= paginas - 1} onClick={() => setPagina(pagina + 1)}>Próxima</Button>
+              <Button variant="ghost" size="sm" disabled={atual === 0} onClick={() => setPagina(atual - 1)}>Anterior</Button>
+              <span className="card-text" style={{ fontSize: 13 }}>Página {atual + 1} de {paginas}</span>
+              <Button variant="ghost" size="sm" disabled={atual >= paginas - 1} onClick={() => setPagina(atual + 1)}>Próxima</Button>
             </div>
           )}
         </div>
@@ -347,7 +437,7 @@ function Editor({ id, prefs, observacao, onFechar }: { id: string; prefs: PrefsS
                 {versoes.map((v) => (
                   <li key={v.id} className="list-row">
                     <div style={{ flex: 1 }}><strong>Versão {v.versao}</strong>
-                      <div className="card-text" style={{ fontSize: 12 }}>{date(v.criado_em)} · {v.motivo} · {v.linhas} linhas</div></div>
+                      <div className="card-text" style={{ fontSize: 12 }}>{date(v.criado_em)} · {MOTIVOS[v.motivo] || v.motivo} · {v.linhas.toLocaleString('pt-BR')} linhas</div></div>
                     <Button size="sm" variant="ghost" onClick={() => restaurar(v)} loading={ocupado === 'restaurar'}>Restaurar</Button>
                   </li>
                 ))}
@@ -364,15 +454,17 @@ function Editor({ id, prefs, observacao, onFechar }: { id: string; prefs: PrefsS
 function Conexoes({ abrirBusca }: { abrirBusca: boolean }) {
   const toast = useToast();
   const [lista, setLista] = useState<ListaFontes | null>(null);
+  const [erro, setErro] = useState('');
   const [planilhas, setPlanilhas] = useState<ListaPlanilhas | null>(null);
   const [form, setForm] = useState<NovaFonte | null>(abrirBusca ? { tipo: 'busca', nome: '', url: '', modo: 'substituir' } : null);
   const [criada, setCriada] = useState<Fonte | null>(null);
   const [ocupado, setOcupado] = useState('');
 
   const carregar = useCallback(() => {
-    api.neuraflow.sheet.fontes().then(setLista).catch((e) => toast(erroMsg(e), 'error'));
+    setErro('');
+    api.neuraflow.sheet.fontes().then(setLista).catch((e) => setErro(erroMsg(e)));
     api.neuraflow.sheet.planilhas().then(setPlanilhas).catch(() => {});
-  }, [toast]);
+  }, []);
   useEffect(() => { carregar(); }, [carregar]);
 
   const criar = async (e: FormEvent) => {
@@ -433,7 +525,7 @@ function Conexoes({ abrirBusca }: { abrirBusca: boolean }) {
             <span className="card-text">A NF cria um endereço e um token. Seu site ou sistema envia os dados para lá sempre que quiser.</span>
           </button>
         </div>
-        {cheio && <div className="notice notice-warn"><p>Limite de conexões do plano atingido. Mais conexões no <Link className="link" to="/conta/planos">Core</Link>.</p></div>}
+        {cheio && <div className="notice notice-warn"><p>Limite de conexões do plano atingido. Mais conexões no <Link className="link" to="/planos">Core</Link>.</p></div>}
       </div>
 
       {form && (
@@ -486,7 +578,8 @@ function Conexoes({ abrirBusca }: { abrirBusca: boolean }) {
 
       <div className="panel">
         <h2>Suas conexões</h2>
-        {!lista && <div className="skeleton" style={{ height: 100 }} />}
+        {erro && <Falha texto={erro} onTentar={carregar} />}
+        {!lista && !erro && <div className="skeleton" style={{ height: 100 }} />}
         {lista && !lista.itens.length && <p className="card-text">Nenhuma conexão ainda.</p>}
         <ul style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {lista?.itens.map((f) => (
@@ -551,11 +644,11 @@ function Analisar({ prefs }: { prefs: PrefsSheet }) {
       <form className="panel" onSubmit={analisar}>
         <h2>Análise rápida</h2>
         <p className="card-text" style={{ margin: 0 }}>O arquivo não fica guardado. Para editar e acompanhar versões, use a aba Planilhas.</p>
-        <label className="field" style={{ cursor: 'pointer' }}>
+        <label className="field sheet-arquivo" style={{ cursor: 'pointer' }}>
           <span className="row" style={{ padding: 18, border: '1px dashed var(--border)', borderRadius: 'var(--radius)', justifyContent: 'center' }}>
             {arquivo ? <><FileSpreadsheet className="icon" /><strong>{arquivo.name}</strong></> : <><Upload className="icon" />Escolha um arquivo .xlsx ou .csv</>}
           </span>
-          <input type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { setArquivo(e.target.files?.[0] || null); setAnalise(null); }} />
+          <input type="file" accept=".xlsx,.csv" className="sr-only" onChange={(e) => { setArquivo(e.target.files?.[0] || null); setAnalise(null); }} />
         </label>
         <div className="field"><label htmlFor="ns-pergunta">Quer perguntar algo sobre os dados? (opcional)</label>
           <input id="ns-pergunta" className="input" maxLength={500} value={pergunta} onChange={(e) => setPergunta(e.target.value)}
@@ -629,10 +722,10 @@ function Preferencias({ prefs, onSalvo }: { prefs: PrefsSheet; onSalvo: (p: Pref
   const [p, setP] = useState(prefs);
   const [salvando, setSalvando] = useState(false);
   const opcoes: { k: keyof PrefsSheet; t: string; d: string }[] = [
-    { k: 'usar_ia', t: 'Análise com IA', d: 'A Neura lê uma amostra dos dados e escreve resumo, destaques e sugestões.' },
+    { k: 'usar_ia', t: 'Análise com IA', d: 'O sistema soma a planilha inteira, e a Neura usa essas contas para escrever resumo, destaques e sugestões.' },
     { k: 'aparar_textos', t: 'Limpar espaços', d: 'Remove espaços sobrando no começo e no fim dos textos.' },
-    { k: 'padronizar_datas', t: 'Padronizar datas', d: 'Converte datas escritas de jeitos diferentes para um só formato.' },
-    { k: 'remover_duplicados', t: 'Remover duplicados', d: 'Tira linhas repetidas da aba “Dados organizados” (a original fica intacta).' },
+    { k: 'padronizar_datas', t: 'Padronizar datas', d: 'Converte datas escritas de jeitos diferentes para um só formato. O que não é data fica como está.' },
+    { k: 'remover_duplicados', t: 'Apagar linhas repetidas', d: 'Vale ao organizar e no relatório em Excel. Deixe desligado se duas vendas iguais podem acontecer no mesmo dia.' },
   ];
   const salvar = async () => {
     setSalvando(true);
