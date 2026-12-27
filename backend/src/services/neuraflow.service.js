@@ -7,16 +7,27 @@ const users = require('../repositories/users.repo');
 
 const CHAVE_DEV = 'dev-chave-servico-nao-use-em-producao';
 
+/** Plano e produtos que a neura-api deve considerar hoje. `produtos` são os comprados (users.productSlugs). */
+const acesso = (user, produtos = []) => ({
+  plano: users.planoNeuraflow(user),
+  produtos: users.toPublic(user, produtos).produtos.filter((p) => users.PRODUTOS_NEURAFLOW.includes(p)),
+});
+
 function cabecalhos(user, produtos = []) {
   const h = { 'X-NF-Chave-Servico': env.NEURAFLOW_CHAVE_SERVICO || CHAVE_DEV };
   if (user) {
-    const p = users.toPublic(user, produtos);
+    const a = acesso(user, produtos);
     h['X-NF-Usuario'] = user.id;
-    h['X-NF-Plano'] = users.planoNeuraflow(user);
-    h['X-NF-Produtos'] = p.produtos.filter((x) => users.PRODUTOS_NEURAFLOW.includes(x)).join(',');
+    h['X-NF-Plano'] = a.plano;
+    h['X-NF-Produtos'] = a.produtos.join(',');
   }
   return h;
 }
+
+/** Quando a neura-api respondeu pela última vez (ela dorme no plano grátis; ninguém deve acordá-la à toa). */
+let respondeuEm = 0;
+const marcarAcordada = () => { respondeuEm = Date.now(); };
+const acordada = () => Date.now() - respondeuEm < 10 * 60_000;
 
 /** Chama a neura-api. `user` = null para rotas só com a chave de serviço. Lança erro com .status. */
 async function chamar(metodo, caminho, { user = null, produtos = [], corpo, tempo = 60_000 } = {}) {
@@ -33,15 +44,17 @@ async function chamar(metodo, caminho, { user = null, produtos = [], corpo, temp
     e.status = 503; e.causa = err.message;
     throw e;
   }
+  marcarAcordada();
   const texto = await r.text();
   let dados;
   try { dados = texto ? JSON.parse(texto) : null; } catch { dados = { erro: texto.slice(0, 200) }; }
   if (!r.ok) {
     const e = new Error(dados?.erro || `neura-api respondeu ${r.status}`);
-    e.status = r.status;
+    // 401 é a chave de serviço errada, não o login de quem está no site (401 deslogaria a pessoa)
+    e.status = r.status === 401 ? 502 : r.status;
     throw e;
   }
   return dados;
 }
 
-exports.chamar = chamar;
+module.exports = { chamar, acesso, cabecalhos, acordada, marcarAcordada, CHAVE_DEV };

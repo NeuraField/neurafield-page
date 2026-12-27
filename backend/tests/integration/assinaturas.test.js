@@ -49,8 +49,14 @@ test('primeira compra tem desconto, mostrado no pedido', async () => {
   assert.match(r.data.checkoutUrl, /subscriptions/);
 });
 
-test('assinatura e pacote avulso não vão no mesmo pedido; mensal e anual também não', async () => {
-  let r = await checkout(token, [{ tipo: 'produto', slug: 'neurasheet' }, { tipo: 'produto', slug: 'pacote-suporte' }]);
+test('os pacotes que não entregavam nada saíram de venda', async () => {
+  assert.deepEqual((await t.api('GET', '/produtos?avulsos=true')).data.produtos, []);
+  assert.equal((await checkout(token, [{ tipo: 'produto', slug: 'pacote-suporte' }])).status, 404);
+});
+
+test('assinatura e compra única não vão no mesmo pedido; mensal e anual também não', async () => {
+  await t.db.query(`INSERT INTO products (slug, nome, categoria, preco_centavos, recorrencia) VALUES ('servico-unico', 'Serviço único', 'servico', 9990, 'unico')`);
+  let r = await checkout(token, [{ tipo: 'produto', slug: 'neurasheet' }, { tipo: 'produto', slug: 'servico-unico' }]);
   assert.equal(r.status, 422);
   r = await checkout(token, [{ tipo: 'produto', slug: 'neurasheet' }, { tipo: 'plano', slug: 'core', ciclo: 'anual' }]);
   assert.equal(r.status, 422);
@@ -143,7 +149,7 @@ test('cancelar para as próximas cobranças, mas o acesso pago continua', async 
 test('dois pedidos com desconto: depois que um é pago, o outro precisa ser refeito', async () => {
   const tk = await conta('esperto@example.com');
   const a = await checkout(tk, [{ tipo: 'produto', slug: 'neurasheet' }]);
-  const b = await checkout(tk, [{ tipo: 'produto', slug: 'pacote-suporte' }]);
+  const b = await checkout(tk, [{ tipo: 'produto', slug: 'servico-unico' }]);
   assert.ok(a.data.pedido.desconto > 0 && b.data.pedido.desconto > 0);
 
   assert.equal((await t.pagarAssinatura(tk, a.data.pedido.id)).data.pedido.status, 'pago');
@@ -151,7 +157,7 @@ test('dois pedidos com desconto: depois que um é pago, o outro precisa ser refe
     token: tk, body: { payment_method_id: 'pix', payer: { email: 'esperto@example.com' } } });
   assert.equal(r.status, 409);
 
-  const c = await checkout(tk, [{ tipo: 'produto', slug: 'pacote-suporte' }]);
+  const c = await checkout(tk, [{ tipo: 'produto', slug: 'servico-unico' }]);
   assert.equal(c.data.pedido.desconto, 0);
   assert.equal(c.data.pedido.total, c.data.pedido.subtotal);
 });

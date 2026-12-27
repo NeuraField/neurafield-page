@@ -11,6 +11,8 @@ const users = require('../repositories/users.repo');
 const totp = require('./totp.service');
 const cifra = require('../utils/cifra');
 const neuraflow = require('./neuraflow.service');
+const tentativas = require('./tentativas.service');
+const emailService = require('./email.service');
 const AppError = require('../utils/AppError');
 
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -23,15 +25,46 @@ exports.registrar = (userId, tipo, req) => db.query(
   [userId, tipo, req?.ip?.slice(0, 64) || null, String(req?.headers?.['user-agent'] || '').slice(0, 200) || null],
 ).catch(() => {});
 
+/**
+ * Confere a senha de quem já está logado. Erro é 422, nunca 401: 401 é "sessão inválida" e o site desloga a pessoa.
+ * No máximo 10 erros em 15 minutos, para uma sessão esquecida aberta não servir para descobrir a senha.
+ */
 async function confereSenha(userId, senha) {
+  const chave = `sessao:${userId}`;
+  await tentativas.conferir(chave, null, { porIp: 10, total: 10 });
   const hash = await users.findSenhaHash(userId);
-  if (!senha || !(await bcrypt.compare(senha, hash))) throw new AppError('Senha incorreta.', 401);
+  if (!senha || !(await bcrypt.compare(senha, hash))) {
+    await tentativas.registrar(chave, null);
+    throw new AppError('Senha incorreta.', 422, 'senha');
+  }
+  await tentativas.esquecer(chave);
 }
 exports.confereSenha = confereSenha;
 
+/**
+ * Prova que é o dono da conta antes de mudar o que dá acesso a ela (passkey, e-mail): senha e, com a verificação em
+ * duas etapas ligada, o código. Sem isto, um computador esquecido aberto vira acesso para sempre.
+ */
+exports.confirmarDono = async (user, { senha, codigo }) => {
+  await confereSenha(user.id, senha);
+  if (!user.two_factor_ativo) return;
+  if (!codigo) throw new AppError('Digite também o código da verificação em duas etapas.', 422, 'codigo');
+  if (!(await exports.segundoFator(user.id, codigo))) throw new AppError('Código incorreto.', 422, 'codigo');
+};
+
+/** Avisa por e-mail que algo mudou na segurança da conta. Só para endereço confirmado. */
+exports.avisar = (user, titulo, texto) => {
+  if (user.email_verificado) emailService.enviarAvisoSeguranca(user.email, { titulo, texto }).catch(() => {});
+};
+
+/** Links de "esqueci a senha" que ainda não foram usados param de valer. */
+exports.invalidarLinksDeSenha = (q, userId) =>
+  q.query('UPDATE password_resets SET usado_em = now() WHERE user_id = $1 AND usado_em IS NULL', [userId]);
+
 // ─── 2FA ────────────────────────────────────────────────────
-exports.iniciar2fa = async (user) => {
+exports.iniciar2fa = async (user, senha) => {
   if (user.two_factor_ativo) throw new AppError('A verificação em duas etapas já está ligada.', 409);
+  await confereSenha(user.id, senha);
   const segredo = totp.novoSegredo();
   await db.query('UPDATE users SET two_factor_secret = $2 WHERE id = $1', [user.id, cifra.cifrar(segredo)]);
   return { segredo, url: totp.urlApp(segredo, user.email) };
@@ -191,7 +224,11 @@ exports.sairDeTodos = (userId) =>
   db.query('UPDATE users SET sessao_versao = sessao_versao + 1 WHERE id = $1 RETURNING sessao_versao', [userId]);
 
 // ─── Exportação e backups ───────────────────────────────────
-exports.montarExportacao = async (user) => {
+// Os backups moram no mesmo banco do site: planilha que passa disso fica só na NeuraSheet, que guarda as versões dela
+const PLANILHAS_NO_BACKUP_MB = 2;
+
+/** `planilhasMb` limita as planilhas incluídas (backup). Sem ele vai tudo (arquivo que o cliente baixa). */
+exports.montarExportacao = async (user, { planilhasMb } = {}) => {
   const produtos = await users.productSlugs(user.id);
   const publico = users.toPublic(user, produtos);
   const [pedidos, config] = await Promise.all([
@@ -202,10 +239,14 @@ exports.montarExportacao = async (user) => {
               WHERE o.user_id = $1 GROUP BY o.id ORDER BY o.created_at`, [user.id]),
     db.query('SELECT produto, ativacao, config FROM product_settings WHERE user_id = $1', [user.id]),
   ]);
+  // Quem já teve teste, plano ou produto também: o acesso acabou, mas o que a pessoa criou continua guardado
   let neura = null;
-  if (publico.produtos.some((p) => users.PRODUTOS_NEURAFLOW.includes(p))) {
+  const jaTeve = Boolean(user.teste_usado_em) || user.plano !== 'gratuito' || config.rows.length > 0
+    || pedidos.rows.some((p) => p.pago_em);
+  if (jaTeve || publico.produtos.some((p) => users.PRODUTOS_NEURAFLOW.includes(p))) {
     try {
-      neura = await neuraflow.chamar('GET', '/v1/neura/exportar', { user, produtos, tempo: 120_000 });
+      neura = await neuraflow.chamar('GET', `/v1/neura/exportar${planilhasMb ? `?planilhas_mb=${planilhasMb}` : ''}`,
+        { user, produtos, tempo: 120_000 });
     } catch (err) {
       neura = { erro: `Não foi possível incluir os dados da NeuraFlow agora (${err.message}).` };
     }
@@ -223,17 +264,34 @@ exports.diasDeBackup = (user) => {
   return BACKUP_DIAS[user.plano] || 7;
 };
 
+/**
+ * Com os produtos fora do ar, o backup sai só com os dados da conta. O automático não grava (tenta de novo depois); o
+ * manual grava marcado como parcial. O último backup completo nunca é apagado, mesmo passado do prazo.
+ * Se nada mudou desde o último automático, só a data dele é atualizada: cópias iguais enchiam o banco.
+ */
 exports.criarBackup = async (user, origem = 'manual') => {
-  const dados = await exports.montarExportacao(user);
+  const dados = await exports.montarExportacao(user, { planilhasMb: PLANILHAS_NO_BACKUP_MB });
+  const parcial = Boolean(dados.neuraflow?.erro);
+  if (parcial && origem === 'automatico') throw new AppError(dados.neuraflow.erro, 503);
   const texto = JSON.stringify(dados);
+  if (origem === 'automatico') {
+    const { rows: igual } = await db.query(
+      `UPDATE user_backups SET dados = $2::jsonb, created_at = now()
+       WHERE id = (SELECT id FROM user_backups WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1)
+         AND origem = 'automatico' AND NOT parcial AND dados - 'geradoEm' = $2::jsonb - 'geradoEm'
+       RETURNING id, origem, tamanho, parcial, created_at`, [user.id, texto]);
+    if (igual[0]) return igual[0];
+  }
   const { rows } = await db.query(
-    `INSERT INTO user_backups (user_id, origem, dados, tamanho) VALUES ($1, $2, $3::jsonb, $4)
-     RETURNING id, origem, tamanho, created_at`, [user.id, origem, texto, Buffer.byteLength(texto)]);
-  await db.query(`DELETE FROM user_backups WHERE user_id = $1 AND created_at < now() - make_interval(days => $2)`,
+    `INSERT INTO user_backups (user_id, origem, dados, tamanho, parcial) VALUES ($1, $2, $3::jsonb, $4, $5)
+     RETURNING id, origem, tamanho, parcial, created_at`, [user.id, origem, texto, Buffer.byteLength(texto), parcial]);
+  await db.query(
+    `DELETE FROM user_backups WHERE user_id = $1 AND created_at < now() - make_interval(days => $2)
+       AND id IS DISTINCT FROM (SELECT id FROM user_backups WHERE user_id = $1 AND NOT parcial ORDER BY created_at DESC LIMIT 1)`,
     [user.id, exports.diasDeBackup(user)]);
   return rows[0];
 };
 
 exports.listarBackups = async (userId) => (await db.query(
-  'SELECT id, origem, tamanho, created_at FROM user_backups WHERE user_id = $1 ORDER BY created_at DESC LIMIT 60',
-  [userId])).rows.map((b) => ({ id: b.id, origem: b.origem, tamanho: b.tamanho, criadoEm: b.created_at }));
+  'SELECT id, origem, tamanho, parcial, created_at FROM user_backups WHERE user_id = $1 ORDER BY created_at DESC LIMIT 60',
+  [userId])).rows.map((b) => ({ id: b.id, origem: b.origem, tamanho: b.tamanho, parcial: b.parcial, criadoEm: b.created_at }));

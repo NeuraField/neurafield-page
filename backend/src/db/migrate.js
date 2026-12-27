@@ -10,16 +10,17 @@
 const fs = require('fs');
 const path = require('path');
 const db = require('./index');
+const estado = require('./estado');
 
 const DIR = path.join(__dirname, 'migrations');
 
-async function migrate({ log = console.log } = {}) {
-  await db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+const migrate = ({ log = console.log } = {}) => db.paraMigration(async (banco) => {
+  await banco.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
     nome        text PRIMARY KEY,
     aplicada_em timestamptz NOT NULL DEFAULT now()
   )`);
 
-  const { rows } = await db.query('SELECT nome FROM schema_migrations');
+  const { rows } = await banco.query('SELECT nome FROM schema_migrations');
   const feitas = new Set(rows.map((r) => r.nome));
   const arquivos = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort();
 
@@ -27,7 +28,7 @@ async function migrate({ log = console.log } = {}) {
   for (const nome of arquivos) {
     if (feitas.has(nome)) continue;
     const sql = fs.readFileSync(path.join(DIR, nome), 'utf8');
-    await db.transaction(async (tx) => {
+    await banco.transaction(async (tx) => {
       await tx.query(sql);
       await tx.query('INSERT INTO schema_migrations (nome) VALUES ($1)', [nome]);
     });
@@ -35,7 +36,9 @@ async function migrate({ log = console.log } = {}) {
     aplicadas++;
   }
   log(aplicadas ? `🗄️  ${aplicadas} migration(s) aplicada(s).` : '🗄️  Banco já está atualizado.');
-}
+  estado.pronto = true;
+  estado.tentou = true;
+});
 
 module.exports = { migrate };
 

@@ -1,0 +1,96 @@
+{
+  "planos": {
+    "essencial": {
+      "nome": "Essencial",
+      "resumo": "Os três produtos com limites para começar.",
+      "creditos": {
+        "neurabot": 1200,
+        "neurasheet": 400,
+        "neurawave": 600
+      },
+      "memoria": {
+        "ativa": true,
+        "integrada": false,
+        "max_lembrancas": 300,
+        "dias": 30,
+        "por_pedido": 4
+      },
+      "prompts": {
+        "global_max": 1000,
+        "produto_max": 600
+      },
+      "neurabot": {
+        "canais": 1,
+        "historico_dias": 30
+      },
+      "neurasheet": {
+        "max_mb": 5,
+        "max_total_mb": 50,
+        "max_arquivos": 15,
+        "versoes": 3,
+        "fontes": 1,
+        "busca_automatica": false,
+        "criar_com_ia": true
+      },
+      "neurawave": {
+        "posts_mes": 30,
+        "redes": 1,
+        "tipos_redes": [
+          "instagram"
+        ],
+        "aprender_com_resultados": false
+      },
+      "backup_dias": 7,
+      "suporte": "Bot de suporte 24 h e e-mail"
+    },
+    "core": {
+      "nome": "Core",
+      "resumo": "Mais limite, memória integrada entre as IAs e automações.",
+      "creditos": {
+        "neurabot": 4000,
+        "neurasheet": 1800,
+        "neurawave": 2200
+      },
+      "memoria": {
+        "ativa": true,
+        "integrada": true,
+        "max_lembrancas": 5000,
+        "dias": null,
+        "por_pedido": 8
+      },
+      "prompts": {
+        "global_max": 4000,
+        "produto_max": 3000
+      },
+      "neurabot": {
+        "canais": 4,
+        "historico_dias": 365
+      },
+      "neurasheet": {
+        "max_mb": 10,
+        "max_total_mb": 150,
+        "max_arquivos": 200,
+        "versoes": 20,
+        "fontes": 10,
+        "busca_automatica": true,
+        "criar_com_ia": true
+      },
+      "neurawave": {
+        "posts_mes": 200,
+        "redes": 2,
+        "tipos_redes": [
+          "instagram",
+          "tiktok"
+        ],
+        "aprender_com_resultados": true
+      },
+      "backup_dias": 30,
+      "suporte": "Bot de suporte 24 h e atendimento prioritário"
+    }
+  },
+  "produtos": [
+    "neurabot",
+    "neurasheet",
+    "neurawave"
+  ]
+}

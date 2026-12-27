@@ -21,3 +21,12 @@ exports.api = rateLimit({
   limit: 300,
   message: { erro: 'Muitas requisições. Tente novamente em instantes.' },
 });
+
+/** /health/banco: limite único para todo mundo, porque cada consulta acorda o banco. */
+exports.diagnostico = rateLimit({
+  ...base,
+  windowMs: 10 * 60 * 1000,
+  limit: 10,
+  keyGenerator: () => 'banco',
+  message: { erro: 'Diagnóstico usado demais. Aguarde alguns minutos.' },
+});

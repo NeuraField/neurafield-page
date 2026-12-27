@@ -8,6 +8,7 @@ const tokenService = require('../services/token.service');
 const seguranca = require('../services/seguranca.service');
 const emailService = require('../services/email.service');
 const verificacao = require('../services/verificacao.service');
+const tentativas = require('../services/tentativas.service');
 const { validarEmail } = require('../services/emailDomain.service');
 const AppError = require('../utils/AppError');
 
@@ -32,6 +33,7 @@ exports.cadastro = async (req, res) => {
 
   const user = await users.create({
     nome, email: v.email, senhaHash: await bcrypt.hash(senha, BCRYPT_ROUNDS), termosVersao: env.TERMOS_VERSAO,
+    origem: req.body.origem,
   });
   // Sem await: o e-mail (boas-vindas + link de confirmação) não segura a resposta do cadastro
   verificacao.enviar(user, { boasVindas: true }).catch((err) => console.error(`📧 [email] confirmação: ${err.message}`));
@@ -41,8 +43,14 @@ exports.cadastro = async (req, res) => {
 exports.login = async (req, res) => {
   const { email, senha } = req.body;
   const user = await users.findByEmail(email, { comSenha: true });
+  const chave = tentativas.chaveDoEmail(email);
+  await tentativas.conferir(chave, req.ip, { porIp: 10, total: 30, userId: user?.id });
   const confere = await bcrypt.compare(senha, user?.senha_hash || HASH_FALSO);
-  if (!user || !confere) throw new AppError('E-mail ou senha incorretos.', 401);
+  if (!user || !confere) {
+    await tentativas.registrar(chave, req.ip);
+    throw new AppError('E-mail ou senha incorretos.', 401);
+  }
+  await tentativas.esquecer(chave, req.ip);
   if (!user.ativo) throw new AppError('Conta desativada. Entre em contato com o suporte.', 403);
   delete user.senha_hash;
   // Com o 2FA ligado, a senha só libera a segunda etapa (token de 5 minutos que não abre a conta)
@@ -65,10 +73,17 @@ exports.login2fa = async (req, res) => {
   if (payload.etapa !== '2fa') throw new AppError('Pedido inválido.', 400);
   const user = await users.findById(payload.id);
   if (!user?.ativo || !user.two_factor_ativo) throw new AppError('Pedido inválido.', 400);
+  const chave = `2fa:${user.id}`;
+  await tentativas.conferir(chave, req.ip, { porIp: 5, total: 10, userId: user.id });
   if (!(await seguranca.segundoFator(user.id, req.body.codigo))) {
     seguranca.registrar(user.id, '2fa_falhou', req);
+    // Quem chegou aqui já acertou a senha: a pessoa precisa saber
+    if (await tentativas.registrar(chave, req.ip) === 5) {
+      seguranca.avisar(user, 'Alguém pode ter a sua senha', 'Alguém digitou a sua senha certa e errou várias vezes o código da verificação em duas etapas.');
+    }
     throw new AppError('Código incorreto.', 401, 'codigo');
   }
+  await tentativas.esquecer(chave, req.ip);
   await users.touchLogin(user.id);
   seguranca.registrar(user.id, /^\d{6}$/.test(req.body.codigo.replace(/\s/g, '')) ? 'login_2fa' : 'login_codigo_recuperacao', req);
   res.json({ mensagem: 'Login realizado com sucesso', ...(await respostaDeSessao(user)) });
@@ -86,9 +101,21 @@ exports.loginPasskey = async (req, res) => {
   res.json({ mensagem: 'Login realizado com sucesso', ...(await respostaDeSessao(user)) });
 };
 
+/**
+ * Freio por conta: 1 e-mail por minuto, 3 por hora e 10 por dia. Ninguém fica trancado para fora: cada pedido aceito
+ * manda um link válido por 1 hora para o e-mail da própria pessoa.
+ */
+async function podeMandarLink(userId) {
+  const { rows: [n] } = await db.query(
+    `SELECT count(*)::int AS dia, count(*) FILTER (WHERE created_at > now() - interval '1 hour')::int AS hora,
+            count(*) FILTER (WHERE created_at > now() - interval '1 minute')::int AS minuto
+     FROM password_resets WHERE user_id = $1 AND created_at > now() - interval '1 day'`, [userId]);
+  return n.minuto < 1 && n.hora < 3 && n.dia < 10;
+}
+
 exports.recuperarSenha = async (req, res) => {
   const user = await users.findByEmail(req.body.email);
-  if (user?.ativo) {
+  if (user?.ativo && await podeMandarLink(user.id)) {
     const token = crypto.randomBytes(32).toString('hex');
     await db.query(
       `INSERT INTO password_resets (user_id, token_hash, expira_em) VALUES ($1, $2, now() + interval '1 hour')`,
@@ -102,15 +129,26 @@ exports.recuperarSenha = async (req, res) => {
 
 exports.redefinirSenha = async (req, res) => {
   const { token, senha } = req.body;
-  await db.transaction(async (tx) => {
+  const { user, passkeys } = await db.transaction(async (tx) => {
     const { rows } = await tx.query(
       `UPDATE password_resets SET usado_em = now()
        WHERE token_hash = $1 AND usado_em IS NULL AND expira_em > now() RETURNING user_id`, [sha256(token)]);
     if (!rows[0]) throw new AppError('Link inválido ou expirado. Peça uma nova recuperação de senha.', 400);
     // sessao_versao + 1: quem estava logado com a senha antiga (inclusive um invasor) é desconectado
-    await tx.query('UPDATE users SET senha_hash = $2, sessao_versao = sessao_versao + 1 WHERE id = $1', [rows[0].user_id, await bcrypt.hash(senha, BCRYPT_ROUNDS)]);
+    const { rows: [conta] } = await tx.query(
+      `UPDATE users SET senha_hash = $2, sessao_versao = sessao_versao + 1 WHERE id = $1
+       RETURNING id, email, email_verificado`, [rows[0].user_id, await bcrypt.hash(senha, BCRYPT_ROUNDS)]);
+    await seguranca.invalidarLinksDeSenha(tx, conta.id);
+    // Passkey entra sem senha e sem código: se um invasor criou uma, só apagando ele sai de vez
+    const { rowCount } = await tx.query('DELETE FROM passkeys WHERE user_id = $1 RETURNING id', [conta.id]);
+    return { user: conta, passkeys: rowCount };
   });
-  res.json({ mensagem: 'Senha redefinida. Você já pode entrar com a nova senha.' });
+  await tentativas.esquecer(tentativas.chaveDoEmail(user.email));
+  await tentativas.esquecer(`2fa:${user.id}`);
+  seguranca.registrar(user.id, 'senha_redefinida', req);
+  seguranca.avisar(user, 'Sua senha foi redefinida', 'A senha da sua conta na NeuraField acabou de ser trocada pelo link de "esqueci minha senha".');
+  res.json({ mensagem: `Senha redefinida. Você já pode entrar com a nova senha.${
+    passkeys ? ' Por segurança, removemos as passkeys da conta: crie outra em Privacidade e segurança.' : ''}` });
 };
 
 /** Link do e-mail de confirmação. Não precisa estar logado (a pessoa pode abrir o link em outro aparelho). */

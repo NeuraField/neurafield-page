@@ -35,7 +35,7 @@ async function talvezLogado(req, res, next) {
 }
 
 router.post('/mensagem', limite, talvezLogado, validar(mensagem), a(async (req, res) => {
-  res.json(await suporte.responder({ ...req.body, usuario: req.user }));
+  res.json(await suporte.responder({ ...req.body, usuario: req.user, ip: req.ip }));
 }));
 
 const chamado = z.object({
@@ -48,7 +48,7 @@ const chamado = z.object({
 router.post('/chamado', limite, talvezLogado, validar(chamado), a(async (req, res) => {
   const id = await suporte.abrirChamado({ conversaId: req.body.conversaId, usuario: req.user,
     email: req.body.email, resumo: req.body.mensagem });
-  res.status(201).json({ chamado: id, mensagem: 'Recebemos! A equipe da NeuraField responde por e-mail.' });
+  res.status(201).json({ chamado: id, mensagem: 'Recebemos! A equipe da NeuraField responde no seu e-mail.' });
 }));
 
 module.exports = router;

@@ -9,7 +9,9 @@ let comum;
 before(async () => {
   t = await iniciar();
   const cad = (nome, email) => t.api('POST', '/auth/cadastro', { body: { aceiteTermos: true, nome, email, senha: 'senhaForte123' } });
-  admin = (await cad('Chefe', 'Chefe@example.com')).data;
+  await cad('Chefe', 'Chefe@example.com');
+  await t.confirmarEmail('chefe@example.com');
+  admin = (await t.api('POST', '/auth/login', { body: { email: 'chefe@example.com', senha: 'senhaForte123' } })).data;
   comum = (await cad('Bruno', 'bruno@example.com')).data;
 });
 after(async () => { await t.encerrar(); });

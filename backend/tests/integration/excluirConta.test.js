@@ -17,10 +17,11 @@ const OK = { senha: 'senhaForte123', confirmacao: 'EXCLUIR' };
 test('pede senha certa e a palavra EXCLUIR; o dono não se exclui pelo site', async () => {
   const c = await conta('quase@example.com');
   assert.equal((await excluir(c.token, { senha: 'senhaForte123' })).status, 400);
-  assert.equal((await excluir(c.token, { ...OK, senha: 'errada123' })).status, 401);
+  assert.equal((await excluir(c.token, { ...OK, senha: 'errada123' })).status, 422);
   assert.equal((await t.api('GET', '/usuarios/perfil', { token: c.token })).status, 200, 'nada foi apagado');
 
   const dono = await conta('chefe@example.com');   // ADMIN_EMAILS dos testes
+  await t.confirmarEmail('chefe@example.com');
   assert.equal((await excluir(dono.token, OK)).status, 409);
 });
 

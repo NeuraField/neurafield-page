@@ -77,7 +77,7 @@ test('pagar no site com cartão libera o NeuraManager e guarda a conta gerenciad
   assert.equal(p.status, 409);
 });
 
-test('assinatura só no cartão; pacote avulso aceita Pix, que fica pendente até o webhook', async () => {
+test('renovação automática só no cartão; pagando só o período, o Pix fica pendente até o webhook', async () => {
   const token = await conta('pix@example.com');
   const wave = await t.api('POST', '/pedidos/checkout', {
     token, body: { itens: [{ tipo: 'produto', slug: 'neurawave', ativacao: { ...BOT, redes: ['instagram', 'tiktok'] } }] } });
@@ -85,8 +85,9 @@ test('assinatura só no cartão; pacote avulso aceita Pix, que fica pendente at�
     token, body: { payment_method_id: 'pix', payer: { email: 'pix@example.com' } } });
   assert.equal(p.status, 422, 'produto mensal é cobrado automaticamente no cartão');
 
-  const pacote = await t.api('POST', '/pedidos/checkout', { token, body: { itens: [{ tipo: 'produto', slug: 'pacote-suporte' }] } });
+  const pacote = await t.api('POST', '/pedidos/checkout', { token, body: { renovacao: 'avulsa', itens: [{ tipo: 'produto', slug: 'neurasheet' }] } });
   assert.equal(pacote.data.pedido.recorrente, false);
+  assert.equal(pacote.data.pedido.itens[0].descricao, 'NeuraSheet, 1 mês');
   p = await t.api('POST', `/pedidos/${pacote.data.pedido.id}/pagar`, {
     token, body: { payment_method_id: 'pix', payer: { email: 'pix@example.com' } } });
   assert.equal(p.data.pedido.status, 'pendente');

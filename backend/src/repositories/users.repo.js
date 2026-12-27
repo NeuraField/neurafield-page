@@ -15,11 +15,11 @@ exports.findByEmail = async (email, { comSenha = false } = {}) =>
 exports.findSenhaHash = async (id) =>
   (await db.query('SELECT senha_hash FROM users WHERE id = $1', [id])).rows[0]?.senha_hash || null;
 
-exports.create = async ({ nome, email, senhaHash, termosVersao = null }) =>
+exports.create = async ({ nome, email, senhaHash, termosVersao = null, origem = null }) =>
   (await db.query(
-    `INSERT INTO users (nome, email, senha_hash, termos_aceitos_em, termos_versao)
-     VALUES ($1, $2, $3, CASE WHEN $4::text IS NULL THEN NULL ELSE now() END, $4) RETURNING ${COLUNAS}`,
-    [nome, email.toLowerCase(), senhaHash, termosVersao],
+    `INSERT INTO users (nome, email, senha_hash, termos_aceitos_em, termos_versao, origem)
+     VALUES ($1, $2, $3, CASE WHEN $4::text IS NULL THEN NULL ELSE now() END, $4, $5) RETURNING ${COLUNAS}`,
+    [nome, email.toLowerCase(), senhaHash, termosVersao, origem],
   )).rows[0];
 
 exports.updateProfile = async (id, { nome, email }) =>
@@ -48,11 +48,29 @@ exports.touchLogin = (id) => db.query('UPDATE users SET ultimo_login_em = now() 
 exports.listActive = async () =>
   (await db.query(`SELECT ${COLUNAS} FROM users WHERE ativo ORDER BY created_at DESC LIMIT 500`)).rows;
 
+/** O produto comprado ainda vale? (mesma regra em todo lugar) */
+const PRODUTO_VALE = "up.status = 'ativo' AND (up.expira_em IS NULL OR up.expira_em > now())";
+
+/** Todas as contas ativas com os produtos comprados que ainda valem (para a sincronia com a neura-api). */
+exports.listarComProdutos = async () => {
+  const [contas, produtos] = await Promise.all([
+    db.query(`SELECT ${COLUNAS} FROM users WHERE ativo`),
+    db.query(`SELECT up.user_id, p.slug, (${PRODUTO_VALE}) AS vale
+              FROM user_products up JOIN products p ON p.id = up.product_id`),
+  ]);
+  const porConta = new Map();
+  for (const p of produtos.rows) porConta.set(p.user_id, [...(porConta.get(p.user_id) || []), p]);
+  return contas.rows.map((user) => {
+    const lista = porConta.get(user.id) || [];
+    return { user, produtos: lista.filter((p) => p.vale).map((p) => p.slug), jaTeveProduto: lista.length > 0 };
+  });
+};
+
 /** Slugs dos produtos ativos do usuário (o NeuraManager libera quando há pelo menos um). */
 exports.productSlugs = async (userId) =>
   (await db.query(
     `SELECT p.slug FROM user_products up JOIN products p ON p.id = up.product_id
-     WHERE up.user_id = $1 AND up.status = 'ativo' AND (up.expira_em IS NULL OR up.expira_em > now())`,
+     WHERE up.user_id = $1 AND ${PRODUTO_VALE}`,
     [userId],
   )).rows.map((r) => r.slug);
 
@@ -74,8 +92,9 @@ exports.PLANO_TESTE = 'teste';
 const planoAtivo = (u) => u.plano !== 'gratuito' && (!u.plano_expira_em || new Date(u.plano_expira_em) > new Date());
 exports.planoAtivo = planoAtivo;
 
-/** Contas da NeuraField (OWNER_EMAILS): plano máximo e todos os produtos, sem pagar. */
-exports.ehProprietario = (u) => require('../config/env').OWNER_EMAILS.includes(String(u.email).toLowerCase());
+/** Contas da NeuraField (OWNER_EMAILS, com o e-mail confirmado): plano máximo e todos os produtos, sem pagar. */
+exports.ehProprietario = (u) => Boolean(u.email_verificado)
+  && require('../config/env').OWNER_EMAILS.includes(String(u.email).toLowerCase());
 
 /** Conta da NF: as de OWNER_EMAILS e a equipe (dono, admin, suporte, membro). Parceiro e colaborador não contam. */
 exports.contaDaNF = (u) => exports.ehProprietario(u) || cargos.daEquipe(u);
@@ -120,6 +139,8 @@ exports.toPublic = (u, produtos = []) => {
     foto: u.foto_url,
     role: exports.papel(u),
     emailVerificado: u.email_verificado,
+    // Conta da NF que ainda não confirmou o e-mail: o acesso da equipe só abre depois de confirmar
+    confirmarParaLiberar: cargos.faltaConfirmar(u),
     plano: daNF ? exports.PLANO_MAXIMO : u.plano,
     planoExpiraEm: daNF ? null : u.plano_expira_em,
     produtos: todos,

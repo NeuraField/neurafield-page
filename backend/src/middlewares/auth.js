@@ -56,6 +56,9 @@ async function exigirProduto(req, res, next) {
  */
 function exigirPermissao(permissao) {
   return (req, res, next) => {
+    if (cargos.faltaConfirmar(req.user)) {
+      return res.status(403).json({ erro: 'Confirme seu e-mail para abrir o painel da NF. O link vai pelo botão "Reenviar link", no aviso do topo do site.' });
+    }
     const perms = cargos.permissoesDe(req.user);
     if (permissao ? !perms.includes(permissao) : !perms.length) return res.status(403).json({ erro: 'Acesso negado' });
     if (require('../config/env').isProd && !req.user.two_factor_ativo) {

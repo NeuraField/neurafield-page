@@ -9,7 +9,7 @@ const limite = require('../middlewares/rateLimit');
 router.use(autenticar);
 router.get('/perfil', a(c.perfil));
 router.patch('/perfil', validar(s.atualizarPerfil), a(c.atualizarPerfil));
-router.put('/senha', validar(s.trocarSenha), a(c.trocarSenha));
+router.put('/senha', limite.auth, validar(s.trocarSenha), a(c.trocarSenha));
 router.post('/teste-gratis', a(c.comecarTeste));
 router.post('/verificar-email/reenviar', a(c.reenviarConfirmacao));
 router.put('/preferencias', validar(s.preferencias), a(c.salvarPreferencias));

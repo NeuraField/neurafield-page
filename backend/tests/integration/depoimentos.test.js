@@ -7,6 +7,7 @@ let dono;
 before(async () => {
   t = await require('../helpers/setup').iniciar();
   dono = await conta('chefe@example.com');   // ADMIN_EMAILS dos testes = dono
+  await t.confirmarEmail('chefe@example.com');
 });
 after(async () => { await t.encerrar(); });
 

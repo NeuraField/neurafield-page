@@ -21,18 +21,23 @@ exports.resumo = async (req, res) => {
 };
 
 exports.iniciar2fa = async (req, res) => {
-  res.json(await seg.iniciar2fa(req.user));
+  res.json(await seg.iniciar2fa(req.user, req.body.senha));
 };
 
 exports.confirmar2fa = async (req, res) => {
   const codigos = await seg.confirmar2fa(req.user, req.body.codigo);
   seg.registrar(req.user.id, '2fa_ligado', req);
-  res.json({ mensagem: 'Verificação em duas etapas ligada.', codigos });
+  seg.avisar(req.user, 'Verificação em duas etapas ligada', 'A partir de agora, entrar na sua conta pede também o código do app autenticador.');
+  // Quem tinha entrado só com a senha sai: agora precisa do código também
+  const { rows } = await seg.sairDeTodos(req.user.id);
+  res.json({ mensagem: 'Verificação em duas etapas ligada.', codigos,
+    token: tokenService.gerar({ id: req.user.id, sessao_versao: rows[0].sessao_versao }) });
 };
 
 exports.desligar2fa = async (req, res) => {
   await seg.desligar2fa(req.user, req.body.senha, req.body.codigo);
   seg.registrar(req.user.id, '2fa_desligado', req);
+  seg.avisar(req.user, 'Verificação em duas etapas desligada', 'Sua conta voltou a pedir só a senha para entrar.');
   res.json({ mensagem: 'Verificação em duas etapas desligada.' });
 };
 
@@ -43,10 +48,15 @@ exports.novosCodigos = async (req, res) => {
 };
 
 exports.listarPasskeys = async (req, res) => res.json(await seg.listarPasskeys(req.user.id));
-exports.opcoesPasskey = async (req, res) => res.json(await seg.opcoesRegistro(req.user));
+/** A senha é conferida aqui; o desafio que sai daqui (uso único, 5 minutos) é o que libera o passo seguinte. */
+exports.opcoesPasskey = async (req, res) => {
+  await seg.confirmarDono(req.user, req.body);
+  res.json(await seg.opcoesRegistro(req.user));
+};
 exports.registrarPasskey = async (req, res) => {
   const lista = await seg.registrarPasskey(req.user, req.body.desafioId, req.body.resposta, req.body.nome);
   seg.registrar(req.user.id, 'passkey_criada', req);
+  seg.avisar(req.user, 'Nova passkey na sua conta', 'Uma passkey foi criada: com ela dá para entrar na sua conta sem digitar a senha.');
   res.status(201).json(lista);
 };
 exports.removerPasskey = async (req, res) => {
@@ -66,7 +76,9 @@ exports.sairDeTodos = async (req, res) => {
 exports.exportar = async (req, res) => {
   const dados = await seg.montarExportacao(req.user);
   seg.registrar(req.user.id, 'dados_exportados', req);
-  res.setHeader('Content-Disposition', `attachment; filename="neurafield-meus-dados-${new Date().toISOString().slice(0, 10)}.json"`);
+  // "sem-produtos" no nome: a tela avisa que faltou uma parte (a neura-api não respondeu agora)
+  const falta = dados.neuraflow?.erro ? '-sem-produtos' : '';
+  res.setHeader('Content-Disposition', `attachment; filename="neurafield-meus-dados-${new Date().toISOString().slice(0, 10)}${falta}.json"`);
   res.json(dados);
 };
 
@@ -79,7 +91,7 @@ exports.criarBackup = async (req, res) => {
   if (rows[0].n >= 5) throw new AppError('Você já fez 5 backups hoje. Tente amanhã.', 429);
   const b = await seg.criarBackup(req.user, 'manual');
   seg.registrar(req.user.id, 'backup_criado', req);
-  res.status(201).json({ id: b.id, origem: b.origem, tamanho: b.tamanho, criadoEm: b.created_at });
+  res.status(201).json({ id: b.id, origem: b.origem, tamanho: b.tamanho, parcial: b.parcial, criadoEm: b.created_at });
 };
 
 exports.baixarBackup = async (req, res) => {

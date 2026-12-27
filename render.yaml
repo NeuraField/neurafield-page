@@ -1,5 +1,9 @@
 # Blueprint do Render — New → Blueprint → escolha este repositório.
 # As variáveis com "sync: false" são pedidas na hora (cole os valores do Neon e do Mercado Pago).
+#
+# CUIDADO: o Render relê este arquivo a cada push que muda ele e, onde houver "value:", troca o que está no painel pelo
+# que está aqui. Por isso os endereços do site são "sync: false": quem manda é o painel (serviço → Environment).
+# Variável "sync: false" acrescentada depois NÃO é pedida: precisa ser criada à mão no painel.
 services:
   - type: web
     name: neurafield-api
@@ -8,8 +12,8 @@ services:
     region: virginia
     plan: free
     buildCommand: npm ci --omit=dev
-    startCommand: npm start          # roda as migrations e sobe a API
-    healthCheckPath: /health
+    startCommand: npm start          # abre a porta e roda as migrations
+    healthCheckPath: /health         # não consulta o banco; para testar o banco, abra /health/banco
     envVars:
       - key: NODE_ENV
         value: production
@@ -23,10 +27,10 @@ services:
         value: 7d
       - key: EMAIL_CHECK_MX
         value: "true"
-      - key: CORS_ORIGIN            # site + NeuraMetrics, separados por vírgula (acrescente o endereço da NeuraMetrics)
-        value: https://neurafield-plataform.vercel.app
-      - key: FRONTEND_URL
-        value: https://neurafield-plataform.vercel.app
+      - key: CORS_ORIGIN            # https://neurafield.com.br e, se estiver no ar, o endereço da NeuraMetrics (separados por vírgula)
+        sync: false
+      - key: FRONTEND_URL           # https://neurafield.com.br (os links dos e-mails e as passkeys saem daqui)
+        sync: false
       - key: API_PUBLIC_URL
         value: https://neurafield-api-fc01.onrender.com
       - key: MP_ACCESS_TOKEN
@@ -43,8 +47,8 @@ services:
         sync: false
       - key: RESEND_API_KEY         # resend.com → API Keys (envio de e-mails)
         sync: false
-      - key: EMAIL_FROM
-        value: NeuraField <onboarding@resend.dev>
+      - key: EMAIL_FROM             # remetente do domínio verificado no Resend. Ex.: NeuraField <contato@neurafield.com.br>
+        sync: false
       - key: CHAVE_CIFRA            # criptografa o 2FA; gerada sozinha. NUNCA troque depois de ter usuários com 2FA
         generateValue: true
       - key: OWNER_EMAILS           # contas da NF: plano máximo e todos os produtos de graça

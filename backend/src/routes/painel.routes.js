@@ -34,7 +34,7 @@ router.get('/', fin, a(async (req, res) => {
   const listaMeses = Array.from({ length: meses }, (_, i) => chaveMes(mesesAtras(meses - 1 - i)));
 
   const [clientes, produtos, receita, despesas, tickets] = await Promise.all([
-    db.query('SELECT id, nome, email, plano, plano_expira_em, created_at, ativo FROM users'),
+    db.query('SELECT id, nome, email, email_verificado, cargo, plano, plano_expira_em, created_at, ativo FROM users'),
     db.query(`SELECT up.user_id, p.slug FROM user_products up JOIN products p ON p.id = up.product_id
               WHERE up.status = 'ativo' AND (up.expira_em IS NULL OR up.expira_em > now())`),
     db.query(`SELECT to_char(date_trunc('month', pago_em), 'YYYY-MM') AS mes, sum(total_centavos)::bigint AS total,
@@ -60,13 +60,17 @@ router.get('/', fin, a(async (req, res) => {
     if (m in novosPorMes) novosPorMes[m] += 1;
   }
 
-  // Receita recorrente estimada (MRR): planos ativos + produtos avulsos ativos
+  // Receita recorrente estimada (MRR): planos ativos + produtos avulsos ativos. Dono, equipe e parceiros não pagam.
+  const SO_CLIENTES = 'u.ativo AND u.cargo IS NULL AND lower(u.email) <> ALL($1::text[])';
+  const donos = [...env.ADMIN_EMAILS, ...env.OWNER_EMAILS];
   const { rows: mrr } = await db.query(`
     SELECT COALESCE(sum(p.preco_mensal_centavos), 0)::bigint AS planos FROM users u JOIN plans p ON p.slug = u.plano
-    WHERE u.ativo AND u.plano <> 'gratuito' AND (u.plano_expira_em IS NULL OR u.plano_expira_em > now())`);
+    WHERE ${SO_CLIENTES} AND u.plano <> 'gratuito' AND (u.plano_expira_em IS NULL OR u.plano_expira_em > now())`, [donos]);
   const { rows: mrrProd } = await db.query(`
     SELECT COALESCE(sum(pr.preco_centavos), 0)::bigint AS produtos FROM user_products up JOIN products pr ON pr.id = up.product_id
-    WHERE up.status = 'ativo' AND (up.expira_em IS NULL OR up.expira_em > now()) AND pr.recorrencia = 'mensal'`);
+      JOIN users u ON u.id = up.user_id
+    WHERE ${SO_CLIENTES} AND up.status = 'ativo' AND (up.expira_em IS NULL OR up.expira_em > now()) AND pr.recorrencia = 'mensal'`,
+  [donos]);
 
   // Consumo de IA (neura-api) e custo estimado
   let ia = { por_mes: [], maiores_do_mes: [], creditos_por_usd: 250, indisponivel: false };
@@ -115,6 +119,44 @@ router.get('/', fin, a(async (req, res) => {
         email: porId.get(m.user_id)?.email || '—', custoCentavos: Math.round(usd(m.creditos) * env.COTACAO_DOLAR * 100) })),
     },
     suporte: Object.fromEntries(tickets.rows.map((t) => [t.status, t.n])),
+  });
+}));
+
+// ─── Clientes: quem está em teste primeiro (é quem mais precisa de um contato) ───
+const POR_PAGINA = 25;
+const EM_TESTE = "u.plano = 'teste' AND u.plano_expira_em > now()";
+const COM_PLANO = "u.plano NOT IN ('gratuito', 'teste') AND (u.plano_expira_em IS NULL OR u.plano_expira_em > now())";
+const FILTROS = {
+  todos: 'true', teste: EM_TESTE, plano: COM_PLANO,
+  teste_acabou: "u.teste_usado_em IS NOT NULL AND NOT (u.plano <> 'gratuito' AND (u.plano_expira_em IS NULL OR u.plano_expira_em > now()))",
+};
+const consultaClientes = z.object({
+  busca: z.string().trim().max(120).default(''),
+  filtro: z.enum(Object.keys(FILTROS)).default('todos'),
+  pagina: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+
+router.get('/clientes', exigirPermissao('usuarios'), validar(consultaClientes, 'query'), a(async (req, res) => {
+  const { busca, filtro, pagina } = req.valid.query;
+  const { rows } = await db.query(
+    `SELECT u.id, u.nome, u.email, u.email_verificado, u.cargo, u.plano, u.plano_expira_em, u.teste_usado_em,
+            u.created_at, u.ultimo_login_em, u.origem, (count(*) OVER ())::int AS total,
+            ARRAY(SELECT p.slug FROM user_products up JOIN products p ON p.id = up.product_id
+                  WHERE up.user_id = u.id AND up.status = 'ativo' AND (up.expira_em IS NULL OR up.expira_em > now())) AS comprados
+     FROM users u
+     WHERE u.ativo AND ${FILTROS[filtro]}
+       AND ($1 = '' OR strpos(lower(u.nome), lower($1)) > 0 OR strpos(u.email, lower($1)) > 0 OR u.origem = lower($1))
+     ORDER BY (${EM_TESTE}) DESC, CASE WHEN ${EM_TESTE} THEN u.plano_expira_em END, u.created_at DESC
+     LIMIT ${POR_PAGINA} OFFSET $2`, [busca, (pagina - 1) * POR_PAGINA]);
+  res.json({
+    total: rows[0]?.total || 0, pagina, porPagina: POR_PAGINA,
+    itens: rows.map((u) => {
+      const p = users.toPublic(u, u.comprados);
+      return { id: u.id, nome: u.nome, email: u.email, emailVerificado: u.email_verificado, plano: u.plano,
+        nivel: p.nivel, produtos: p.produtos, equipe: p.equipe?.nome || null, testeTerminaEm: p.teste?.expiraEm || null,
+        testeUsado: p.testeUsado, acesso: p.temAcessoManager, expiraEm: p.planoExpiraEm, criadoEm: u.created_at,
+        ultimoLogin: u.ultimo_login_em, origem: u.origem };
+    }),
   });
 }));
 
@@ -196,10 +238,10 @@ const equipe = exigirPermissao('equipe');
 
 router.get('/equipe', equipe, a(async (req, res) => {
   const { rows } = await db.query(
-    `SELECT id, nome, email, cargo, role, two_factor_ativo, ultimo_login_em FROM users
+    `SELECT id, nome, email, email_verificado, cargo, role, two_factor_ativo, ultimo_login_em FROM users
      WHERE ativo AND (cargo IS NOT NULL OR lower(email) = ANY($1)) ORDER BY nome`, [env.ADMIN_EMAILS]);
   res.json({
-    membros: rows.map((u) => ({ id: u.id, nome: u.nome, email: u.email, cargo: cargos.cargoDe(u),
+    membros: rows.filter((u) => cargos.cargoDe(u)).map((u) => ({ id: u.id, nome: u.nome, email: u.email, cargo: cargos.cargoDe(u),
       doisFatores: u.two_factor_ativo, ultimoLogin: u.ultimo_login_em })),
     cargos: Object.entries(cargos.CARGOS).map(([id, c]) => ({ id, ...c, atribuivel: id !== 'dono' })),
     permissoes: cargos.PERMISSOES,
@@ -214,6 +256,8 @@ router.put('/equipe', equipe, validar(z.object({
   const alvo = await users.findByEmail(req.body.email);
   if (!alvo) throw new AppError('Não há conta com esse e-mail. A pessoa precisa criar a conta primeiro.', 404, 'email');
   if (cargos.cargoDe(alvo) === 'dono') throw new AppError('O dono é definido no servidor (ADMIN_EMAILS), não pelo site.', 409);
+  // Sem confirmação não dá para saber se a conta é mesmo da pessoa: outro pode ter se cadastrado com o e-mail dela
+  if (!alvo.email_verificado) throw new AppError('Essa pessoa ainda não confirmou o e-mail. Peça para ela confirmar e tente de novo.', 409, 'email');
   await db.query('UPDATE users SET cargo = $2 WHERE id = $1', [alvo.id, req.body.cargo]);
   require('../services/seguranca.service').registrar(alvo.id, 'cargo_alterado', req).catch(() => {});
   res.json({ ok: true });

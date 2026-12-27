@@ -13,6 +13,7 @@ const falsa = http.createServer((req, res) => {
   req.on('end', () => {
     const corpo = Buffer.concat(partes).toString();
     recebidos.push({ metodo: req.method, url: req.url, headers: req.headers, corpo });
+    if (req.url === '/v1/bot/chave-errada') { res.writeHead(401); return res.end('{}'); }
     if (req.url.startsWith('/v1/sheet/relatorio')) {
       res.writeHead(200, { 'Content-Type': 'application/vnd.ms-excel', 'Content-Disposition': 'attachment; filename="r.xlsx"' });
       return res.end(Buffer.from([1, 2, 3]));
@@ -54,8 +55,16 @@ test('sem login: 401; sem compra: 403', async () => {
   assert.equal(recebidos.length, 0);
 });
 
+test('e-mail da NeuraField sem confirmar: entra na conta, mas sem os produtos', async () => {
+  const { usuario } = await conta('Dona@Example.com', { confirmado: false });
+  assert.equal(usuario.proprietario, false);
+  assert.equal(usuario.temAcessoManager, false);
+  assert.equal(usuario.confirmarParaLiberar, true, 'a tela sabe que falta confirmar');
+});
+
 test('conta da NeuraField tem plano máximo e todos os produtos, sem pagar', async () => {
-  const { usuario } = await conta('Dona@Example.com');
+  await t.db.query("UPDATE users SET email_verificado = true WHERE email = 'dona@example.com'");
+  const { usuario } = (await t.api('POST', '/auth/login', { body: { email: 'dona@example.com', senha: 'senhaForte123' } })).data;
   assert.equal(usuario.plano, 'core');
   assert.equal(usuario.proprietario, true);
   assert.equal(usuario.temAcessoManager, true);
@@ -83,6 +92,31 @@ test('repassa JSON com a chave de serviço e o id do usuário', async () => {
   assert.equal((await t.api('GET', '/neuraflow/preferencias/outro', { token })).status, 404);
 });
 
+/** fetch() limpa o '..' antes de mandar; http.request manda o caminho como está (igual ao curl --path-as-is). */
+const cru = (caminho, token) => new Promise((resolve, reject) => {
+  const u = new URL(t.url('/'));
+  http.request({ host: u.hostname, port: u.port, path: caminho, method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }, (r) => { r.resume(); resolve(r.statusCode); })
+    .on('error', reject).end('{}');
+});
+
+test("caminho com '..' (em qualquer forma) nunca chega na neura-api", async () => {
+  const { token } = (await t.api('POST', '/auth/login', { body: { email: 'dona@example.com', senha: 'senhaForte123' } })).data;
+  recebidos.length = 0;
+  for (const c of ['/neuraflow/sheet/../admin/contas', '/neuraflow/sheet/%2e%2e/admin/contas', '/neuraflow/sheet/.%2E/admin/contas',
+    '/neuraflow/sheet\\..\\admin/contas', '/neuraflow/sheet/..\\admin/contas', '/neuraflow/sheet/%5c..%5cadmin/contas',
+    '/neuraflow/sheet/..%2fadmin/contas', '/neuraflow/sheet/./../bot/config', '/neuraflow/bot/x/../../admin/consumo']) {
+    assert.equal(await cru(c, token), 404, c);
+  }
+  assert.equal(recebidos.length, 0);
+  assert.equal(await cru('/neuraflow/bot/conversas/whatsapp%3A5511999', token), 200, 'id de conversa com caractere codificado continua valendo');
+});
+
+test('chave de serviço errada entre os servidores não desloga o cliente (502, não 401)', async () => {
+  const { token } = (await t.api('POST', '/auth/login', { body: { email: 'dona@example.com', senha: 'senhaForte123' } })).data;
+  assert.equal((await t.api('GET', '/neuraflow/bot/chave-errada', { token })).status, 502);
+});
+
 test('repassa upload (multipart) e devolve o arquivo do relatório', async () => {
   const { token } = (await t.api('POST', '/auth/login', { body: { email: 'dona@example.com', senha: 'senhaForte123' } })).data;
   const form = new FormData();
@@ -98,6 +132,25 @@ test('repassa upload (multipart) e devolve o arquivo do relatório', async () =>
   assert.match(ultimo.headers['content-type'], /^multipart\/form-data; boundary=/);
   assert.match(ultimo.corpo, /filename="vendas.csv"/);
   assert.match(ultimo.corpo, /1,2/);
+});
+
+test('planilha grande salva pelo editor passa inteira; acima de 10 MB é recusada; outras rotas seguem com 1 MB', async () => {
+  const { token } = (await t.api('POST', '/auth/login', { body: { email: 'dona@example.com', senha: 'senhaForte123' } })).data;
+  const corpo = (mb) => ({ colunas: ['a'], linhas: Array.from({ length: mb }, () => ['x'.repeat(1024 * 1024)]), versao: 3 });
+  let r = await t.api('PUT', '/neuraflow/sheet/planilhas/abc', { token, body: corpo(3) });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(JSON.parse(recebidos.at(-1).corpo), corpo(3));
+  assert.match(recebidos.at(-1).headers['content-type'], /^application\/json/);
+  assert.equal((await t.api('PUT', '/neuraflow/sheet/planilhas/abc', { body: corpo(1) })).status, 401, 'sem login não chega nos produtos');
+
+  recebidos.length = 0;
+  r = await t.api('PUT', '/neuraflow/sheet/planilhas/abc', { token, body: corpo(12) });
+  assert.equal(r.status, 413);
+  assert.match(r.data.erro, /10 MB/);
+  r = await t.api('PUT', '/neuraflow/bot/config', { token, body: corpo(2) });
+  assert.equal(r.status, 413);
+  assert.match(r.data.erro, /grande demais/);
+  assert.equal(recebidos.length, 0);
 });
 
 // ─── Teste grátis do Core ───────────────────────────────────

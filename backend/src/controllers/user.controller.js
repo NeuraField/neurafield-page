@@ -3,6 +3,9 @@ const bcrypt = require('bcryptjs');
 const users = require('../repositories/users.repo');
 const { validarEmail } = require('../services/emailDomain.service');
 const { BCRYPT_ROUNDS } = require('./auth.controller');
+const db = require('../db');
+const seguranca = require('../services/seguranca.service');
+const tokenService = require('../services/token.service');
 const AppError = require('../utils/AppError');
 
 const publico = async (u) => users.toPublic(u, await users.productSlugs(u.id));
@@ -14,6 +17,9 @@ exports.perfil = async (req, res) => {
 exports.atualizarPerfil = async (req, res) => {
   let { email } = req.body;
   if (email && email !== req.user.email) {
+    // Quem troca o e-mail passa a poder criar uma senha nova: só o dono da conta pode
+    if (!req.body.senha) throw new AppError('Para trocar o e-mail, digite sua senha.', 422, 'senha');
+    await seguranca.confirmarDono(req.user, req.body);
     const v = await validarEmail(email);
     if (!v.ok) throw new AppError(v.motivo, 422);
     if (await users.findByEmail(v.email)) throw new AppError('Este e-mail já está em uso.', 409);
@@ -22,6 +28,10 @@ exports.atualizarPerfil = async (req, res) => {
   const atualizado = await users.updateProfile(req.user.id, { nome: req.body.nome, email });
   // E-mail novo volta a ser "não confirmado": manda o link para o endereço novo
   if (email && email !== req.user.email) {
+    await seguranca.invalidarLinksDeSenha(db, req.user.id);
+    seguranca.registrar(req.user.id, 'email_trocado', req);
+    // Vai para o endereço ANTIGO: é ele que a pessoa ainda lê se não foi ela que trocou
+    seguranca.avisar(req.user, 'O e-mail da sua conta mudou', `O novo endereço é ${email}. Se não foi você, responda este e-mail para a nossa equipe ajudar.`);
     require('../services/verificacao.service').enviar(atualizado)
       .catch((err) => console.error(`📧 [email] confirmação: ${err.message}`));
   }
@@ -54,14 +64,15 @@ exports.reenviarConfirmacao = async (req, res) => {
 };
 
 exports.trocarSenha = async (req, res) => {
-  const hash = await users.findSenhaHash(req.user.id);
-  if (!(await bcrypt.compare(req.body.atual, hash))) throw new AppError('Senha atual incorreta.', 401);
+  await seguranca.confereSenha(req.user.id, req.body.atual);
   await users.updatePassword(req.user.id, await bcrypt.hash(req.body.nova, BCRYPT_ROUNDS));
-  const seguranca = require('../services/seguranca.service');
+  await seguranca.invalidarLinksDeSenha(db, req.user.id);
   seguranca.registrar(req.user.id, 'senha_trocada', req);
-  if (req.body.sairDosOutros) {
+  seguranca.avisar(req.user, 'Sua senha foi trocada', 'A senha da sua conta na NeuraField acabou de ser trocada.');
+  // Por padrão os outros aparelhos saem: quem troca a senha quase sempre quer tirar alguém
+  if (req.body.sairDosOutros !== false) {
     const { rows } = await seguranca.sairDeTodos(req.user.id);
-    const token = require('../services/token.service').gerar({ id: req.user.id, sessao_versao: rows[0].sessao_versao });
+    const token = tokenService.gerar({ id: req.user.id, sessao_versao: rows[0].sessao_versao });
     return res.json({ mensagem: 'Senha atualizada. Os outros aparelhos foram desconectados.', token });
   }
   res.json({ mensagem: 'Senha atualizada.' });
@@ -82,7 +93,6 @@ exports.listar = async (req, res) => {
  */
 exports.comecarTeste = async (req, res) => {
   const env = require('../config/env');
-  const db = require('../db');
   const u = req.user;
   if (!env.TESTE_DIAS) throw new AppError('O teste grátis não está disponível agora.', 404);
   if (users.contaDaNF(u)) throw new AppError('Sua conta da NeuraField já tem o Core.', 409);

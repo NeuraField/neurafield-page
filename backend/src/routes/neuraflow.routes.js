@@ -22,9 +22,11 @@ const router = require('express').Router();
 const { rateLimit } = require('express-rate-limit');
 const env = require('../config/env');
 const users = require('../repositories/users.repo');
+const neuraflow = require('../services/neuraflow.service');
+const despertador = require('../services/despertador.service');
 const { autenticar } = require('../middlewares/auth');
 
-const MAX_UPLOAD = 21 * 1024 * 1024;   // a neura-api aceita até 20 MB por planilha
+const MAX_UPLOAD = 11 * 1024 * 1024;   // a neura-api aceita até 10 MB por planilha (o resto é a embalagem do envio)
 const PRODUTO = { bot: 'neurabot', sheet: 'neurasheet', wave: 'neurawave' };
 // Cabeçalhos da resposta da neura-api que repassamos ao navegador
 const REPASSAR = ['content-type', 'content-disposition'];
@@ -54,17 +56,26 @@ function destino(caminho) {
   return PRODUTO[primeiro] || ['preferencias', 'metricas', 'conectar', 'canais', 'uso', 'neura'].includes(primeiro) ? `/v1${caminho}` : null;
 }
 
+/**
+ * O caminho tem de chegar na neura-api exatamente como foi conferido aqui. Um '..' (ou a forma codificada dele) passaria
+ * na conferência do produto e, ao montar o endereço, viraria outra rota, inclusive as de administração.
+ */
+function caminhoSeguro(alvo) {
+  if (/\\|%2e|%2f|%5c/i.test(alvo)) return false;
+  try { return new URL(alvo, env.NEURAFLOW_URL).pathname === alvo; } catch { return false; }
+}
+
 router.use(autenticar, limite);
 
 router.all('/*', async (req, res, next) => {
   try {
     const exigido = produtoExigido(req.path);
     const alvo = destino(req.path);
-    if (exigido === false || !alvo) return res.status(404).json({ erro: 'Rota não encontrada.' });
+    if (exigido === false || !alvo || !caminhoSeguro(alvo)) return res.status(404).json({ erro: 'Rota não encontrada.' });
 
-    const publico = users.toPublic(req.user, await users.productSlugs(req.user.id));
-    const { produtos } = publico;
-    const liberado = exigido ? produtos.includes(exigido) : produtos.some((p) => users.PRODUTOS_NEURAFLOW.includes(p));
+    const comprados = await users.productSlugs(req.user.id);
+    const { produtos } = neuraflow.acesso(req.user, comprados);
+    const liberado = exigido ? produtos.includes(exigido) : produtos.length > 0;
     if (!liberado) {
       return res.status(403).json({ erro: 'Este produto é liberado depois da compra no NeuraPlace.' });
     }
@@ -73,22 +84,17 @@ router.all('/*', async (req, res, next) => {
     }
 
     const tipo = req.headers['content-type'] || '';
-    const multipart = tipo.startsWith('multipart/form-data');
-    if (multipart && Number(req.headers['content-length'] || 0) > MAX_UPLOAD) {
-      return res.status(413).json({ erro: 'Arquivo maior que 20 MB.' });
+    // Upload e planilha salva pelo editor: o corpo não foi lido pelo express.json (app.js), então segue o fluxo como veio
+    const direto = tipo.startsWith('multipart/form-data') || (req.method === 'PUT' && req.body === undefined);
+    if (direto && Number(req.headers['content-length'] || 0) > MAX_UPLOAD) {
+      return res.status(413).json({ erro: 'Arquivo maior que 10 MB.' });
     }
 
-    const headers = {
-      'X-NF-Chave-Servico': env.NEURAFLOW_CHAVE_SERVICO || 'dev-chave-servico-nao-use-em-producao',
-      'X-NF-Usuario': req.user.id,
-      'X-NF-Plano': users.planoNeuraflow(req.user),
-      'X-NF-Produtos': produtos.filter((p) => users.PRODUTOS_NEURAFLOW.includes(p)).join(','),
-    };
+    const headers = neuraflow.cabecalhos(req.user, comprados);
     let body;
     if (!['GET', 'HEAD', 'DELETE'].includes(req.method)) {
-      if (multipart) {
-        // Upload (NeuraSheet): o corpo não foi lido pelo express.json, então repassamos o fluxo como veio.
-        headers['Content-Type'] = tipo;
+      if (direto) {
+        headers['Content-Type'] = tipo || 'application/json';
         body = req;
       } else {
         headers['Content-Type'] = 'application/json';
@@ -107,6 +113,16 @@ router.all('/*', async (req, res, next) => {
       console.error('❌ neura-api fora do ar:', err.message);
       return res.status(503).json({ erro: 'Os produtos NeuraFlow estão fora do ar no momento. Tente em instantes.' });
     }
+
+    neuraflow.marcarAcordada();
+    // 401 daqui é a chave de serviço errada entre os dois servidores, não o login do cliente: não pode deslogar ninguém
+    if (resposta.status === 401) {
+      console.error('❌ neura-api recusou a chave de serviço (NEURAFLOW_CHAVE_SERVICO diferente de NEURA_CHAVE_SERVICO).');
+      return res.status(502).json({ erro: 'Os produtos estão com um problema do nosso lado. Tente de novo mais tarde.' });
+    }
+
+    // Post agendado, remarcado ou cancelado: refaz a hora de acordar a neura-api
+    if (resposta.ok && req.method !== 'GET' && req.path.startsWith('/wave/posts')) despertador.mudou();
 
     res.status(resposta.status);
     for (const h of REPASSAR) {

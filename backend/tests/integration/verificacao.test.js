@@ -69,7 +69,7 @@ test('trocar de e-mail desconfirma, e o link do e-mail antigo não confirma o no
   const linkAntigo = await verificacao.criarToken(usuario);
   await t.db.query('UPDATE users SET email_verificado = true WHERE id = $1', [usuario.id]);
 
-  let r = await t.api('PATCH', '/usuarios/perfil', { token, body: { email: 'novo@example.com' } });
+  let r = await t.api('PATCH', '/usuarios/perfil', { token, body: { email: 'novo@example.com', senha: 'senhaForte123' } });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.usuario.emailVerificado, false);
 

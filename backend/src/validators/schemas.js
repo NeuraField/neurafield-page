@@ -17,6 +17,8 @@ const nome = z.string({ error: 'Nome é obrigatório' }).trim()
 exports.cadastro = z.object({
   nome, email, senha: senhaForte,
   aceiteTermos: z.literal(true, { error: 'Para criar a conta, aceite os Termos de Uso e a Política de Privacidade' }),
+  // Link de indicação (?de=ana). Um valor estranho não pode impedir o cadastro: vira "sem origem"
+  origem: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,30}$/).optional().catch(undefined),
 });
 
 exports.login = z.object({ email, senha: z.string({ error: 'Senha é obrigatória' }).min(1, 'Senha é obrigatória').max(128) });
@@ -30,6 +32,7 @@ exports.login2fa = z.object({ etapa: z.string().min(20).max(1000), codigo: codig
 exports.confirmar2fa = z.object({ codigo: codigo2fa });
 exports.desligar2fa = z.object({ senha: senhaAtual, codigo: codigo2fa });
 exports.soSenha = z.object({ senha: senhaAtual });
+exports.confirmarDono = z.object({ senha: senhaAtual, codigo: z.string().trim().max(20).optional() });
 exports.excluirConta = z.object({
   senha: senhaAtual,
   codigo: z.string().trim().max(20).optional(),
@@ -50,7 +53,9 @@ exports.foto = z.object({
     .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/, 'Envie uma imagem JPG, PNG ou WebP.'),
 }).strict();
 
-exports.atualizarPerfil = z.object({ nome: nome.optional(), email: email.optional() })
+// Trocar o e-mail pede a senha (e o código, com a verificação em duas etapas ligada); trocar só o nome, não
+exports.atualizarPerfil = z.object({ nome: nome.optional(), email: email.optional(),
+  senha: z.string().max(128).optional(), codigo: z.string().trim().max(20).optional() })
   .refine((d) => d.nome || d.email, 'Nada para atualizar');
 
 exports.trocarSenha = z.object({ atual: z.string().min(1, 'Informe a senha atual'), nova: senhaForte,

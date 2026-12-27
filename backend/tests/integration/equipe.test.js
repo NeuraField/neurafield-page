@@ -6,17 +6,36 @@ let t;
 let dono;
 before(async () => {
   t = await require('../helpers/setup').iniciar();
-  dono = await conta('chefe@example.com');   // ADMIN_EMAILS dos testes = dono
+  dono = await conta('chefe@example.com', { confirmado: false });   // ADMIN_EMAILS dos testes = dono
 });
 after(async () => { await t.encerrar(); });
 
-async function conta(email) {
+async function conta(email, { confirmado = true } = {}) {
   const r = await t.api('POST', '/auth/cadastro', { body: { aceiteTermos: true, nome: 'Pessoa', email, senha: 'senhaForte123' } });
   assert.equal(r.status, 201, JSON.stringify(r.data));
+  if (confirmado) await t.confirmarEmail(email);
   return r.data;
 }
 const darCargo = (email, cargo) => t.api('PUT', '/nf-painel/equipe', { token: dono.token, body: { email, cargo } });
 const perfil = async (token) => (await t.api('GET', '/usuarios/perfil', { token })).data.usuario;
+
+test('e-mail de dono sem confirmar: entra na conta, mas não é dono e fica sabendo o que falta', async () => {
+  const u = await perfil(dono.token);
+  assert.equal(u.equipe, null);
+  assert.equal(u.role, 'user');
+  assert.equal(u.confirmarParaLiberar, true);
+  const r = await t.api('GET', '/nf-painel/equipe', { token: dono.token });
+  assert.equal(r.status, 403);
+  assert.match(r.data.erro, /Confirme seu e-mail/);
+  await t.confirmarEmail('chefe@example.com');
+});
+
+test('cargo só para quem confirmou o e-mail', async () => {
+  await conta('semconfirmar@example.com', { confirmado: false });
+  const r = await darCargo('semconfirmar@example.com', 'admin');
+  assert.equal(r.status, 409);
+  assert.match(r.data.erro, /não confirmou o e-mail/);
+});
 
 test('dono vem do ADMIN_EMAILS e tem todas as permissões', async () => {
   const u = await perfil(dono.token);
@@ -25,6 +44,20 @@ test('dono vem do ADMIN_EMAILS e tem todas as permissões', async () => {
   const r = await t.api('GET', '/nf-painel/equipe', { token: dono.token });
   assert.equal(r.status, 200);
   assert.ok(r.data.membros.some((m) => m.email === 'chefe@example.com' && m.cargo === 'dono'));
+});
+
+test('receita recorrente do painel soma só cliente: plano do dono e da equipe fica de fora', async () => {
+  const receita = async () => (await t.api('GET', '/nf-painel', { token: dono.token })).data.receita.mrr;
+  const antes = await receita();
+  const daEquipe = await conta('daequipe@example.com');
+  const cliente = await conta('cliente.pagante@example.com');
+  assert.equal((await darCargo('daequipe@example.com', 'suporte')).status, 200);
+  await t.db.query("UPDATE users SET plano = 'core' WHERE id = ANY($1)", [[dono.usuario.id, daEquipe.usuario.id]]);
+  assert.equal(await receita(), antes, 'conta da NF não é receita');
+  await t.db.query("UPDATE users SET plano = 'essencial' WHERE id = $1", [cliente.usuario.id]);
+  const { rows: [p] } = await t.db.query("SELECT preco_mensal_centavos FROM plans WHERE slug = 'essencial'");
+  assert.equal(await receita(), antes + Number(p.preco_mensal_centavos));
+  await t.db.query("UPDATE users SET plano = 'gratuito' WHERE id = ANY($1)", [[dono.usuario.id, daEquipe.usuario.id, cliente.usuario.id]]);
 });
 
 test('admin: produtos de graça (Core) e o painel todo, menos a equipe', async () => {

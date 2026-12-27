@@ -18,6 +18,7 @@ test('métricas: só admin; pagantes, por plano e recebimentos do Mercado Pago',
   const cliente = await conta('pagante@example.com');
   assert.equal((await t.api('GET', '/nf-painel/metricas', { token: cliente.token })).status, 403);
   const admin = await conta('chefe@example.com', 'Chefe');
+  await t.confirmarEmail('chefe@example.com');
 
   // Um pedido pago do plano mais barato, feito agora
   const { rows: [plano] } = await t.db.query(

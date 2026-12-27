@@ -6,8 +6,18 @@ const mp = require('../services/mercadopago.service');
 const AppError = require('../utils/AppError');
 
 exports.checkout = async (req, res) => {
-  const { pedido, checkoutUrl } = await orders.criarCheckout(req.user, req.body.itens);
+  const { pedido, checkoutUrl } = await orders.criarCheckout(req.user, req.body.itens, { renovacao: req.body.renovacao });
   res.status(201).json({ pedido, checkoutUrl });
+};
+
+/** POST /pedidos/previa — valores e o que a compra muda na conta (troca de plano, dias que somam), sem criar pedido. */
+exports.previa = async (req, res) => {
+  res.json(await orders.previa(req.user, req.body.itens, { renovacao: req.body.renovacao }));
+};
+
+/** POST /pedidos/:id/desistir — desistência nos 7 primeiros dias: para as cobranças e abre o chamado do reembolso. */
+exports.desistir = async (req, res) => {
+  res.json({ pedido: await orders.desistir(req.user, req.valid.params.id, req.body.motivo) });
 };
 
 /** POST /pedidos/:id/pagar — formulário do Mercado Pago dentro do site (cartão, Pix, boleto). */
@@ -49,21 +59,12 @@ exports.listar = async (req, res) => {
 
 /**
  * GET /pedidos/:id?payment_id=123
- * A tela de retorno do Mercado Pago manda o payment_id. Consultamos o pagamento na API
- * para atualizar o pedido na hora — útil em localhost, onde o webhook não chega.
+ * Enquanto o pedido não está pago, conferimos no Mercado Pago (o pagamento avulso ou as cobranças da assinatura):
+ * o acesso é liberado mesmo que o aviso (webhook) se perca. A tela de retorno manda o payment_id.
  */
 exports.detalhe = async (req, res) => {
-  const { id } = req.valid.params;
   const paymentId = String(req.query.payment_id || '').trim();
-  if (paymentId && /^\d{1,20}$/.test(paymentId) && mp.configurado()) {
-    try {
-      const pagamento = await mp.buscarPagamento(paymentId);
-      if (pagamento.pedidoId === id) await orders.processarPagamento(pagamento);
-    } catch (err) {
-      console.warn('⚠️  Não foi possível consultar o pagamento', paymentId, err.message);
-    }
-  }
-  res.json({ pedido: await orders.buscarDoUsuario(req.user.id, id) });
+  res.json({ pedido: await orders.buscarDoUsuario(req.user.id, req.valid.params.id, { paymentId }) });
 };
 
 /**

@@ -136,6 +136,8 @@ function normalizarAssinatura(a) {
     statusBruto: a.status,
     assinaturaId: String(a.external_reference || '').replace(/^sub:/, '') || null,
     proximaCobranca: a.next_payment_date || null,
+    // Quanto o Mercado Pago está cobrando a cada ciclo (pode ser diferente do nosso se a troca de valor falhou)
+    valor: a.auto_recurring?.transaction_amount != null ? Math.round(Number(a.auto_recurring.transaction_amount) * 100) : null,
     initPoint: a.init_point || null,
   };
 }
@@ -179,15 +181,40 @@ async function cancelarAssinatura(id) {
   await new PreApproval(getClient()).update({ id, body: { status: 'cancelled' } });
 }
 
-/** Uma cobrança automática da assinatura (tópico subscription_authorized_payment). */
-async function buscarCobrancaAssinatura(id) {
-  const r = await fetch(`https://api.mercadopago.com/authorized_payments/${encodeURIComponent(id)}`, {
+async function lerApi(caminho, params) {
+  const r = await fetch(`https://api.mercadopago.com${caminho}${params ? `?${new URLSearchParams(params)}` : ''}`, {
     headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}` }, signal: AbortSignal.timeout(10_000),
   });
-  if (!r.ok) throw new Error(`authorized_payments ${r.status}`);
-  const c = await r.json();
-  return { id: String(c.id), preapprovalId: c.preapproval_id ? String(c.preapproval_id) : null,
-    paymentId: c.payment?.id ? String(c.payment.id) : null };
+  if (!r.ok) throw new Error(`${caminho} ${r.status}`);
+  return r.json();
+}
+
+const normalizarCobranca = (c) => ({
+  id: String(c.id), preapprovalId: c.preapproval_id ? String(c.preapproval_id) : null,
+  paymentId: c.payment?.id ? String(c.payment.id) : null, statusPagamento: c.payment?.status || null,
+  data: c.debit_date || c.date_created || null,
+});
+
+/** Uma cobrança automática da assinatura (tópico subscription_authorized_payment). */
+const buscarCobrancaAssinatura = async (id) => normalizarCobranca(await lerApi(`/authorized_payments/${encodeURIComponent(id)}`));
+
+/** Todas as cobranças de uma assinatura, da mais antiga para a mais nova (o Mercado Pago devolve no máximo 15 por vez). */
+async function listarCobrancasAssinatura(preapprovalId) {
+  const lista = [];
+  for (let offset = 0; offset < 300; offset += 15) {
+    const { results = [], paging = {} } = await lerApi('/authorized_payments/search',
+      { preapproval_id: preapprovalId, limit: '15', offset: String(offset) });
+    lista.push(...results.map(normalizarCobranca));
+    if (!results.length || offset + 15 >= (paging.total || 0)) break;
+  }
+  return lista.sort((a, b) => new Date(a.data) - new Date(b.data));
+}
+
+/** Pagamentos feitos para um pedido avulso (Pix, boleto, cartão), do mais antigo para o mais novo. */
+async function buscarPagamentosDoPedido(pedidoId) {
+  const { results = [] } = await lerApi('/v1/payments/search',
+    { external_reference: pedidoId, sort: 'date_created', criteria: 'asc', limit: '50' });
+  return results.map(normalizar);
 }
 
 /**
@@ -230,6 +257,10 @@ async function listarPagamentos(desde) {
  * Confere a assinatura do webhook (header x-signature).
  * Se MP_WEBHOOK_SECRET não estiver definido, a checagem é pulada — o pagamento ainda é
  * confirmado consultando a API, então uma notificação falsa não consegue aprovar um pedido.
+ *
+ * Sem prazo de validade de propósito: o SDK só entende o `ts` em segundos e a documentação do Mercado Pago mostra os
+ * dois formatos (segundos e milissegundos); além disso, um aviso atrasado é legítimo (eles reenviam por dias).
+ * Repetir um aviso não faz nada: o pagamento é relido na API e o processamento é idempotente.
  * @returns {boolean}
  */
 function assinaturaValida(req, dataId) {
@@ -240,7 +271,6 @@ function assinaturaValida(req, dataId) {
       xRequestId: req.headers['x-request-id'],
       dataId,
       secret: env.MP_WEBHOOK_SECRET,
-      toleranceSeconds: 10 * 60,
     });
     return true;
   } catch (err) {
@@ -267,5 +297,5 @@ function statusDoPedido(statusMp) {
 module.exports = {
   configurado, criarPreferencia, criarPagamento, buscarPagamento, assinaturaValida, statusDoPedido,
   criarAssinatura, buscarAssinatura, atualizarValorAssinatura, cancelarAssinatura, buscarCobrancaAssinatura,
-  listarPagamentos,
+  listarCobrancasAssinatura, buscarPagamentosDoPedido, listarPagamentos,
 };

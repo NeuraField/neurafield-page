@@ -13,10 +13,19 @@ after(async () => { await t.encerrar(); });
 const ana = { nome: 'Ana Souza', email: 'Ana.Souza@Example.com', senha: 'senhaForte123' };
 let token;
 
-test('GET /health informa banco conectado', async () => {
-  const r = await t.api('GET', '/health');
-  assert.equal(r.status, 200);
-  assert.equal(r.data.banco, 'conectado');
+test('GET /health responde sem consultar o banco; /health/banco consulta', async () => {
+  const original = t.db.ping;
+  let consultas = 0;
+  t.db.ping = async () => { consultas += 1; return original(); };
+  try {
+    const r = await t.api('GET', '/health');
+    assert.equal(r.status, 200);
+    assert.equal(r.data.status, 'online');
+    assert.equal(consultas, 0);
+    assert.equal((await t.api('GET', '/health/banco')).data.banco, 'conectado');
+    t.db.ping = async () => { throw Object.assign(new Error('cota'), { code: '53000' }); };
+    assert.equal((await t.api('GET', '/health/banco')).status, 503);
+  } finally { t.db.ping = original; }
 });
 
 test('cadastro valida senha fraca', async () => {
@@ -68,9 +77,15 @@ test('atualiza nome e e-mail do perfil', async () => {
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.usuario.nome, 'Ana S.');
   assert.equal(r.data.usuario.email, 'ana.souza@example.com');
+  // Trocar o e-mail pede a senha; errar não desloga (422, não 401)
   r = await t.api('PATCH', '/usuarios/perfil', { token, body: { email: 'ana.nova@example.com' } });
+  assert.equal(r.status, 422);
+  assert.equal(r.data.campo, 'senha');
+  r = await t.api('PATCH', '/usuarios/perfil', { token, body: { email: 'ana.nova@example.com', senha: 'errada123' } });
+  assert.equal(r.status, 422);
+  r = await t.api('PATCH', '/usuarios/perfil', { token, body: { email: 'ana.nova@example.com', senha: ana.senha } });
   assert.equal(r.data.usuario.email, 'ana.nova@example.com');
-  r = await t.api('PATCH', '/usuarios/perfil', { token, body: { nome: 'Ana Souza', email: 'ana.souza@example.com' } });
+  r = await t.api('PATCH', '/usuarios/perfil', { token, body: { nome: 'Ana Souza', email: 'ana.souza@example.com', senha: ana.senha } });
   assert.equal(r.status, 200);
 });
 
@@ -85,13 +100,16 @@ test('preferências são mescladas e validadas', async () => {
 
 test('troca de senha confere a senha atual', async () => {
   let r = await t.api('PUT', '/usuarios/senha', { token, body: { atual: 'errada', nova: 'outraSenha456' } });
-  assert.equal(r.status, 401);
+  assert.equal(r.status, 422, 'senha errada não é sessão inválida: 401 deslogaria a pessoa');
+  assert.equal(r.data.campo, 'senha');
   r = await t.api('PUT', '/usuarios/senha', { token, body: { atual: ana.senha, nova: 'outraSenha456' } });
   assert.equal(r.status, 200);
+  assert.equal((await t.api('GET', '/usuarios/perfil', { token })).status, 401, 'os outros aparelhos saem por padrão');
+  token = r.data.token;
   ana.senha = 'outraSenha456';
 });
 
-test('catálogo lista planos e separa produtos de pacotes avulsos', async () => {
+test('catálogo lista planos e produtos; os pacotes avulsos saíram da vitrine', async () => {
   const planos = await t.api('GET', '/planos');
   assert.equal(planos.data.planos.length, 2);
   assert.equal(planos.data.planos.find((p) => p.destaque).slug, 'core');
@@ -99,7 +117,7 @@ test('catálogo lista planos e separa produtos de pacotes avulsos', async () => 
   const produtos = await t.api('GET', '/produtos?avulsos=false');
   assert.ok(produtos.data.produtos.every((p) => p.recorrencia !== 'unico'));
   const avulsos = await t.api('GET', '/produtos?avulsos=true');
-  assert.equal(avulsos.data.produtos.length, 3);
+  assert.equal(avulsos.data.produtos.length, 0);
 });
 
 test('NeuraManager fica bloqueado antes da compra', async () => {

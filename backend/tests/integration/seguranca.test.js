@@ -25,7 +25,9 @@ test('TOTP confere com o vetor oficial da RFC 6238', () => {
 
 test('2FA: ligar, entrar em duas etapas, código não reutilizável e código de recuperação', async () => {
   const token = await conta('dois@example.com');
-  const ini = await t.api('POST', '/seguranca/2fa/iniciar', { token });
+  assert.equal((await t.api('POST', '/seguranca/2fa/iniciar', { token })).status, 400, 'pede a senha');
+  assert.equal((await t.api('POST', '/seguranca/2fa/iniciar', { token, body: { senha: 'errada' } })).status, 422);
+  const ini = await t.api('POST', '/seguranca/2fa/iniciar', { token, body: { senha: 'senhaForte123' } });
   assert.equal(ini.status, 200);
   assert.match(ini.data.url, /^otpauth:\/\/totp\//);
   const segredo = ini.data.segredo;
@@ -34,6 +36,8 @@ test('2FA: ligar, entrar em duas etapas, código não reutilizável e código de
   const ok = await t.api('POST', '/seguranca/2fa/confirmar', { token, body: { codigo: agora(segredo, -1) } });
   assert.equal(ok.status, 200);
   assert.equal(ok.data.codigos.length, 10);
+  assert.equal((await t.api('GET', '/usuarios/perfil', { token })).status, 401, 'quem entrou só com a senha sai');
+  assert.equal((await t.api('GET', '/usuarios/perfil', { token: ok.data.token })).status, 200);
   const { rows } = await t.db.query("SELECT two_factor_secret FROM users WHERE email = 'dois@example.com'");
   assert.ok(!rows[0].two_factor_secret.includes(segredo), 'o segredo do 2FA fica cifrado no banco');
 
@@ -62,7 +66,13 @@ test('2FA: ligar, entrar em duas etapas, código não reutilizável e código de
   // Desligar exige senha e código
   const novoToken = entrou.data.token;
   assert.equal((await t.api('POST', '/seguranca/2fa/desligar', { token: novoToken,
-    body: { senha: 'errada', codigo: ok.data.codigos[1] } })).status, 401);
+    body: { senha: 'errada', codigo: ok.data.codigos[1] } })).status, 422);
+  // Com o 2FA ligado, criar passkey pede também o código (a passkey entra sem ele)
+  const semCodigo = await t.api('POST', '/seguranca/passkeys/opcoes', { token: novoToken, body: { senha: 'senhaForte123' } });
+  assert.equal(semCodigo.status, 422);
+  assert.equal(semCodigo.data.campo, 'codigo');
+  assert.equal((await t.api('POST', '/seguranca/passkeys/opcoes', { token: novoToken,
+    body: { senha: 'senhaForte123', codigo: ok.data.codigos[2] } })).status, 200);
   assert.equal((await t.api('POST', '/seguranca/2fa/desligar', { token: novoToken,
     body: { senha: 'senhaForte123', codigo: ok.data.codigos[1] } })).status, 200);
 });
@@ -79,7 +89,8 @@ test('sair de todos os dispositivos invalida os tokens antigos', async () => {
 
 test('passkey: pedir opções devolve desafio de uso único', async () => {
   const token = await conta('chave@example.com');
-  const r = await t.api('POST', '/seguranca/passkeys/opcoes', { token });
+  assert.equal((await t.api('POST', '/seguranca/passkeys/opcoes', { token, body: { senha: 'errada' } })).status, 422);
+  const r = await t.api('POST', '/seguranca/passkeys/opcoes', { token, body: { senha: 'senhaForte123' } });
   assert.equal(r.status, 200);
   assert.ok(r.data.desafioId && r.data.opcoes.challenge);
   assert.equal(r.data.opcoes.rp.id, 'localhost');
@@ -114,6 +125,89 @@ test('exportar dados e backups (mesmo com a NeuraFlow fora do ar)', async () => 
   assert.equal((await t.api('GET', `/seguranca/backups/${b.data.id}`, { token })).data.conta.email, 'backup@example.com');
 });
 
+test('backup automático igual ao último não vira outra cópia; quando algo muda, vira', async () => {
+  const token = await conta('igual@example.com');
+  const seg = require('../../src/services/seguranca.service');
+  const users = require('../../src/repositories/users.repo');
+  const { rows: [{ id }] } = await t.db.query("SELECT id FROM users WHERE email = 'igual@example.com'");
+  const a = await seg.criarBackup(await users.findById(id), 'automatico');
+  await t.db.query("UPDATE user_backups SET created_at = now() - interval '1 day' WHERE id = $1", [a.id]);
+  const b = await seg.criarBackup(await users.findById(id), 'automatico');
+  assert.equal(b.id, a.id);
+  assert.ok(Date.now() - new Date(b.created_at) < 60_000, 'a data é a de hoje');
+  await t.db.query("UPDATE users SET nome = 'Outro Nome' WHERE id = $1", [id]);
+  assert.notEqual((await seg.criarBackup(await users.findById(id), 'automatico')).id, a.id);
+  assert.equal((await t.api('GET', '/seguranca/backups', { token })).data.itens.length, 2);
+});
+
+test('backup com os produtos fora do ar: manual fica marcado como parcial; automático não grava nem apaga o completo', async () => {
+  const token = await conta('parcial@example.com');
+  const { rows: [u] } = await t.db.query("UPDATE users SET plano = 'essencial', plano_expira_em = now() + interval '9 days' WHERE email = 'parcial@example.com' RETURNING id");
+  await t.db.query(`INSERT INTO user_backups (user_id, origem, dados, tamanho, created_at) VALUES
+    ($1, 'automatico', '{"velho":1}', 1, now() - interval '20 days'), ($1, 'automatico', '{"completo":1}', 1, now() - interval '10 days')`, [u.id]);
+
+  const b = await t.api('POST', '/seguranca/backups', { token });
+  assert.equal(b.status, 201);
+  assert.equal(b.data.parcial, true);
+  const { itens } = (await t.api('GET', '/seguranca/backups', { token })).data;
+  assert.deepEqual(itens.map((i) => i.parcial), [true, false], 'o vencido mais velho saiu; o último completo ficou');
+
+  await assert.rejects(require('../../src/services/seguranca.service').criarBackup(
+    await require('../../src/repositories/users.repo').findById(u.id), 'automatico'), (e) => e.status === 503);
+  assert.equal((await t.api('GET', '/seguranca/backups', { token })).data.itens.length, 2);
+  // O arquivo baixado também diz que faltou uma parte
+  const r = await fetch(t.url('/seguranca/exportar-dados'), { headers: { Authorization: `Bearer ${token}` } });
+  assert.match(r.headers.get('content-disposition'), /sem-produtos\.json/);
+});
+
+test('redefinir a senha: tira as passkeys, invalida os outros links e encerra as sessões', async () => {
+  const token = await conta('recupera@example.com');
+  const { rows: [u] } = await t.db.query("SELECT id FROM users WHERE email = 'recupera@example.com'");
+  await t.db.query("INSERT INTO passkeys (user_id, credential_id, public_key) VALUES ($1, 'cred-invasor', 'x')", [u.id]);
+  const link = async (tok) => t.db.query(
+    "INSERT INTO password_resets (user_id, token_hash, expira_em, created_at) VALUES ($1, $2, now() + interval '1 hour', now() - interval '2 hours')",
+    [u.id, require('crypto').createHash('sha256').update(tok).digest('hex')]);
+  await link('a'.repeat(64)); await link('b'.repeat(64));
+
+  const r = await t.api('POST', '/auth/redefinir-senha', { body: { token: 'a'.repeat(64), senha: 'senhaNova789' } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.match(r.data.mensagem, /passkeys/);
+  assert.equal((await t.db.query('SELECT 1 FROM passkeys WHERE user_id = $1', [u.id])).rowCount, 0);
+  assert.equal((await t.api('GET', '/usuarios/perfil', { token })).status, 401);
+  assert.equal((await t.api('POST', '/auth/redefinir-senha', { body: { token: 'b'.repeat(64), senha: 'outraDeNovo1' } })).status, 400);
+});
+
+test('pedir "esqueci a senha" várias vezes: um link por minuto, com a mesma resposta', async () => {
+  await conta('insistente@example.com');
+  for (let i = 0; i < 3; i += 1) {
+    assert.equal((await t.api('POST', '/auth/recuperar-senha', { body: { email: 'insistente@example.com' } })).status, 200);
+  }
+  const { rows } = await t.db.query("SELECT 1 FROM password_resets r JOIN users u ON u.id = r.user_id WHERE u.email = 'insistente@example.com'");
+  assert.equal(rows.length, 1);
+});
+
+test('limite de tentativas por conta: segura quem troca de IP, mas não tranca o aparelho conhecido do dono', async () => {
+  const token = await conta('alvo@example.com');
+  assert.ok(token);
+  const tentativas = require('../../src/services/tentativas.service');
+  const entrar = (senha, email = 'alvo@example.com') => t.api('POST', '/auth/login', { body: { email, senha } });
+  // 30 erros vindos de fora: o IP do teste nunca entrou nesta conta, então também é barrado
+  const errar = async (email) => { for (let i = 0; i < 30; i += 1) await tentativas.registrar(tentativas.chaveDoEmail(email), `10.0.0.${i}`); };
+  await errar('alvo@example.com');
+  assert.equal((await entrar('senhaForte123')).status, 429);
+  // Conta que não existe se comporta igual: o bloqueio não revela quem tem conta
+  await errar('fantasma@example.com');
+  assert.equal((await entrar('qualquer1', 'fantasma@example.com')).status, 429);
+  // Aparelho que já entrou na conta continua entrando
+  await t.db.query("UPDATE tentativas_acesso SET created_at = now() - interval '16 minutes'");
+  assert.equal((await entrar('senhaForte123')).status, 200, 'o bloqueio acaba sozinho');
+  await errar('alvo@example.com');
+  assert.equal((await entrar('senhaForte123')).status, 200);
+  // ...mas os próprios erros dele contam
+  for (let i = 0; i < 10; i += 1) assert.equal((await entrar('errada123')).status, 401);
+  assert.equal((await entrar('senhaForte123')).status, 429);
+});
+
 test('troca de senha pode desconectar os outros aparelhos', async () => {
   const token = await conta('troca@example.com');
   const r = await t.api('PUT', '/usuarios/senha', { token, body: { atual: 'senhaForte123', nova: 'outraSenha456', sairDosOutros: true } });
@@ -126,8 +220,16 @@ test('suporte: sem o NeuraBot responde pelo FAQ e abre chamado quando pedem uma 
   const conversaId = 'conversa-teste-1';
   const r = await t.api('POST', '/suporte/mensagem', { body: { mensagem: 'Vocês aceitam Pix?', conversaId } });
   assert.equal(r.status, 200);
-  assert.match(r.data.resposta, /Pix/);
+  assert.match(r.data.resposta, /Com Pix, boleto ou cartão/);
   assert.equal(r.data.transferido, false);
+  const cancelar = await t.api('POST', '/suporte/mensagem', { body: { mensagem: 'como cancelo meu plano?', conversaId: 'conversa-cancelar' } });
+  assert.match(cancelar.data.resposta, /Cancelar assinatura/);
+  assert.equal(cancelar.data.transferido, false);
+  // Sem e-mail não abre chamado: a tela pede o contato primeiro
+  const sem = await t.api('POST', '/suporte/mensagem', { body: { mensagem: 'quero falar com uma pessoa', conversaId } });
+  assert.equal(sem.data.precisaEmail, true);
+  assert.equal(sem.data.transferido, false);
+  assert.equal((await t.db.query('SELECT 1 FROM support_tickets')).rowCount, 0);
   const h = await t.api('POST', '/suporte/mensagem', { body: { mensagem: 'quero falar com uma pessoa', conversaId,
     email: 'Visitante@Example.com' } });
   assert.equal(h.data.transferido, true);
@@ -138,10 +240,57 @@ test('suporte: sem o NeuraBot responde pelo FAQ e abre chamado quando pedem uma 
   assert.equal(c.status, 201);
 });
 
+test('suporte: a equipe é avisada no chamado novo e na reabertura, não a cada mensagem', async () => {
+  const email = require('../../src/services/email.service');
+  const original = email.enviarChamadoSuporte;
+  const avisos = [];
+  email.enviarChamadoSuporte = async (para, c) => { avisos.push(c); return true; };
+  try {
+    const abrir = (mensagem) => t.api('POST', '/suporte/chamado', { body: { conversaId: 'conversa-avisos-1', email: 'v@example.com', mensagem } });
+    await abrir('primeira dúvida'); await abrir('mais um detalhe');
+    assert.equal(avisos.length, 1);
+    await t.db.query("UPDATE support_tickets SET status = 'fechado' WHERE conversa_id = 'conversa-avisos-1'");
+    await abrir('voltou o problema');
+    assert.equal(avisos.length, 2);
+    assert.equal(avisos[1].email, 'v@example.com');
+  } finally { email.enviarChamadoSuporte = original; }
+});
+
+test('painel: lista de clientes com busca, filtro e quem está em teste primeiro', async () => {
+  await conta('zeca@example.com', 'Zeca Teste');
+  await t.db.query("UPDATE users SET plano = 'teste', plano_expira_em = now() + interval '3 days', teste_usado_em = now() WHERE email = 'zeca@example.com'");
+  const comum = (await t.api('POST', '/auth/login', { body: { email: 'zeca@example.com', senha: 'senhaForte123' } })).data.token;
+  assert.equal((await t.api('GET', '/nf-painel/clientes', { token: comum })).status, 403);
+  await conta('chefe@example.com', 'Chefe');
+  await t.confirmarEmail('chefe@example.com');
+  const token = (await t.api('POST', '/auth/login', { body: { email: 'chefe@example.com', senha: 'senhaForte123' } })).data.token;
+  const todos = await t.api('GET', '/nf-painel/clientes', { token });
+  assert.equal(todos.status, 200, JSON.stringify(todos.data));
+  assert.equal(todos.data.itens[0].email, 'zeca@example.com');
+  assert.ok(todos.data.itens[0].testeTerminaEm);
+  assert.equal(todos.data.itens[0].senha_hash, undefined);
+  assert.equal((await t.api('GET', '/nf-painel/clientes?busca=ZECA', { token })).data.total, 1);
+  assert.equal((await t.api('GET', '/nf-painel/clientes?busca=%25', { token })).data.total, 0, 'a busca é texto, não curinga');
+  assert.equal((await t.api('GET', '/nf-painel/clientes?filtro=teste', { token })).data.total, 1);
+  assert.equal((await t.api('GET', '/nf-painel/clientes?filtro=inventado', { token })).status, 400);
+});
+
+test('link de indicação: guarda quem trouxe o cliente, e um valor estranho não impede o cadastro', async () => {
+  const cadastrar = (email, origem) => t.api('POST', '/auth/cadastro',
+    { body: { nome: 'Indicado', email, senha: 'senhaForte123', aceiteTermos: true, origem } });
+  assert.equal((await cadastrar('ind1@example.com', 'Bia')).status, 201);
+  const estranho = await cadastrar('ind2@example.com', '<script>');
+  assert.equal(estranho.status, 201);
+  assert.equal(estranho.data.usuario.origem, undefined, 'quem indicou não vai para o navegador do cliente');
+  const token = (await t.api('POST', '/auth/login', { body: { email: 'chefe@example.com', senha: 'senhaForte123' } })).data.token;
+  const { data } = await t.api('GET', '/nf-painel/clientes?busca=bia', { token });
+  assert.deepEqual(data.itens.map((c) => [c.email, c.origem]), [['ind1@example.com', 'bia']]);
+});
+
 test('painel da NF: só administrador; mostra clientes, receita e despesas', async () => {
   const comum = await conta('comum@example.com');
   assert.equal((await t.api('GET', '/nf-painel', { token: comum })).status, 403);
-  const admin = await conta('chefe@example.com', 'Chefe');
+  const admin = (await t.api('POST', '/auth/login', { body: { email: 'chefe@example.com', senha: 'senhaForte123' } })).data.token;
 
   const d = await t.api('POST', '/nf-painel/despesas', { token: admin,
     body: { descricao: 'Servidor', categoria: 'infraestrutura', valor: 5000, mes: new Date().toISOString().slice(0, 7), recorrente: true } });

@@ -84,6 +84,15 @@ async function iniciar() {
     if (!c) throw new Error('cobrança não encontrada');
     return c;
   };
+  // Conferência: o que o Mercado Pago tem registrado, mesmo que o aviso (webhook) nunca tenha chegado
+  mp.listarCobrancasAssinatura = async (id) => {
+    const lista = [...cobrancasFalsas.values()].filter((c) => c.preapprovalId === id);
+    const vistos = new Set(lista.map((c) => c.paymentId));
+    const ref = `sub:${assinaturasFalsas.get(String(id))?.assinaturaId}`;
+    for (const p of pagamentosFalsos.values()) if (p.pedidoId === ref && !vistos.has(p.id)) lista.push({ id: `inv-${p.id}`, preapprovalId: id, paymentId: p.id });
+    return lista.map((c) => ({ ...c, statusPagamento: pagamentosFalsos.get(c.paymentId)?.status }));
+  };
+  mp.buscarPagamentosDoPedido = async (pedidoId) => [...pagamentosFalsos.values()].filter((p) => p.pedidoId === pedidoId);
   mp.buscarPagamento = async (id) => {
     const p = pagamentosFalsos.get(String(id));
     if (!p) throw new Error('pagamento não encontrado');
@@ -114,6 +123,8 @@ async function iniciar() {
     api,
     url: (path) => base + path,
     db,
+    /** Confirma o e-mail da conta (cargo de dono, contas da NF e teste grátis exigem). */
+    confirmarEmail: (email) => db.query('UPDATE users SET email_verificado = true WHERE email = $1', [email.toLowerCase()]),
     pagamentosFalsos,
     assinaturasFalsas,
     cobrancasFalsas,

@@ -13,13 +13,14 @@ const env = require('../config/env');
 const cargos = require('../config/cargos');
 const seg = require('./seguranca.service');
 const mp = require('./mercadopago.service');
+const beneficios = require('./beneficios.service');
 const neuraflow = require('./neuraflow.service');
 const emailService = require('./email.service');
 const AppError = require('../utils/AppError');
 
 // Tudo que é só da conta (o que tem ON DELETE CASCADE apaga sozinho quando a conta some de vez)
 const TABELAS_DA_CONTA = ['password_resets', 'user_products', 'api_keys', 'product_settings', 'recovery_codes', 'passkeys',
-  'auth_challenges', 'security_events', 'user_backups', 'email_verificacoes', 'depoimentos', 'support_tickets'];
+  'auth_challenges', 'security_events', 'user_backups', 'email_verificacoes', 'depoimentos', 'support_tickets', 'notificacoes'];
 
 exports.excluir = async (user, { senha, codigo }) => {
   if (cargos.cargoDe(user) === 'dono') {
@@ -32,7 +33,8 @@ exports.excluir = async (user, { senha, codigo }) => {
 
   // 2. Assinaturas: parar as cobranças antes de qualquer coisa
   const { rows: subs } = await db.query(
-    `SELECT id, gateway_preapproval_id FROM subscriptions WHERE user_id = $1 AND status IN ('pendente', 'ativa', 'pausada')`, [user.id]);
+    `SELECT id, gateway_preapproval_id FROM subscriptions WHERE user_id = $1
+       AND (status <> 'cancelada' OR (gateway_preapproval_id IS NOT NULL AND gateway_cancelada_em IS NULL))`, [user.id]);
   for (const s of subs) {
     if (s.gateway_preapproval_id && mp.configurado()) {
       try { await mp.cancelarAssinatura(s.gateway_preapproval_id); }
@@ -41,7 +43,9 @@ exports.excluir = async (user, { senha, codigo }) => {
         throw new AppError('Não foi possível cancelar sua assinatura agora, então a conta não foi excluída. Tente de novo em instantes.', 502);
       }
     }
-    await db.query(`UPDATE subscriptions SET status = 'cancelada', cancelada_em = now(), updated_at = now() WHERE id = $1`, [s.id]);
+    await db.query(
+      `UPDATE subscriptions SET status = 'cancelada', cancelada_em = COALESCE(cancelada_em, now()), gateway_cancelada_em = now(),
+         updated_at = now() WHERE id = $1`, [s.id]);
   }
 
   // 3. Dados dos produtos (a neura-api pode estar dormindo no plano grátis: espera até 90 s)
@@ -58,6 +62,10 @@ exports.excluir = async (user, { senha, codigo }) => {
   // 4. Dados da conta no site
   const { email, nome } = user;
   await db.transaction(async (q) => {
+    // Teste grátis e desconto não voltam se a pessoa criar a conta de novo (só um hash fica; ver beneficios.service)
+    const { rows: [pagou] } = await q.query('SELECT 1 FROM orders WHERE user_id = $1 AND pago_em IS NOT NULL LIMIT 1', [user.id]);
+    if (user.teste_usado_em) await beneficios.registrar(email, 'teste', q);
+    if (pagou) await beneficios.registrar(email, 'desconto', q);
     const { rows } = await q.query(
       `SELECT (SELECT count(*) FROM orders WHERE user_id = $1) + (SELECT count(*) FROM subscriptions WHERE user_id = $1) AS n`, [user.id]);
     for (const t of TABELAS_DA_CONTA) await q.query(`DELETE FROM ${t} WHERE user_id = $1`, [user.id]);
