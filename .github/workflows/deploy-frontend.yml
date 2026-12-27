@@ -1,12 +1,10 @@
-# Publica o frontend (React + Vite) no GitHub Pages a cada push na main.
+# Cópia de emergência do site no GitHub Pages. O site oficial fica no Cloudflare (neurafield.com.br), então aqui só roda
+# à mão: Actions → Deploy do frontend → Run workflow. Um site duplicado no ar confunde o Google e o cliente.
 # Uma única vez: Settings → Pages → Build and deployment → Source = "GitHub Actions".
 # Endereço da API: Settings → Secrets and variables → Actions → Variables → VITE_API_URL
 name: Deploy do frontend (GitHub Pages)
 
 on:
-  push:
-    branches: [main]
-    paths: ['frontend/**', '.github/workflows/deploy-frontend.yml']
   workflow_dispatch:
 
 permissions:
@@ -35,7 +33,7 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
-          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://neurafield-api.onrender.com' }}
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://neurafield-api-fc01.onrender.com' }}
       # Rotas do React (ex.: /conta/perfil) abertas direto: o Pages entrega o 404.html, que é o próprio app.
       - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
