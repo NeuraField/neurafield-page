@@ -132,7 +132,7 @@ export default function Produto({ slug }: { slug: ProdutoNeura }) {
 
       <div className="content hub">
         <section className="hub-sec">
-          <Reveal className="sec-head"><h2>O que ele <span className="gradient-text">faz por você.</span></h2></Reveal>
+          <Reveal className="sec-head"><h2>O que <span className="gradient-text">faz por você.</span></h2></Reveal>
           <Stagger className="seg-grid">
             {t.faz.map(([titulo, texto]) => (
               <StaggerItem key={titulo} className="seg-item"><Check className="icon" aria-hidden /><h3>{titulo}</h3><p>{texto}</p></StaggerItem>
