@@ -5,13 +5,12 @@
 .nf-textos > p { font-size: 17px; line-height: 1.7; color: var(--text-2); }
 .nf-rotulo { font-size: 15px !important; font-weight: 600; color: var(--text) !important; }
 .nf-destaque {
-  margin: 8px 0 0; padding: 4px 0 4px 20px; border-left: 2px solid;
-  border-image: linear-gradient(180deg, #a855f7, #4f8dff) 1;
+  margin: 8px 0 0; padding: 4px 0 4px 20px; border-left: 2px solid var(--accent-text);
   font-family: var(--font-display); font-size: 21px; line-height: 1.45; font-weight: 600; color: var(--text);
 }
 .porque-texto .sec-lead { font-size: 16px; }
 .nf-solucao { display: flex; align-items: flex-start; gap: 12px; padding: 16px 0; }
-.nf-solucao .icon { flex: none; width: 18px; height: 18px; margin-top: 3px; color: #a78bfa; }
+.nf-solucao .icon { flex: none; width: 18px; height: 18px; margin-top: 3px; color: var(--accent-text); }
 .nf-solucao p { color: var(--text-2); }
 
 /* O que fazemos */
@@ -20,7 +19,7 @@
   display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 14px;
   background: var(--bg-surface); border: 1px solid var(--border); font-size: 15px; line-height: 1.45; color: var(--text-2);
 }
-.atuacao-item .icon { flex: none; width: 22px; height: 22px; color: #a78bfa; }
+.atuacao-item .icon { flex: none; width: 22px; height: 22px; color: var(--accent-text); }
 
 /* Ecossistema */
 .eco-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -36,7 +35,7 @@
 .duo-card > p { font-size: 15.5px; line-height: 1.65; color: var(--text-muted); }
 .duo-lista { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .duo-lista li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.5; color: var(--text-2); }
-.duo-lista .icon { flex: none; margin-top: 3px; color: #a78bfa; }
+.duo-lista .icon { flex: none; margin-top: 3px; color: var(--accent-text); }
 .duo-valores { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .duo-valores .tag { font-size: 13px; padding: 4px 10px; }
 .duo-card > p.duo-fecho { color: var(--text); font-weight: 500; margin-top: auto; }

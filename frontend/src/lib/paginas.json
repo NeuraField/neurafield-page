@@ -5,7 +5,6 @@
   "/neurawave": { "titulo": "NeuraWave: seus posts escritos e organizados com IA", "descricao": "Legenda, hashtags e roteiro no tom do seu negócio, numa agenda que só publica o que você aprovar.", "publica": true },
   "/planos": { "titulo": "Planos e preços", "descricao": "Compare o Essencial, o Core e os produtos avulsos. Teste o Core por 7 dias, sem cartão, e cancele quando quiser.", "publica": true },
   "/neuraplace": { "titulo": "NeuraPlace: escolha o que o seu negócio precisa", "descricao": "NeuraBot, NeuraSheet e NeuraWave, separados ou num pacote só. Cancele quando quiser, sem multa.", "publica": true },
-  "/servicos": { "titulo": "A gente configura para você", "descricao": "Sem tempo para configurar? A equipe da NeuraField deixa o seu atendente pronto ou faz o site do seu negócio.", "publica": true },
   "/sobre": { "titulo": "Sobre a NeuraField", "descricao": "Quem somos, no que acreditamos e para onde vamos.", "publica": true },
   "/neurapartners": { "titulo": "Seja um parceiro", "descricao": "Conecte sua empresa à NeuraField e leve automação com IA a mais pequenos negócios.", "publica": true },
   "/neuracollaborators": { "titulo": "Trabalhe com a gente", "descricao": "Conheça a equipe da NeuraField e veja como fazer parte.", "publica": true },

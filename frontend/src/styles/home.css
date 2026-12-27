@@ -11,20 +11,37 @@
 .demo-aba .icon { flex: none; width: 20px; height: 20px; }
 .demo-aba:hover { color: var(--text); }
 .demo-aba[aria-selected="true"] { color: var(--text); background: var(--bg-surface); border-color: var(--border-strong); }
-.demo-aba[aria-selected="true"] .icon { color: var(--nf-lilas, #a78bfa); }
-.demo-cena { height: 408px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--bg-surface);
-  box-shadow: 0 30px 80px -30px color-mix(in srgb, #7c3aed 45%, transparent); }
+.demo-aba[aria-selected="true"] .icon { color: var(--accent-text); }
+/* A frente da loja: o toldo por cima da cena. As listras terminam em ondas, como toldo de verdade. */
+.toldo { --listras: 14; position: relative; z-index: 1; height: 54px; margin: 0 -12px -16px;
+  background:
+    linear-gradient(180deg, #4c1d95 0 5px, rgb(20 8 40 / .3) 5px, transparent 46%, rgb(20 8 40 / .16)),
+    repeating-linear-gradient(90deg, #7c3aed 0 calc(100% / var(--listras)), #f7f1ff 0 calc(200% / var(--listras)));
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 13px) no-repeat,
+    radial-gradient(50% 13px at 50% 0, #000 97%, transparent) left bottom / calc(100% / var(--listras)) 13px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 13px) no-repeat,
+    radial-gradient(50% 13px at 50% 0, #000 97%, transparent) left bottom / calc(100% / var(--listras)) 13px repeat-x;
+  clip-path: polygon(2.6% 0, 97.4% 0, 100% 62%, 100% 100%, 0 100%, 0 62%);
+  transform-origin: top; animation: toldo-abre .7s var(--ease) both; }
+@keyframes toldo-abre { from { transform: scaleY(.12); } }
+:root[data-theme="contrast"] .toldo { display: none; }
+.demo-cena { height: 420px; padding-top: 14px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 0 0 18px 18px; background: var(--bg-surface);
+  box-shadow: var(--shadow-pop); }
+:root[data-theme="contrast"] .demo-cena { border-radius: 18px; }
 .demo-quadro, .demo-chat, .demo-planilha, .demo-post { height: 100%; display: flex; flex-direction: column; }
 .demo-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 15px 20px; border-bottom: 1px solid var(--border); }
 .demo-topo strong { font-size: 15px; }
 .demo-topo small { font-size: 12.5px; color: var(--text-muted); }
+.demo-topo .demo-placa { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+.demo-placa .icon { width: 14px; height: 14px; color: var(--lampada); fill: currentColor; }
+:root[data-theme="light"] .demo-placa .icon { color: #8a5a14; }
 .demo-nota { display: flex; align-items: flex-start; gap: 9px; margin: auto 0 0; padding: 13px 20px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.45; color: var(--text-muted); }
 .demo-nota .icon { flex: none; width: 17px; height: 17px; margin-top: 1px; }
 
 .demo-msgs { display: flex; flex-direction: column; gap: 9px; padding: 18px 20px; }
 .demo-msg { max-width: 80%; margin: 0; padding: 9px 13px; border-radius: 15px; font-size: 14.5px; line-height: 1.45; }
 .demo-msg.is-cliente { align-self: flex-start; background: var(--bg-card); border: 1px solid var(--border); border-bottom-left-radius: 5px; }
-.demo-msg.is-bot { align-self: flex-end; background: #6d28d9; color: #fff; border-bottom-right-radius: 5px; }
+.demo-msg.is-bot { align-self: flex-end; background: var(--bloco); color: #fff; border-bottom-right-radius: 5px; }
 .demo-pontos { display: flex; gap: 4px; padding: 13px 14px; }
 .demo-pontos i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: demo-pulsa 1.1s infinite; }
 .demo-pontos i:nth-child(2) { animation-delay: .16s; }
@@ -41,26 +58,25 @@
 .demo-planilha .com-erro .icon { width: 15px; height: 15px; }
 
 .demo-legenda { margin: 0; padding: 20px 20px 0; font-size: 17px; line-height: 1.6; }
-.demo-tags { margin: 0; padding: 14px 20px 0; font-size: 14px; color: #8fb4ff; }
-:root[data-theme="light"] .demo-tags { color: #1d4ed8; }
+.demo-tags { margin: 0; padding: 14px 20px 0; font-size: 14px; color: var(--accent-text); }
 .demo-agenda { display: flex; align-items: center; gap: 12px; margin: auto 20px 20px; padding: 14px 16px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border); }
-.demo-agenda .icon { width: 22px; height: 22px; color: var(--nf-lilas, #a78bfa); }
+.demo-agenda .icon { width: 22px; height: 22px; color: var(--accent-text); }
 .demo-agenda b, .demo-agenda small { display: block; }
 .demo-agenda small { font-size: 13px; color: var(--text-muted); }
 
 /* ─── Chat no site ─── */
 .hub .faixa-widget { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 56px; padding: 48px; border-radius: 22px;
-  border: 1px solid var(--border-strong); background: radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, #4f8dff 14%, transparent), transparent 70%), var(--bg-surface); }
+  border: 1px solid var(--border-strong); background: var(--bg-surface); }
 .faixa-widget-texto { display: flex; flex-direction: column; gap: 16px; }
 .faixa-widget h2, .eco-faixa h2 { font-family: var(--font-display); font-size: clamp(26px, 2.9vw, 38px); font-weight: 700; line-height: 1.14; letter-spacing: -.025em; text-wrap: balance; }
 .checklist-simples { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 15px; color: var(--text-2); }
 .checklist-simples li { display: flex; align-items: flex-start; gap: 10px; }
 .checklist-simples .icon { flex: none; width: 18px; height: 18px; margin-top: 3px; color: var(--success, #34d399); }
-.faixa-widget-codigo { min-width: 0; padding: 22px; border-radius: 16px; background: #0b0b12; border: 1px solid #2a2938; color: #e8e6f3; }
-.faixa-widget-rotulo { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: #aaa6bf; }
+.faixa-widget-codigo { min-width: 0; padding: 22px; border-radius: 16px; background: #130d1c; border: 1px solid #3a2f4d; color: #efe9f8; }
+.faixa-widget-rotulo { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: #b7acc4; }
 .faixa-widget-rotulo .icon { width: 17px; height: 17px; }
 .faixa-widget-codigo code { display: block; font: 13.5px/1.75 var(--font-mono); overflow-wrap: anywhere; }
-.faixa-widget-codigo p { margin: 14px 0 0; font-size: 13px; color: #aaa6bf; }
+.faixa-widget-codigo p { margin: 14px 0 0; font-size: 13px; color: #b7acc4; }
 
 /* ─── Painel em miniatura ─── */
 .painel-mini { margin: 0; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--bg-surface); }
@@ -69,11 +85,11 @@
 .painel-mini ul { margin: 0; padding: 6px 0; list-style: none; }
 .painel-mini li { display: flex; align-items: center; gap: 12px; padding: 14px 20px; font-size: 15px; }
 .painel-mini li + li { border-top: 1px solid var(--border); }
-.painel-mini li .icon { width: 20px; height: 20px; color: var(--nf-lilas, #a78bfa); }
+.painel-mini li .icon { width: 20px; height: 20px; color: var(--accent-text); }
 .painel-mini li b { margin-left: auto; font-size: 14px; font-weight: 600; }
 .painel-mini-uso { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 16px 20px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
 .painel-mini-uso i { flex-basis: 100%; height: 6px; overflow: hidden; border-radius: 9px; background: var(--border); }
-.painel-mini-uso i b { display: block; height: 100%; background: linear-gradient(90deg, #a855f7, #4f8dff); }
+.painel-mini-uso i b { display: block; height: 100%; background: var(--accent-text); }
 .painel-mini figcaption { padding: 0 20px 14px; font-size: 12.5px; color: var(--text-muted); }
 
 /* ─── Conheça a NF ─── */
@@ -89,13 +105,15 @@
   .hub .faixa-widget { padding: 28px 20px; }
   .eco-faixa .orbit { display: none; }
   .demo-aba { flex-direction: column; gap: 4px; padding: 9px 4px; text-align: center; }
-  .demo-cena { height: 430px; }
+  .demo-cena { height: 446px; }
+  .toldo { --listras: 12; margin: 0 -8px -16px; }
   .demo-topo, .demo-msgs, .demo-nota { padding-left: 16px; padding-right: 16px; }
   .demo-planilha th, .demo-planilha td { padding: 13px 12px; }
   .demo-msg { max-width: 88%; }
   .hub .hero-actions .btn, .hero .hero-actions .btn { flex: 1 1 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .demo-pontos i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .demo-pontos i, .toldo { animation: none; } }
+:root[data-motion="reduced"] .toldo { animation: none; }
 
 /* O que ainda depende das redes (lib/vitrine.ts) */
 .prod-aviso { font-size: 13px; line-height: 1.5; color: var(--text-muted); padding-left: 12px; border-left: 2px solid #f59e0b; }
@@ -107,11 +125,3 @@
 .produto-precos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .prod-conta { display: block; margin-top: 6px; font-size: 13px; color: var(--text-muted); }
 @media (max-width: 860px) { .produto-precos { grid-template-columns: minmax(0, 1fr); } }
-
-/* ─── Serviços (pages/Servicos.tsx) ──────────────────────── */
-.servico-opcoes { display: flex; flex-wrap: wrap; gap: 10px 22px; border: 0; }
-.servico-opcoes legend { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
-.servico-pronto { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.servico-pronto .icon-lg { color: var(--success); }
-.servico-pronto h3 { font-size: 22px; font-weight: 600; }
-.servico-pronto p { color: var(--text-muted); }

@@ -27,7 +27,7 @@ const LIGHT_ACCENT: Record<string, string> = {
 };
 // No tema escuro, o preenchimento (texto branco por cima) e o texto na cor de destaque pedem tons diferentes do violeta
 const PREENCHE: Record<string, string> = { '#8b5cf6': '#7c3aed' };
-const TEXTO: Record<string, string> = { '#8b5cf6': '#a78bfa' };
+const TEXTO: Record<string, string> = { '#8b5cf6': '#b9a2ff' };
 // Paletas antigas: quem tinha uma cor salva passa para a equivalente da paleta atual (cores da logo).
 const COR_ANTIGA: Record<string, string> = {
   '#38bdf8': '#22d3ee', '#818cf8': '#8b5cf6', '#22d3a7': '#34d399', '#f59e0b': '#8b5cf6',
@@ -57,7 +57,7 @@ function apply(p: Preferences) {
   r.dataset.font = p.font;
   r.dataset.motion = p.reduceMotion ? 'reduced' : 'full';
   r.dataset.links = p.underlineLinks ? 'underline' : 'normal';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.theme === 'light' ? '#ffffff' : '#0f1013');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.theme === 'light' ? '#ffffff' : '#1b1524');
 }
 
 interface PrefsValue {

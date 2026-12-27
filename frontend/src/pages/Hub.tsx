@@ -76,7 +76,7 @@ export default function Hub() {
     <>
       <section className="hero">
         <motion.div className="hero-copy" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07 } } }}>
-          <h1>Seu negócio <span className="gradient-text">no automático.</span> Você no controle.</h1>
+          <h1>Seu negócio no automático. Você no controle.</h1>
           <p className="lead">
             A Neura responde seus clientes, arruma suas planilhas e escreve seus posts. Você configura em minutos e acompanha tudo num painel só.
           </p>
@@ -97,7 +97,7 @@ export default function Hub() {
         {/* ─── Produtos ─── */}
         <section className="hub-sec" id="produtos">
           <Reveal className="sec-head">
-            <h2>Três ferramentas. <span className="gradient-text">Uma só Neura.</span></h2>
+            <h2>Três ferramentas. Uma só Neura.</h2>
             <p className="sec-lead">Compre só o que precisa e some os outros quando quiser.
               {essencial && <> Os três juntos saem por {money(essencial.precoMensal)} por mês no <b>Essencial</b>{separados > essencial.precoMensal && <>, em vez de {money(separados)}</>}.</>}</p>
           </Reveal>
@@ -107,7 +107,7 @@ export default function Hub() {
               return (
                 <StaggerItem key={p.slug} className="prod-card">
                   <p.icon className="prod-icon" aria-hidden />
-                  <h3 className="prod-nome">Neura<span className="gradient-text">{p.sufixo}</span></h3>
+                  <h3 className="prod-nome">Neura<span className="marca-fim">{p.sufixo}</span></h3>
                   <p className="prod-titulo">{p.titulo}</p>
                   <p className="prod-texto">{p.texto}</p>
                   {p.aviso && <p className="prod-aviso">{p.aviso}</p>}
@@ -124,7 +124,7 @@ export default function Hub() {
         {/* ─── Chat no site ─── */}
         <section className="hub-sec faixa-widget">
           <Reveal className="faixa-widget-texto">
-            <h2>Já tem site? <span className="gradient-text">Cole uma linha</span> e o NeuraBot atende nele.</h2>
+            <h2>Já tem site? Cole uma linha e o NeuraBot atende nele.</h2>
             <p className="sec-lead">Um botão de conversa no canto da página, com a cor da sua marca. O visitante pergunta de madrugada e recebe a resposta na hora.</p>
             <ul className="checklist-simples">
               <li><Check className="icon" aria-hidden />Funciona em WordPress, Wix, loja virtual ou site feito à mão</li>
@@ -142,7 +142,7 @@ export default function Hub() {
         {/* ─── Como funciona ─── */}
         <section className="hub-sec">
           <Reveal className="sec-head">
-            <h2>Do cadastro ao <span className="gradient-text">primeiro atendimento.</span></h2>
+            <h2>Do cadastro ao primeiro atendimento.</h2>
           </Reveal>
           <Stagger className="passos">
             {PASSOS.map((p, i) => (
@@ -158,7 +158,7 @@ export default function Hub() {
         {/* ─── Painel ─── */}
         <section className="showcase hub-sec">
           <Reveal className="showcase-copy">
-            <h2>Tudo o que você usa, <span className="gradient-text">num painel só.</span></h2>
+            <h2>Tudo o que você usa, num painel só.</h2>
             <p className="sec-lead">No NeuraManager cada produto tem a sua aba, com conversas, ajustes e métricas. Você lê o que a Neura
               respondeu e corrige quando quiser.</p>
             <Button variant="ghost" to="/neuramanager">Conhecer o NeuraManager <ArrowRight className="icon icon-sm" /></Button>
@@ -181,7 +181,7 @@ export default function Hub() {
         {/* ─── Segurança ─── */}
         <section className="hub-sec">
           <Reveal className="sec-head">
-            <h2>Seus dados e seu dinheiro, <span className="gradient-text">protegidos.</span></h2>
+            <h2>Seus dados e seu dinheiro, protegidos.</h2>
           </Reveal>
           <Stagger className="seg-grid seg-4">
             {GARANTIAS.map(([Icon, titulo, texto]) => (
@@ -195,7 +195,7 @@ export default function Hub() {
         {/* ─── Ecossistema ─── */}
         <section className="hub-sec eco-faixa">
           <Reveal className="eco-faixa-texto">
-            <h2>Conheça a <span className="gradient-text">NeuraField.</span></h2>
+            <h2>Conheça a NeuraField.</h2>
             <p className="sec-lead">Quem somos, no que acreditamos e para onde vamos. E como trabalhar com a gente, como parceiro ou como parte da equipe.</p>
             <div className="hero-actions">
               <Button variant="ghost" to="/sobre">Sobre a NF</Button>
@@ -209,7 +209,7 @@ export default function Hub() {
         {/* ─── Perguntas frequentes ─── */}
         <section className="hub-sec faq-sec">
           <Reveal className="sec-head">
-            <h2>Perguntas <span className="gradient-text">frequentes</span></h2>
+            <h2>Perguntas frequentes</h2>
             <p className="sec-lead">Não achou sua resposta? <SupportLink className="link">Fale com a gente</SupportLink> ou toque em Ajuda.</p>
           </Reveal>
           <Reveal className="faq">
@@ -228,7 +228,7 @@ export default function Hub() {
         {/* ─── Chamada final ─── */}
         <Reveal>
           <section className="cta-final">
-            <h2>Coloque a Neura para <span className="gradient-text">trabalhar hoje.</span></h2>
+            <h2>Coloque a Neura para trabalhar hoje.</h2>
             <p>{podeTestar ? `${config.TESTE_DIAS} dias do Core com os três produtos, sem cartão.` : 'Os três produtos num plano só, e você cancela quando quiser.'}</p>
             <div className="hero-actions">{principal}<Button size="lg" variant="ghost" to="/planos">Ver planos</Button></div>
           </section>

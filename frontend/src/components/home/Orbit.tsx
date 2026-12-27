@@ -20,7 +20,7 @@ interface Anel { tamanho: number; duracao: number; pontoDuracao: number; reverso
 
 const ANEIS: Anel[] = [
   { tamanho: 84, duracao: 70, pontoDuracao: 22, modulos: [
-    { nome: 'NeuraPlace', to: '/neuraplace', icon: ShoppingBag, texto: 'Produtos e serviços', angulo: -40 },
+    { nome: 'NeuraPlace', to: '/neuraplace', icon: ShoppingBag, texto: 'Produtos à venda', angulo: -40 },
     { nome: 'NeuraCollaborators', to: '/neuracollaborators', icon: Users, texto: 'Nossa equipe', angulo: 140 },
   ] },
   { tamanho: 64, duracao: 70, pontoDuracao: 15, reverso: true, modulos: [

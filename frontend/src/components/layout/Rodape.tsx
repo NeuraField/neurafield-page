@@ -18,7 +18,7 @@ export function Rodape() {
     <footer className="rodape">
       <div className="rodape-grade">
         <div className="rodape-marca">
-          <p className="rodape-logo">Neura<span className="gradient-text">Field</span></p>
+          <p className="rodape-logo">Neura<span className="marca-fim">Field</span></p>
           <p className="rodape-slogan">{NF.slogan}</p>
           {redes.length > 0 && (
             <ul className="rodape-redes" aria-label="Redes sociais">

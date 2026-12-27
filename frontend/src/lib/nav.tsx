@@ -1,6 +1,6 @@
 /** Abas do menu lateral e do menu da conta. Para criar uma aba nova, adicione aqui e em App.tsx. */
 import {
-  Accessibility, ChartLine, CreditCard, LayoutGrid, Link2, Receipt, Shield, ShoppingBag, SlidersHorizontal, User, Users, Wrench,
+  Accessibility, ChartLine, CreditCard, LayoutGrid, Link2, Receipt, Shield, ShoppingBag, SlidersHorizontal, User, Users,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -11,7 +11,6 @@ export const PLATFORM: NavItem[] = [
   { to: '/neuraplace', label: 'NeuraPlace', icon: ShoppingBag, sub: 'Produtos à venda' },
   { to: '/planos', label: 'Planos', icon: CreditCard, sub: 'Compare os preços' },
   { to: '/neuramanager', label: 'NeuraManager', icon: SlidersHorizontal, sub: 'O painel do que você usa', requiresProduct: true },
-  { to: '/servicos', label: 'Serviços', icon: Wrench, sub: 'A gente configura para você' },
   { to: '/neurapartners', label: 'NeuraPartners', icon: Link2, sub: 'Seja um parceiro' },
   { to: '/neuracollaborators', label: 'NeuraCollaborators', icon: Users, sub: 'Trabalhe com a gente' },
 ];

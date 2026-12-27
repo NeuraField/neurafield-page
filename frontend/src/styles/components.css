@@ -110,8 +110,6 @@
 .page-title { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 3.2vw, 38px);
   line-height: 1.1; letter-spacing: -.8px; margin-top: 10px; }
 /* Segunda parte do título em tom secundário (sem degradê) */
-.page-title span, .gradient-text { color: var(--text-muted); }
-[data-theme="contrast"] .page-title span, [data-theme="contrast"] .gradient-text { color: var(--accent-text); }
 .page-sub { margin-top: 10px; max-width: 640px; font-size: 15.5px; line-height: 1.65; color: var(--text-muted); }
 .h1-settings { font-family: var(--font-display); font-weight: 700; font-size: clamp(24px, 2.6vw, 30px); letter-spacing: -.6px; }
 .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 16px;

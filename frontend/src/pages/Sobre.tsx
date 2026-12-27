@@ -20,7 +20,7 @@ export default function Sobre() {
       <div className="content hub">
         <section className="hub-sec porque" id="sobre">
           <Reveal className="porque-texto">
-            <h2>Tecnologia inteligente. <span className="gradient-text">Soluções reais.</span></h2>
+            <h2>Tecnologia inteligente. Soluções reais.</h2>
           </Reveal>
           <Reveal className="nf-textos">
             {NF.oQueE.map((t) => <p key={t}>{t}</p>)}
@@ -30,7 +30,7 @@ export default function Sobre() {
 
         <section className="hub-sec">
           <Reveal className="sec-head">
-            <h2>O que <span className="gradient-text">fazemos</span></h2>
+            <h2>O que fazemos</h2>
             <p className="sec-lead">{NF.oQueFazemos.intro}</p>
           </Reveal>
           <Stagger className="atuacao">
@@ -44,7 +44,7 @@ export default function Sobre() {
 
         <section className="hub-sec porque">
           <Reveal className="porque-texto">
-            <h2>Menos tempo no operacional. <span className="gradient-text">Mais tempo para crescer.</span></h2>
+            <h2>Menos tempo no operacional. Mais tempo para crescer.</h2>
             {NF.problema.textos.map((t) => <p key={t} className="sec-lead">{t}</p>)}
           </Reveal>
           <div className="nf-textos">
@@ -60,7 +60,7 @@ export default function Sobre() {
 
         <section className="hub-sec">
           <Reveal className="sec-head">
-            <h2>Produtos independentes. <span className="gradient-text">Um ecossistema integrado.</span></h2>
+            <h2>Produtos independentes. Um ecossistema integrado.</h2>
             <p className="sec-lead">{NF.ecossistema.intro}</p>
           </Reveal>
           <Stagger className="prod-grid">
@@ -83,7 +83,7 @@ export default function Sobre() {
 
         <section className="hub-sec">
           <Reveal className="sec-head">
-            <h2>Útil sozinho. <span className="gradient-text">Melhor em conjunto.</span></h2>
+            <h2>Útil sozinho. Melhor em conjunto.</h2>
             <p className="sec-lead">{NF.diferencial.intro}</p>
           </Reveal>
           <Stagger className="seg-grid">
@@ -100,7 +100,7 @@ export default function Sobre() {
 
         <section className="hub-sec duo">
           <Reveal className="duo-card">
-            <h3>Inovação se constrói <span className="gradient-text">em conjunto.</span></h3>
+            <h3>Inovação se constrói em conjunto.</h3>
             {NF.parceiros.textos.map((t) => <p key={t}>{t}</p>)}
             <ul className="duo-lista">
               {NF.parceiros.possibilidades.map((t) => <li key={t}><Check className="icon icon-sm" aria-hidden />{t}</li>)}
@@ -109,7 +109,7 @@ export default function Sobre() {
             <Button variant="ghost" to="/neurapartners#parceiro">Seja parceiro <ArrowRight className="icon icon-sm" /></Button>
           </Reveal>
           <Reveal className="duo-card">
-            <h3>Feita por pessoas, <span className="gradient-text">para pessoas.</span></h3>
+            <h3>Feita por pessoas, para pessoas.</h3>
             {NF.colaboradores.textos.map((t) => <p key={t}>{t}</p>)}
             <ul className="duo-valores" aria-label="O que valorizamos">
               {NF.colaboradores.valores.map((v) => <li key={v} className="tag tag-muted">{v}</li>)}
@@ -121,7 +121,7 @@ export default function Sobre() {
 
         <section className="hub-sec visao">
           <Reveal className="sec-head visao-head">
-            <h2>Estamos <span className="gradient-text">apenas começando.</span></h2>
+            <h2>Estamos apenas começando.</h2>
           </Reveal>
           <Reveal className="visao-textos">
             {NF.visao.map((t) => <p key={t}>{t}</p>)}

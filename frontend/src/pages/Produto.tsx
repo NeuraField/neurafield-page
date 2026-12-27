@@ -44,7 +44,7 @@ const TEXTOS: Record<ProdutoNeura, Texto> = {
     ],
     faq: [
       ['Ele pode errar?', 'Pode, como toda IA. Por isso ele se limita ao que você escreveu e todas as conversas ficam salvas para você conferir.'],
-      ['Preciso ter um site?', 'Não. Você pode usar só no Telegram. Se quiser um site, a nossa equipe também faz.'],
+      ['Preciso ter um site?', 'Não. Você pode usar só no Telegram e colocar o chat no site depois, se quiser.'],
       ['Quantas respostas eu tenho por mês?', 'Cada plano tem uma cota de IA, mostrada na página de planos e no painel. Quando ela acaba, ele para até o mês virar: você nunca paga a mais por susto.'],
     ],
   },
@@ -109,7 +109,7 @@ export default function Produto({ slug }: { slug: ProdutoNeura }) {
   const preco = produtos?.find((p) => p.slug === slug)?.preco;
   const essencial = planos?.find((p) => p.slug === 'essencial');
   const tem = Boolean(user && !isDemo && user.produtos.includes(slug));
-  const nome = <>Neura<span className="gradient-text">{v.sufixo}</span></>;
+  const nome = <>Neura<span className="marca-fim">{v.sufixo}</span></>;
 
   const assinar = tem
     ? <Button size="lg" to={`/neuramanager/${slug}`}>Abrir o Neura{v.sufixo} <ArrowRight className="icon" /></Button>
@@ -121,7 +121,7 @@ export default function Produto({ slug }: { slug: ProdutoNeura }) {
       <section className="hero">
         <div className="hero-copy">
           <p className="produto-marca"><v.icon className="icon" aria-hidden /><span>{nome}</span></p>
-          <h1>{t.titulo[0]} <span className="gradient-text">{t.titulo[1]}</span></h1>
+          <h1>{t.titulo[0]} {t.titulo[1]}</h1>
           <p className="lead">{t.lead}</p>
           {v.aviso && <p className="prod-aviso">{v.aviso}</p>}
           <div className="hero-actions">{podeTestar && !tem && <BotaoTeste size="lg" />}{assinar}</div>
@@ -132,7 +132,7 @@ export default function Produto({ slug }: { slug: ProdutoNeura }) {
 
       <div className="content hub">
         <section className="hub-sec">
-          <Reveal className="sec-head"><h2>O que <span className="gradient-text">faz por você.</span></h2></Reveal>
+          <Reveal className="sec-head"><h2>O que faz por você.</h2></Reveal>
           <Stagger className="seg-grid">
             {t.faz.map(([titulo, texto]) => (
               <StaggerItem key={titulo} className="seg-item"><Check className="icon" aria-hidden /><h3>{titulo}</h3><p>{texto}</p></StaggerItem>
@@ -141,7 +141,7 @@ export default function Produto({ slug }: { slug: ProdutoNeura }) {
         </section>
 
         <section className="hub-sec">
-          <Reveal className="sec-head"><h2>Como você <span className="gradient-text">começa.</span></h2></Reveal>
+          <Reveal className="sec-head"><h2>Como você começa.</h2></Reveal>
           <Stagger className="passos">
             {t.comeco.map(([titulo, texto], i) => (
               <StaggerItem key={titulo} className="passo"><span className="passo-n">{i + 1}</span><h3>{titulo}</h3><p>{texto}</p></StaggerItem>
@@ -162,7 +162,7 @@ export default function Produto({ slug }: { slug: ProdutoNeura }) {
           </Reveal>
           {essencial && preco && (
             <Reveal className="prod-card is-destaque plano-card">
-              <h3 className="prod-nome">Pacote <span className="gradient-text">{essencial.nome}</span></h3>
+              <h3 className="prod-nome">Pacote {essencial.nome}</h3>
               <p className="prod-texto">
                 {essencial.precoMensal > preco
                   ? <>Por mais {money(essencial.precoMensal - preco)} por mês, leve também {VITRINE.filter((x) => x.slug !== slug).map((x) => `Neura${x.sufixo}`).join(' e ')}.</>
@@ -177,7 +177,7 @@ export default function Produto({ slug }: { slug: ProdutoNeura }) {
         </section>
 
         <section className="hub-sec faq-sec">
-          <Reveal className="sec-head"><h2>Perguntas <span className="gradient-text">comuns</span></h2>
+          <Reveal className="sec-head"><h2>Perguntas comuns</h2>
             <p className="sec-lead">Outra dúvida? <SupportLink className="link">Fale com a gente</SupportLink></p></Reveal>
           <Reveal className="faq">
             {t.faq.map(([q, r]) => <details key={q}><summary>{q}<Plus className="icon" aria-hidden /></summary><p>{r}</p></details>)}
@@ -186,11 +186,11 @@ export default function Produto({ slug }: { slug: ProdutoNeura }) {
 
         <Reveal>
           <section className="cta-final">
-            <h2>Veja funcionando com <span className="gradient-text">o seu negócio.</span></h2>
-            <p>Sem tempo de configurar? A nossa equipe deixa pronto para você.</p>
+            <h2>Veja funcionando com o seu negócio.</h2>
+            <p>{podeTestar && !tem ? `${config.TESTE_DIAS} dias do Core com os três produtos, sem cartão.` : 'Você cancela quando quiser, sem multa.'}</p>
             <div className="hero-actions">
               {podeTestar && !tem ? <BotaoTeste size="lg" /> : assinar}
-              <Button size="lg" variant="ghost" to="/servicos">Quero ajuda para configurar</Button>
+              <Button size="lg" variant="ghost" to="/planos">Ver planos e preços</Button>
             </div>
             <Button variant="text" size="sm" onClick={() => {
               navigator.clipboard?.writeText(`https://neurafield.com.br/${slug}`).then(() => setCopiado(true)).catch(() => {});

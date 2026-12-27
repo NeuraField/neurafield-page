@@ -11,7 +11,7 @@ export const PLANOS_FALLBACK: Plan[] = [
   { id: 'core', slug: 'core', nome: 'Core', descricao: 'Mais limite, memória integrada entre as IAs e automações.', precoMensal: 14990, precoAnual: 149300,
     recursos: ['Tudo do Essencial', '8.000 créditos de IA por mês', 'Memória integrada entre as IAs, sem prazo', 'Prompts maiores',
       '200 planilhas, 10 fontes e busca automática', '4 canais no NeuraBot e 200 posts/mês no Instagram e TikTok', 'NeuraWave aprende com os resultados',
-      'Backups por 30 dias e suporte prioritário'], destaque: true },
+      'Backups por 30 dias'], destaque: true },
 ];
 
 const p = (slug: string, nome: string, descricao: string, preco: number): Product => ({

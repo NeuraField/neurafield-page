@@ -78,7 +78,7 @@ export function Depoimentos() {
   return (
     <section className="hub-sec" id="depoimentos">
       <Reveal className="sec-head">
-        <h2>Quem usa, <span className="gradient-text">conta.</span></h2>
+        <h2>Quem usa, conta.</h2>
         <p className="sec-lead">Opiniões de clientes de verdade. Todo depoimento passa pela equipe da NF antes de aparecer aqui.</p>
       </Reveal>
 

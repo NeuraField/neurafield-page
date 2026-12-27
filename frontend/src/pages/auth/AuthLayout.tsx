@@ -25,7 +25,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         <div className="grid-bg" />
         <Brand />
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
-          <h2>Ferramentas simples para <span className="gradient-text">o dia a dia do seu negócio.</span></h2>
+          <h2>Ferramentas simples para o dia a dia do seu negócio.</h2>
           <p>Atendimento, planilhas e redes sociais, tudo gerenciado em um lugar.</p>
         </motion.div>
         <motion.ul className="auth-features" initial="h" animate="s"

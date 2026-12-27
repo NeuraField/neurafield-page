@@ -65,8 +65,7 @@ export default function Planos() {
     <div className="content wide hub pag">
       <header className="pag-topo pag-topo-centro">
         <Reveal className="sec-head">
-          <p className="eyebrow">Planos</p>
-          <h1 className="pag-titulo">Os três produtos. <span className="gradient-text">Um preço só.</span></h1>
+          <h1 className="pag-titulo">Os três produtos. Um preço só.</h1>
           <p className="sec-lead">Os dois planos incluem NeuraBot, NeuraSheet e NeuraWave. A diferença está no limite de IA, na memória e nas automações.</p>
         </Reveal>
         <ChipGroup segmented label="Forma de cobrança" value={ciclo} onChange={setCiclo}
@@ -143,8 +142,7 @@ export default function Planos() {
 
       {Boolean(pacotes.data?.length) && <section className="hub-sec">
         <Reveal className="sec-head">
-          <p className="eyebrow">Pacotes</p>
-          <h2>Precisa de um extra? <span className="gradient-text">Compre só uma vez.</span></h2>
+          <h2>Precisa de um extra? Compre só uma vez.</h2>
           <p className="sec-lead">Pagamento único, com Pix, cartão ou boleto. Soma ao que o seu plano já tem.</p>
         </Reveal>
         <Stagger key={pacotes.loading ? "carregando" : "pronto"} className="pac-grid">
@@ -167,8 +165,7 @@ export default function Planos() {
 
       <section className="faq-sec">
         <Reveal className="sec-head">
-          <p className="eyebrow">Dúvidas</p>
-          <h2>Perguntas <span className="gradient-text">frequentes.</span></h2>
+          <h2>Perguntas frequentes.</h2>
         </Reveal>
         <Reveal className="faq">
           {FAQ.map(([q, a]) => (

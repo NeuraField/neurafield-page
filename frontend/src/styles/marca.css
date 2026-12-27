@@ -1,10 +1,11 @@
 /* ═══════════════════════════════════════════════════════════
    NeuraField — visual da marca (dezembro de 2026)
-   Ideia: parecer um produto feito por gente, para gente. Calmo, quente e fácil de ler.
-   - grafite levemente quente (nada de preto azulado neon);
-   - títulos em Bricolage Grotesque, uma fonte com personalidade; texto em Inter;
-   - cor só onde ajuda: botões, links e as palavras de destaque, com o degradê roxo → azul da marca;
-   - seções largas e respiradas, como em site de empresa: título, texto curto e conteúdo sem enfeite.
+   Ideia: a loja do bairro à noite, com a luz acesa. O dono foi dormir e o atendimento continua.
+   - fundo ameixa e texto cor de papel (nem preto, nem neon, nem azul de site de tecnologia);
+   - o toldo listrado no topo da demonstração (home.css) é a marca do site: aparece só ali;
+   - títulos em Bricolage Grotesque, inteiros numa cor só; texto em Inter;
+   - roxo para o que se clica, lilás para links e ícones, amarelo-lâmpada só na placa da loja;
+   - cores chapadas: sem degradê e sem brilho em volta das coisas.
    Fica por cima de tokens.css e soft.css. Para voltar ao visual anterior, remova o import em main.tsx.
    ═══════════════════════════════════════════════════════════ */
 
@@ -12,26 +13,29 @@
   --font-display:  'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
 
   --accent:        #7c3aed;   /* Violeta NeuraField, para preencher (texto branco por cima: contraste 5,7) */
-  --accent-text:   #a78bfa;   /* A mesma cor em texto, link e contorno sobre fundo escuro */
+  --accent-text:   #b9a2ff;   /* A mesma cor em texto, link, ícone e contorno sobre fundo escuro */
   --accent-ink:    #ffffff;
-  --brand-violet:  #a78bfa;
+  --brand-violet:  #b9a2ff;
   --brand-cyan:    #5fd4e8;
-  --purple:        #a78bfa;
+  --purple:        #b9a2ff;
+  --lampada:       #ffcf5c;   /* Luz da loja: só na placa da demonstração */
+  --bloco:         #6d28d9;   /* Bloco cheio da chamada final (texto branco: contraste 7,1) */
 
-  --bg-void:       #0f1013;
-  --bg-deep:       #121317;
-  --bg-surface:    #16171c;
-  --bg-card:       #191a20;
-  --bg-elevated:   #1e2027;
-  --border:        #25272f;
-  --border-strong: #32353f;
-  --glass:         rgba(18, 19, 23, .86);
-  --glass-border:  #25272f;
+  --bg-void:       #1b1524;
+  --bg-deep:       #1e1829;
+  --bg-surface:    #241d30;
+  --bg-card:       #2a2238;
+  --bg-elevated:   #2f263f;
+  --border:        #372d48;
+  --border-strong: #54466c;
+  --track-off:     #54466c;
+  --glass:         rgba(30, 24, 41, .9);
+  --glass-border:  #372d48;
 
-  --text:          #f0eee9;
-  --text-2:        #d3d1cb;
-  --text-muted:    #a6a49f;
-  --text-faint:    #8a8883;
+  --text:          #f6f2ea;
+  --text-2:        #ddd6e2;
+  --text-muted:    #b7acc4;
+  --text-faint:    #9f93ae;
 
   --radius-xs:     6px;
   --radius-sm:     8px;
@@ -42,8 +46,6 @@
   --shadow-sm:     0 1px 2px rgba(0, 0, 0, .25);
   --shadow:        0 6px 20px -12px rgba(0, 0, 0, .6);
   --shadow-pop:    0 18px 48px -20px rgba(0, 0, 0, .7);
-
-  --brand-grad:    linear-gradient(90deg, #a855f7, #6d7cff 55%, #4f8dff);
 }
 
 :root[data-theme="contrast"] { --accent-text: var(--accent); }
@@ -51,30 +53,27 @@
   --accent-text:   #6d28d9;
   --brand-violet:  #6d28d9;
   --brand-cyan:    #0e8fa6;
-  --bg-void:       #faf9f6;
+  --bg-void:       #f6f3fb;
   --bg-deep:       #ffffff;
   --bg-surface:    #ffffff;
-  --bg-card:       #f6f5f1;
+  --bg-card:       #f1ecf8;
   --bg-elevated:   #ffffff;
-  --border:        #e9e7e1;
-  --border-strong: #d9d6ce;
-  --glass:         rgba(255, 255, 255, .88);
-  --text:          #1c1b1f;
-  --text-2:        #3a3940;
-  --text-muted:    #5e5c63;
-  --text-faint:    #6b6970;
-  --shadow:        0 6px 20px -12px rgba(30, 25, 20, .18);
-  --shadow-pop:    0 18px 48px -20px rgba(30, 25, 20, .25);
-  --brand-grad:    linear-gradient(90deg, #7c3aed, #4f46e5 55%, #2563eb);
+  --border:        #e4dcef;
+  --border-strong: #c9bcdb;
+  --track-off:     #b3a5c8;
+  --glass:         rgba(255, 255, 255, .92);
+  --glass-border:  #e4dcef;
+  --text:          #221a2e;
+  --text-2:        #3f3550;
+  --text-muted:    #5f5470;
+  --text-faint:    #6d617f;
+  --shadow:        0 6px 20px -12px rgba(44, 26, 74, .2);
+  --shadow-pop:    0 18px 48px -20px rgba(44, 26, 74, .28);
 }
 
-/* ─── Fundo: só um calor suave no topo ───────────────────── */
-.backdrop::before {
-  content: ''; position: absolute; left: -10%; top: -380px; width: 900px; height: 760px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 9%, transparent), transparent);
-}
+/* ─── Fundo: chapado ─────────────────────────────────────── */
+.backdrop::before { content: none; }
 .backdrop::after { background-image: none !important; }
-:root[data-theme="light"] .backdrop::before { opacity: .7; }
 
 /* ─── Tipografia ─────────────────────────────────────────── */
 .hero h1, .page-title, .showcase-copy h2, .cta-band h2, .auth-aside h2, .auth-card h1, .result-card h1,
@@ -85,14 +84,8 @@
 .page-title { font-weight: 700; }
 .eyebrow { color: var(--text-muted); font-weight: 500; }
 
-/* Palavras de destaque e nomes dos produtos: degradê roxo → azul da marca */
-.gradient-text, .page-title span {
-  background: var(--brand-grad); -webkit-background-clip: text; background-clip: text;
-  color: transparent; -webkit-text-fill-color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone;
-}
-[data-theme="contrast"] .gradient-text, [data-theme="contrast"] .page-title span {
-  background: none; color: var(--accent-text); -webkit-text-fill-color: currentColor;
-}
+/* O fim do nome dos produtos (Neura + Bot) na cor da marca. Os outros títulos ficam numa cor só. */
+.marca-fim, .page-title span { color: var(--accent-text); }
 
 /* ─── Botões: sólidos, sem brilho ────────────────────────── */
 .btn { border-radius: 10px; }
@@ -112,9 +105,11 @@
 .hero-badge b::after { content: ' ·'; color: var(--text-faint); font-weight: 400; }
 .trust { border-top: 0; padding-top: 4px; }
 
-/* ─── Órbita: estilo original (pages.css); as bolinhas alternam roxo e azul ─── */
-.orbit-ring:nth-child(even) .orbit-dot { background: #6d7cff;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #6d7cff 22%, transparent), 0 0 12px #6d7cff; }
+/* ─── Órbita (pages.css): sem brilho em volta ─── */
+.orbit::before { background: none; }
+.orbit-dot { background: var(--accent-text); box-shadow: none; }
+.orbit-logo { filter: none; }
+.orbit-core-icon { box-shadow: none; }
 
 /* Os anéis girando ocupam mais espaço na diagonal: corta a sobra para a página não ganhar rolagem lateral */
 .hero { overflow-x: clip; }
@@ -123,8 +118,6 @@
 .hub { gap: 112px; padding-top: 56px; padding-bottom: 96px; }
 .hub-sec { display: flex; flex-direction: column; gap: 40px; }
 .hub .showcase { display: grid; gap: 64px; padding: 0; }
-.hub .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: #a78bfa; }
-:root[data-theme="light"] .hub .eyebrow { color: #6d28d9; }
 .sec-head { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
 .sec-head h2, .porque h2, .showcase-copy h2, .cta-final h2 {
   font-family: var(--font-display); font-size: clamp(28px, 3.3vw, 42px); font-weight: 700; line-height: 1.12;
@@ -137,7 +130,7 @@
 .prod-card { display: flex; flex-direction: column; gap: 10px; padding: 32px; border-radius: 16px;
   background: var(--bg-surface); border: 1px solid var(--border); transition: border-color var(--transition), translate .25s var(--ease); }
 .prod-card:hover { border-color: var(--border-strong); translate: 0 -3px; }
-.prod-icon { width: 28px; height: 28px; color: #a78bfa; stroke-width: 1.6; margin-bottom: 10px; }
+.prod-icon { width: 28px; height: 28px; color: var(--accent-text); stroke-width: 1.6; margin-bottom: 10px; }
 .prod-nome { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
 .prod-titulo { font-size: 17px; font-weight: 600; color: var(--text); }
 .prod-texto { flex: 1; font-size: 15px; line-height: 1.6; color: var(--text-muted); }
@@ -146,11 +139,10 @@
 .prod-preco { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .prod-preco small { font-size: 13px; font-weight: 400; color: var(--text-muted); }
 
-/* Como funciona: três passos numa linha */
+/* Como funciona: três passos em ordem */
 .passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-.passo { position: relative; display: flex; flex-direction: column; gap: 8px; padding-top: 40px; border-top: 1px solid var(--border-strong); }
-.passo-n { position: absolute; top: -18px; left: 0; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
-  background: var(--brand-grad); color: #fff; font-weight: 700; font-size: 15px; box-shadow: 0 0 0 6px var(--bg-void); }
+.passo { display: flex; flex-direction: column; gap: 8px; }
+.passo-n { font-family: var(--font-display); font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--accent-text); }
 .passo h3 { font-size: 19px; font-weight: 600; }
 .passo p { font-size: 15px; line-height: 1.6; color: var(--text-muted); }
 
@@ -167,7 +159,7 @@
 .seg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden;
   background: var(--border); border: 1px solid var(--border); border-radius: 16px; }
 .seg-item { display: flex; flex-direction: column; gap: 8px; padding: 28px; background: var(--bg-surface); }
-.seg-item .icon { width: 22px; height: 22px; color: #a78bfa; margin-bottom: 6px; }
+.seg-item .icon { width: 22px; height: 22px; color: var(--accent-text); margin-bottom: 6px; }
 .seg-item h3 { font-size: 16px; font-weight: 600; }
 .seg-item p { font-size: 14.5px; line-height: 1.6; color: var(--text-muted); }
 
@@ -178,7 +170,7 @@
 .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; cursor: pointer;
   list-style: none; font-size: 17px; font-weight: 600; }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary:hover { color: #a78bfa; }
+.faq summary:hover { color: var(--accent-text); }
 .faq summary .icon { flex: none; color: var(--text-muted); transition: rotate .25s var(--ease); }
 .faq details[open] summary .icon { rotate: 45deg; }
 .faq details p { padding: 0 40px 22px 0; font-size: 15.5px; line-height: 1.65; color: var(--text-muted); }
@@ -186,17 +178,24 @@
 /* Sobre: linha do tempo */
 .linha-tempo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .marco { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 4px 20px; border-left: 2px solid var(--border-strong); }
-.marco:first-child { border-image: linear-gradient(180deg, #a855f7, #4f8dff) 1; }
-.marco span { font-size: 13px; font-weight: 600; color: #a78bfa; }
+.marco:first-child { border-left-color: var(--accent-text); }
+.marco span { font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .marco p { font-size: 15px; line-height: 1.6; color: var(--text-2); }
 .sobre-links { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* Chamada final */
 .cta-final { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 72px 32px; text-align: center;
-  border-radius: 24px; border: 1px solid var(--border);
-  background: radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%), var(--bg-surface); }
-.cta-final p { font-size: 17px; color: var(--text-muted); }
+  border-radius: 24px; background: var(--bloco); color: #fff; }
+.cta-final h2 { color: #fff; }
+.cta-final p { font-size: 17px; color: #ece3ff; }
 .cta-final .hero-actions { justify-content: center; margin-top: 10px; }
+.cta-final .btn-primary, .cta-final .btn-primary:hover:not(:disabled) { background: #fff; border-color: #fff; color: #4c1d95; }
+.cta-final .btn-primary:hover:not(:disabled) { background: #ece3ff; }
+.cta-final .btn-ghost, .cta-final .btn-ghost:hover:not(:disabled) { background: transparent; border-color: rgba(255, 255, 255, .55); color: #fff; }
+.cta-final .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.cta-final .btn-text { color: #ece3ff; }
+.cta-final :focus-visible { outline-color: #fff; }
+:root[data-theme="contrast"] .cta-final { background: #000; border: 1px solid #fff; }
 
 @media (max-width: 1080px) {
   .prod-grid, .passos { grid-template-columns: minmax(0, 1fr); }
@@ -215,8 +214,7 @@
 /* ═══ Abas no estilo da NeuraHub (Place, Partners, Collaborators, Planos) ═══ */
 .pag { gap: 88px; }
 .pag-form { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; align-items: start; padding: 48px;
-  border-radius: 24px; border: 1px solid var(--border);
-  background: radial-gradient(70% 90% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), var(--bg-surface); }
+  border-radius: 24px; border: 1px solid var(--border); background: var(--bg-surface); }
 .pag-form form { display: flex; flex-direction: column; gap: 16px; }
 @media (max-width: 1080px) { .pag-form { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 28px; } }
 
@@ -225,9 +223,8 @@
   letter-spacing: -.03em; text-wrap: balance; }
 .pag-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
 .loja-desconto { display: flex; align-items: center; gap: 14px; margin-top: -56px; padding: 18px 22px; border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-  background: linear-gradient(90deg, color-mix(in srgb, #a855f7 12%, transparent), color-mix(in srgb, #4f8dff 8%, transparent)); }
-.loja-desconto .icon { flex: none; color: #a78bfa; }
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface)); }
+.loja-desconto .icon { flex: none; color: var(--accent-text); }
 .loja-desconto p { flex: 1; font-size: 15px; color: var(--text-2); }
 .loja-desconto b { color: var(--text); }
 .loja-nota { font-size: 14px; color: var(--text-muted); }
@@ -235,7 +232,7 @@
 .prod-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .prod-lista { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
 .prod-lista li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; color: var(--text-2); }
-.prod-lista .icon { flex: none; margin-top: 3px; color: #a78bfa; }
+.prod-lista .icon { flex: none; margin-top: 3px; color: var(--accent-text); }
 .prod-preco { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
 .prod-de { font-size: 14px; font-weight: 400; color: var(--text-faint); }
 .prod-depois { flex-basis: 100%; font-size: 12.5px !important; }
@@ -305,9 +302,8 @@
 .pac-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 .plano-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .plano-card.is-destaque { border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
-  background: radial-gradient(80% 60% at 100% 0%, color-mix(in srgb, #4f8dff 10%, transparent), transparent 70%), var(--bg-surface); }
-.plano-selo { margin-right: auto; margin-left: 4px; align-self: center; font-size: 13px; font-weight: 600; color: #a78bfa; }
-:root[data-theme="light"] .plano-selo { color: #6d28d9; }
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface)); }
+.plano-selo { margin-right: auto; margin-left: 4px; align-self: center; font-size: 13px; font-weight: 600; color: var(--accent-text); }
 @media (max-width: 860px) { .plano-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ═══ Abas do NeuraManager (components/manager/ManagerNav.tsx) ═══ */
@@ -317,5 +313,5 @@
   border-bottom: 2px solid transparent; font-size: 14.5px; font-weight: 500; color: var(--text-muted);
   transition: color var(--transition), border-color var(--transition); }
 .manager-nav-item:hover { color: var(--text); }
-.manager-nav-item.is-ativo { color: var(--text); border-image: linear-gradient(90deg, #a855f7, #4f8dff) 1; border-bottom-width: 2px; }
-.manager-nav-item.is-ativo .icon { color: #a78bfa; }
+.manager-nav-item.is-ativo { color: var(--text); border-bottom-color: var(--accent-text); }
+.manager-nav-item.is-ativo .icon { color: var(--accent-text); }

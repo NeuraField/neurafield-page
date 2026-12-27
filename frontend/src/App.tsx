@@ -14,7 +14,6 @@ import Hub from './pages/Hub'; // junto com o site: é a página que quase todo 
 const Sobre = carregarPagina(() => import('./pages/Sobre'));
 const Place = carregarPagina(() => import('./pages/Place'));
 const Produto = carregarPagina(() => import('./pages/Produto'));
-const Servicos = carregarPagina(() => import('./pages/Servicos'));
 const Partners = carregarPagina(() => import('./pages/Partners'));
 const Collaborators = carregarPagina(() => import('./pages/Collaborators'));
 const Manager = carregarPagina(() => import('./pages/Manager'));
@@ -57,7 +56,6 @@ const router = createBrowserRouter([
       { path: '/neurabot', element: <Page><Produto slug="neurabot" /></Page> },
       { path: '/neurasheet', element: <Page><Produto slug="neurasheet" /></Page> },
       { path: '/neurawave', element: <Page><Produto slug="neurawave" /></Page> },
-      { path: '/servicos', element: <Page><Servicos /></Page> },
       { path: '/neurapartners', element: <Page><Partners /></Page> },
       { path: '/neuracollaborators', element: <Page><Collaborators /></Page> },
       { path: '/neuramanager', element: <Page><Manager /></Page> },

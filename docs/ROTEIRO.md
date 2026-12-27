@@ -8,7 +8,7 @@ servidores em [deploy-render.md](deploy-render.md), suporte em [SUPORTE.md](SUPO
 
 **Site** (`https://neurafield.com.br`, Cloudflare)
 - Página inicial com demonstração dos três produtos, uma página para cada produto (`/neurabot`, `/neurasheet`,
-  `/neurawave`), `/planos`, `/servicos` (pedido de orçamento) e `/sobre`.
+  `/neurawave`), `/planos` e `/sobre`.
 - Cada página pública tem o próprio título e a própria prévia no Google e no WhatsApp.
 - Tema claro, escuro e alto contraste, tamanho de letra ajustável e uso inteiro pelo teclado.
 - NeuraPlace, checkout do Mercado Pago dentro do site, pedidos e assinaturas.

@@ -55,8 +55,7 @@ export default function Partners() {
     <div className="content hub pag">
       <header className="pag-topo">
         <Reveal className="sec-head">
-          <p className="eyebrow">NeuraPartners</p>
-          <h1 className="pag-titulo">Crescer junto <span className="gradient-text">rende mais.</span></h1>
+          <h1 className="pag-titulo">Crescer junto rende mais.</h1>
           <p className="sec-lead">Conecte sua empresa à NeuraField e leve automação com IA a mais pequenos negócios.</p>
         </Reveal>
         <div className="pag-acoes"><Button onClick={irParaForm}>Quero ser parceiro <ArrowDown className="icon icon-sm" /></Button></div>
@@ -64,8 +63,7 @@ export default function Partners() {
 
       <section className="porque">
         <Reveal className="porque-texto">
-          <p className="eyebrow">Por que ser parceiro</p>
-          <h2>Uma parceria <span className="gradient-text">que entrega.</span></h2>
+          <h2>Uma parceria que entrega.</h2>
           <p className="sec-lead">Sem contrato complicado: a gente conversa, entende o encaixe e começa pequeno.</p>
         </Reveal>
         <Stagger className="porque-lista">
@@ -77,8 +75,7 @@ export default function Partners() {
 
       <section className="hub-sec">
         <Reveal className="sec-head">
-          <p className="eyebrow">Quem procuramos</p>
-          <h2>Quatro caminhos <span className="gradient-text">para somar.</span></h2>
+          <h2>Quatro caminhos para somar.</h2>
           <p className="sec-lead">A rede de parceiros está começando agora. Quem entra primeiro ajuda a definir como ela vai funcionar.</p>
         </Reveal>
         <Stagger className="seg-grid seg-4">
@@ -90,8 +87,7 @@ export default function Partners() {
 
       <section className="hub-sec">
         <Reveal className="sec-head">
-          <p className="eyebrow">Como funciona</p>
-          <h2>Três passos <span className="gradient-text">até a parceria.</span></h2>
+          <h2>Três passos até a parceria.</h2>
         </Reveal>
         <Stagger className="passos">
           {SOBRE.parceiro.passos.map((p, i) => (
@@ -103,8 +99,7 @@ export default function Partners() {
       <Reveal>
         <section className="pag-form" id="parceiro" style={{ scrollMarginTop: 'calc(var(--topbar-h) + 24px)' }}>
           <div className="sec-head">
-            <p className="eyebrow">Fale com a gente</p>
-            <h2>Seja um parceiro <span className="gradient-text">NeuraField.</span></h2>
+            <h2>Seja um parceiro NeuraField.</h2>
             <p className="sec-lead">Conte quem é a sua empresa e qual troca você imagina: o que vocês oferecem à NF e o que querem em troca. A equipe responde pelo contato informado.</p>
           </div>
           {erro && <div className="notice notice-error" role="alert"><p>{erro}</p></div>}

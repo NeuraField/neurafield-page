@@ -20,8 +20,6 @@ const DADOS: [string, string, string][] = [
   ['Suporte', 'As mensagens que você manda no chat de ajuda e o e-mail, se você informar.', 'Executar o contrato e legítimo interesse em responder você.'],
   ['Indicação', 'Se você chegou por um link de indicação, o nome de quem indicou. Fica no seu navegador por 30 dias e vai para a sua conta quando você se cadastra.',
     'Legítimo interesse em reconhecer quem indicou.'],
-  ['Pedido de orçamento', 'Nome, negócio, e-mail, telefone (se você informar) e o que você escreveu na página de Serviços.',
-    'Procedimentos preliminares a um contrato, a seu pedido (responder com uma proposta).'],
   ['Pedido de parceria', 'Nome, empresa, porte, e-mail e telefone de contato, redes da empresa e as respostas do formulário do NeuraPartners.',
     'Procedimentos preliminares a um contrato, a seu pedido (avaliar e responder a parceria).'],
   ['Depoimento', 'O nome que você escolher mostrar, empresa ou atividade (opcional), a nota e o texto. Só aparece no site depois de aprovado, e você pode apagar quando quiser.',

@@ -1,10 +1,10 @@
 /**
- * Demonstração do topo da página inicial: o que cada produto faz, com um negócio fictício.
+ * Demonstração do topo da página inicial: o que cada produto faz, dentro de uma loja fictícia com toldo e tudo.
  * É só ilustração (não chama a API). O aviso "Exemplo" fica sempre à vista: nada aqui é cliente ou número real.
  */
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { CalendarClock, FileSpreadsheet, Megaphone, MessageCircle, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
+import { CalendarClock, FileSpreadsheet, Megaphone, MessageCircle, Moon, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
 
 type Cena = 'bot' | 'sheet' | 'wave';
 const CENAS: { id: Cena; nome: string; faz: string; icon: LucideIcon }[] = [
@@ -41,6 +41,7 @@ export function Demonstracao({ so }: { so?: Cena }) {
           </button>
         ))}
       </div>}
+      <div className="toldo" aria-hidden />
       <div className="demo-cena" id="demo-cena" {...(so ? {} : { role: 'tabpanel', 'aria-labelledby': `demo-aba-${cena}` })}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={cena} className="demo-quadro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
@@ -67,7 +68,7 @@ function Bot() {
   const digitando = visiveis < CONVERSA.length && CONVERSA[visiveis].de === 'bot';
   return (
     <div className="demo-chat">
-      <div className="demo-topo"><strong>Padaria Exemplo</strong><small>Conversa no site, 22h47</small></div>
+      <div className="demo-topo"><strong>Padaria Exemplo</strong><small className="demo-placa"><Moon className="icon" aria-hidden />Loja fechada, 22h47</small></div>
       <div className="demo-msgs">
         {CONVERSA.slice(0, visiveis).map((m) => (
           <motion.p key={m.texto} className={`demo-msg is-${m.de}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>

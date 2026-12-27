@@ -19,7 +19,7 @@ import { vitrine } from '../lib/vitrine';
 import { config } from '../lib/config';
 import { money } from '../lib/format';
 import { DescontoBanner, Preco } from '../components/loja/Preco';
-import { FaixaTeste } from '../components/loja/TesteGratis';
+import { BotaoTeste, FaixaTeste, usePodeTestar } from '../components/loja/TesteGratis';
 import type { Product } from '../lib/types';
 
 const ORDEM = ['neurabot', 'neurasheet', 'neurawave'];
@@ -30,10 +30,10 @@ const PASSOS = [
   { titulo: 'Use no NeuraManager', texto: 'Pagamento aprovado, o produto aparece liberado e pronto para configurar.' },
 ];
 
-/** Nome com o sufixo em degradê: "Neura" + "Bot". Fora do padrão, o nome inteiro. */
+/** Nome com o sufixo na cor da marca: "Neura" + "Bot". Fora do padrão, o nome inteiro. */
 function NomeProduto({ p }: { p: Product }) {
   const v = vitrine(p.slug);
-  if (v) return <>Neura<span className="gradient-text">{v.sufixo}</span></>;
+  if (v) return <>Neura<span className="marca-fim">{v.sufixo}</span></>;
   return <>{p.nome}</>;
 }
 
@@ -47,6 +47,7 @@ export default function Place() {
   const admPlano = usePlanAdmin(planos.setData);
   const { comprar, loadingKey } = useCheckout();
   const desconto = useDesconto();
+  const podeTestar = usePodeTestar();
   const offline = produtos.offline || planos.offline;
 
   // Produtos da NeuraFlow primeiro, na ordem em que aparecem no NeuraManager
@@ -64,8 +65,7 @@ export default function Place() {
     <div className="content hub pag">
       <header className="pag-topo">
         <Reveal className="sec-head">
-          <p className="eyebrow">NeuraPlace</p>
-          <h1 className="pag-titulo">Escolha o que o seu negócio <span className="gradient-text">precisa agora.</span></h1>
+          <h1 className="pag-titulo">Escolha o que o seu negócio precisa agora.</h1>
           <p className="sec-lead">Leve os três produtos num pacote só ou assine apenas o que precisa. Use na hora pelo
             NeuraManager e cancele quando quiser, sem multa.</p>
         </Reveal>
@@ -87,8 +87,7 @@ export default function Place() {
       <section className="hub-sec">
         <div className="pac-cab">
           <Reveal className="sec-head">
-            <p className="eyebrow">Pacotes</p>
-            <h2>Os três produtos <span className="gradient-text">num pacote só.</span></h2>
+            <h2>Os três produtos num pacote só.</h2>
             <p className="sec-lead">NeuraBot, NeuraSheet e NeuraWave juntos, por menos do que assinar cada um.
               A diferença entre os pacotes está no limite de IA, na memória e nas automações.</p>
           </Reveal>
@@ -107,7 +106,7 @@ export default function Place() {
                   {p.destaque && <span className="plano-selo">Recomendado para o dia a dia</span>}
                   {isAdmin && admPlano.menu(p)}
                 </div>
-                <h3 className="prod-nome">Pacote <span className="gradient-text">{p.nome}</span></h3>
+                <h3 className="prod-nome">Pacote {p.nome}</h3>
                 <p className="prod-titulo">{p.descricao}</p>
                 <ul className="prod-lista">
                   {p.recursos.map((r) => <li key={r}><Check className="icon icon-sm" aria-hidden />{r}</li>)}
@@ -134,8 +133,7 @@ export default function Place() {
       {/* ─── Produtos individuais (assinatura) ─── */}
       <section className="hub-sec">
         <Reveal className="sec-head">
-          <p className="eyebrow">Produtos individuais</p>
-          <h2>Só precisa de um? <span className="gradient-text">Assine separado.</span></h2>
+          <h2>Só precisa de um? Assine separado.</h2>
           <p className="sec-lead">Cada produto também pode ser assinado sozinho. Você paga uma vez no cartão e a renovação
             acontece sozinha todo mês; o acesso continua até o fim do período mesmo se cancelar.</p>
         </Reveal>
@@ -182,8 +180,7 @@ export default function Place() {
       {/* ─── Como funciona ─── */}
       <section className="hub-sec">
         <Reveal className="sec-head">
-          <p className="eyebrow">Como funciona</p>
-          <h2>Da compra ao uso <span className="gradient-text">em minutos.</span></h2>
+          <h2>Da compra ao uso em minutos.</h2>
         </Reveal>
         <Stagger className="passos">
           {PASSOS.map((p, i) => (
@@ -197,11 +194,11 @@ export default function Place() {
       </section>
 
       <Reveal className="cta-final">
-        <h2>Sem tempo para <span className="gradient-text">configurar?</span></h2>
-        <p>A equipe da NeuraField deixa tudo pronto para você, ou faz o site do seu negócio.</p>
+        <h2>{podeTestar ? 'Experimente antes de pagar.' : 'Compare antes de escolher.'}</h2>
+        <p>{podeTestar ? `${config.TESTE_DIAS} dias do Core com os três produtos, sem cartão.` : 'Veja lado a lado o que o Essencial e o Core liberam.'}</p>
         <div className="hero-actions">
-          <Button to="/servicos">Pedir uma proposta <ArrowRight className="icon icon-sm" /></Button>
-          <Button variant="ghost" to="/planos">Ver planos</Button>
+          {podeTestar && <BotaoTeste size="lg" />}
+          <Button size="lg" variant={podeTestar ? 'ghost' : 'primary'} to="/planos">Comparar os planos</Button>
         </div>
       </Reveal>
     </div>

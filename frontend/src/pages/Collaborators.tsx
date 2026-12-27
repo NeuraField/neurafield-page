@@ -18,8 +18,7 @@ export default function Collaborators() {
     <div className="content hub pag">
       <header className="pag-topo">
         <Reveal className="sec-head">
-          <p className="eyebrow">NeuraCollaborators</p>
-          <h1 className="pag-titulo">Quem constrói <span className="gradient-text">a Neura.</span></h1>
+          <h1 className="pag-titulo">Quem constrói a Neura.</h1>
           <p className="sec-lead">Um time pequeno fazendo IA de verdade para pequenos negócios. Tem lugar para você.</p>
         </Reveal>
         <div className="pag-acoes"><Button onClick={abrirSuporte}>Quero colaborar <ArrowRight className="icon icon-sm" /></Button></div>
@@ -27,8 +26,7 @@ export default function Collaborators() {
 
       <section className="porque">
         <Reveal className="porque-texto">
-          <p className="eyebrow">Como trabalhamos</p>
-          <h2>Produto real, <span className="gradient-text">jeito profissional.</span></h2>
+          <h2>Produto real, jeito profissional.</h2>
           <p className="sec-lead">{SOBRE.hoje.texto}</p>
         </Reveal>
         <Stagger className="porque-lista">
@@ -40,8 +38,7 @@ export default function Collaborators() {
 
       <section className="hub-sec">
         <Reveal className="sec-head">
-          <p className="eyebrow">Áreas</p>
-          <h2>Onde você <span className="gradient-text">pode somar.</span></h2>
+          <h2>Onde você pode somar.</h2>
         </Reveal>
         <Stagger className="seg-grid seg-4">
           {AREAS.map(([Icone, t, d]) => (
@@ -52,8 +49,7 @@ export default function Collaborators() {
 
       <section className="hub-sec" id="fazer-parte" style={{ scrollMarginTop: 'calc(var(--topbar-h) + 24px)' }}>
         <Reveal className="sec-head">
-          <p className="eyebrow">{SOBRE.colaborador.titulo}</p>
-          <h2>Do primeiro contato <span className="gradient-text">ao primeiro commit.</span></h2>
+          <h2>Do primeiro contato ao primeiro commit.</h2>
         </Reveal>
         <Stagger className="passos">
           {SOBRE.colaborador.passos.map((p, i) => (
@@ -63,7 +59,7 @@ export default function Collaborators() {
       </section>
 
       <Reveal className="cta-final">
-        <h2>Bora construir <span className="gradient-text">junto?</span></h2>
+        <h2>Bora construir junto?</h2>
         <p>Mande uma mensagem dizendo sua área e o que você quer construir.</p>
         <div className="hero-actions"><Button onClick={abrirSuporte}>Falar com a equipe <ArrowRight className="icon icon-sm" /></Button></div>
       </Reveal>
