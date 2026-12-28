@@ -151,7 +151,7 @@ chega um e-mail.
 
 ## Planos, Neura, segurança e a NF usando os próprios produtos
 
-**Planos.** Essencial (R$ 99,90) e Core (R$ 299,90), os dois com NeuraBot, NeuraSheet e NeuraWave. O que cada
+**Planos.** Essencial (R$ 59,90) e Core (R$ 119,90), os dois com NeuraBot, NeuraSheet e NeuraWave. O que cada
 um libera (créditos de IA por produto, memória, tamanho dos prompts, planilhas, canais, posts, backups) fica numa
 tabela só, em `neuraflow/services/neura-api/servicos/planos.py`; o site lê essa tabela (`GET /api/planos/recursos`).
 Produto avulso funciona no nível Essencial. Preços: migração `005`; ajuste pelo site como administrador.

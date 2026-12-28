@@ -34,7 +34,7 @@ const FAQ = [
   { chaves: ['termos', 'privacidade', 'lgpd', 'dados pessoais', 'excluir conta', 'apagar conta', 'arrependimento'],
     resposta: 'Os Termos de Uso e a Política de Privacidade ficam no rodapé do site (/termos e /privacidade). Você baixa seus dados em Configurações → Privacidade e segurança e exclui a conta no fim da página Configurações → Perfil. Para outro direito da LGPD, toque em "Falar com a equipe".' },
   { chaves: ['preco', 'preço', 'plano', 'valor', 'custa', 'essencial', 'core'],
-    resposta: 'Temos dois planos com os três produtos: Essencial (R$ 69,90/mês, limites para começar) e Core (R$ 149,90/mês, mais limite, memória integrada entre as IAs e automações). No anual você economiza 17%, e a primeira compra tem 20% de desconto. Compare na página Planos.' },
+    resposta: 'Temos dois planos com os três produtos: Essencial (R$ 59,90/mês, limites para começar) e Core (R$ 119,90/mês, mais limite, memória integrada entre as IAs e automações). No anual você economiza 17%, e a primeira compra tem 20% de desconto. Compare na página Planos.' },
   { chaves: ['pagamento', 'pagar', 'pix', 'boleto', 'cartao', 'cartão', 'cobranca', 'cobrança'],
     resposta: 'Você escolhe na hora de pagar. No cartão de crédito, o plano renova sozinho até você cancelar. Com Pix, boleto ou cartão, também dá para pagar só um período, que não renova. O pagamento é feito no site, pelo Mercado Pago, e o acesso é liberado assim que ele é aprovado (o boleto leva até 3 dias úteis).' },
   { chaves: ['senha', 'login', 'entrar', 'acesso', '2fa', 'codigo', 'código', 'passkey'],

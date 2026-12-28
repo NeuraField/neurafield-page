@@ -73,7 +73,7 @@ test('reembolso cancela a assinatura no Mercado Pago, tira o acesso e avisa o cl
   const sub = await assinar(c, plano('core'));
   assert.equal(mails('enviarCompraAprovada').length, 1);
   const compra = mails('enviarCompraAprovada')[0].d;
-  assert.equal(compra.renova.valor, 14990);
+  assert.equal(compra.renova.valor, 11990);
   assert.ok(dias(compra.desistirAte) >= 7);
 
   const [pedido] = await pedidos(c);
@@ -114,13 +114,13 @@ test('trocar de plano: a antiga é cancelada, os dias viram dias do novo e a ren
   await passaram(c, 65);   // faltam 300 dias
   const p = await previa(c, plano('core'));
   assert.equal(p.bloqueio, null);
-  assert.ok(p.avisos.some((a) => /(299|300) dias que faltam do Essencial viram 139 dias do Core/.test(a)), p.avisos.join(' | '));
+  assert.ok(p.avisos.some((a) => /(299|300) dias que faltam do Essencial viram 149 dias do Core/.test(a)), p.avisos.join(' | '));
   assert.ok(p.avisos.some((a) => /Plano Essencial \(anual\)\) é cancelada/.test(a)));
 
   await assinar(c, plano('core'));
   let u = await usuario(c);
   assert.equal(u.plano, 'core');
-  assert.ok(dias(u.plano_expira_em) >= 139 + 28 && dias(u.plano_expira_em) <= 140 + 31, `${dias(u.plano_expira_em)} dias`);
+  assert.ok(dias(u.plano_expira_em) >= 149 + 28 && dias(u.plano_expira_em) <= 150 + 31, `${dias(u.plano_expira_em)} dias`);
   const [antiga, nova] = await assinaturas(c);
   assert.equal(antiga.status, 'cancelada');
   assert.equal(t.assinaturasFalsas.get(antiga.gateway_preapproval_id).status, 'cancelada');
@@ -129,7 +129,7 @@ test('trocar de plano: a antiga é cancelada, os dias viram dias do novo e a ren
   // Uma cobrança da antiga que já estava a caminho: não rebaixa, vira tempo de Core, e a equipe é avisada
   const antes = u.plano_expira_em;
   enviados.length = 0;
-  await webhook(cobrar(essencial, 69620));
+  await webhook(cobrar(essencial, 59660));
   u = await usuario(c);
   assert.equal(u.plano, 'core');
   assert.ok(new Date(u.plano_expira_em) - new Date(antes) > 160 * DIA);
@@ -176,16 +176,16 @@ test('desconto que não saiu a tempo: a renovação mais barata vale, e a confer
   const trocarValor = mp.atualizarValorAssinatura;
   mp.atualizarValorAssinatura = async () => { throw new Error('timeout'); };
   const sub = await assinar(c, plano('core'));
-  assert.equal(t.assinaturasFalsas.get(sub.gateway_preapproval_id).valor, 11992);
-  await webhook(cobrar(sub, 11992));
+  assert.equal(t.assinaturasFalsas.get(sub.gateway_preapproval_id).valor, 9592);
+  await webhook(cobrar(sub, 9592));
   const [, renovacao] = await pedidos(c);
   assert.equal(renovacao.status, 'pago');
-  assert.equal(renovacao.total_centavos, 11992);
+  assert.equal(renovacao.total_centavos, 9592);
   assert.ok(dias((await usuario(c)).plano_expira_em) > 55);
 
   mp.atualizarValorAssinatura = trocarValor;
   await cobranca.rodar();
-  assert.equal(t.assinaturasFalsas.get(sub.gateway_preapproval_id).valor, 14990);
+  assert.equal(t.assinaturasFalsas.get(sub.gateway_preapproval_id).valor, 11990);
   env.DESCONTO_PRIMEIRA_COMPRA = 0;
 });
 
@@ -200,14 +200,14 @@ test('aviso perdido: a conferência acha as cobranças, da mais antiga para a ma
   const p2 = await checkout(c, plano('core'));
   await t.api('POST', `/pedidos/${p2.data.pedido.id}/pagar`, { token: c.token, body: CARTAO });
   const [sub] = await assinaturas(c);
-  cobrar(sub, 11992);
-  cobrar(sub, 14990);
+  cobrar(sub, 9592);
+  cobrar(sub, 11990);
   assert.equal((await usuario(c)).plano, 'gratuito');
 
   await cobranca.rodar();
   await cobranca.rodar();
   const lista = await pedidos(c);
-  assert.deepEqual(lista.map((o) => [o.status, o.total_centavos]), [['pago', 11992], ['pago', 14990]]);
+  assert.deepEqual(lista.map((o) => [o.status, o.total_centavos]), [['pago', 9592], ['pago', 11990]]);
   assert.ok(dias((await usuario(c)).plano_expira_em) > 55);
   assert.equal(mails('enviarCompraAprovada').length, 1);
   env.DESCONTO_PRIMEIRA_COMPRA = 0;
@@ -218,7 +218,7 @@ test('aviso perdido: a tela do checkout pergunta ao Mercado Pago e libera', asyn
   const p = await checkout(c, plano('essencial'));
   const r = await t.api('POST', `/pedidos/${p.data.pedido.id}/pagar`, { token: c.token, body: CARTAO });
   assert.equal(r.data.pedido.cobrando, true);
-  cobrar((await assinaturas(c))[0], 6990);
+  cobrar((await assinaturas(c))[0], 5990);
   assert.equal((await t.api('GET', `/pedidos/${p.data.pedido.id}`, { token: c.token })).data.pedido.status, 'pago');
 });
 
@@ -234,14 +234,14 @@ test('renovação atrasada: 5 dias de folga; o pagamento conta do fim certo; sem
   assert.equal(new Date((await usuario(c)).plano_expira_em) - new Date(pago), 5 * DIA);
 
   // Recusada: um e-mail só, mesmo que o Mercado Pago tente de novo
-  await webhook(cobrar(sub, 14990, { status: 'rejected', statusDetalhe: 'cc_rejected_insufficient_amount' }));
-  await webhook(cobrar(sub, 14990, { status: 'rejected', statusDetalhe: 'cc_rejected_insufficient_amount' }));
+  await webhook(cobrar(sub, 11990, { status: 'rejected', statusDetalhe: 'cc_rejected_insufficient_amount' }));
+  await webhook(cobrar(sub, 11990, { status: 'rejected', statusDetalhe: 'cc_rejected_insufficient_amount' }));
   assert.equal(mails('enviarCobrancaRecusada').length, 1);
   assert.equal(mails('enviarCobrancaRecusada')[0].d.primeira, false);
   assert.equal((await t.api('GET', '/pedidos/assinaturas', { token: c.token })).data.assinaturas[0].atrasada, true);
   assert.equal((await previa(c, plano('core'))).bloqueio, null, 'atrasada, pode assinar de novo com outro cartão');
 
-  await webhook(cobrar(sub, 14990));
+  await webhook(cobrar(sub, 11990));
   assert.ok(dias((await usuario(c)).plano_expira_em) <= 31, 'a folga não vira tempo de graça');
 
   await passaram(c, 45);
@@ -259,7 +259,7 @@ test('1ª cobrança recusada: o pedido diz a verdade e aceita outro cartão, sem
   assert.equal((await t.api('GET', '/pedidos/assinaturas', { token: c.token })).data.assinaturas[0].status, 'pendente');
 
   const [sub] = await assinaturas(c);
-  const recusado = cobrar(sub, 14990, { status: 'rejected', statusDetalhe: 'cc_rejected_insufficient_amount' });
+  const recusado = cobrar(sub, 11990, { status: 'rejected', statusDetalhe: 'cc_rejected_insufficient_amount' });
   await webhook(recusado);
   const { data } = await t.api('GET', `/pedidos/${id}`, { token: c.token });
   assert.equal(data.pedido.status, 'recusado');
@@ -277,7 +277,7 @@ test('1ª cobrança recusada: o pedido diz a verdade e aceita outro cartão, sem
   assert.equal(r.data.pedido.status, 'pendente');
   await webhook(recusado);
   assert.equal((await pedidos(c))[0].status, 'pendente', 'a recusa antiga, repetida, não vale para o cartão novo');
-  await webhook(cobrar(sub, 14990));
+  await webhook(cobrar(sub, 11990));
   assert.equal((await usuario(c)).plano, 'core');
 });
 
@@ -374,7 +374,7 @@ test('renovação anual chegando: um lembrete com o valor e a data', async () =>
   await passaram(c, 357);
   await cobranca.rodar(); await cobranca.rodar();
   assert.equal(mails('enviarLembreteRenovacao').length, 1);
-  assert.equal(mails('enviarLembreteRenovacao')[0].d.valor, 149300);
+  assert.equal(mails('enviarLembreteRenovacao')[0].d.valor, 119420);
 });
 
 test('e-mail que não sai não derruba o pagamento e pode ser tentado de novo', async () => {
@@ -459,7 +459,7 @@ test('Mercado Pago mudo: ninguém cria a segunda; quando ele volta, a tela e a c
   // Voltou: a tela de pagamento pergunta, acha a assinatura e a cobrança dela
   const [sub] = await assinaturas(c);
   assert.ok(sub.criando_em);
-  cobrar(sub, 14990);
+  cobrar(sub, 11990);
   const tela = await t.api('GET', `/pedidos/${pedido.id}?conferir=1`, { token: c.token });
   assert.equal(tela.data.pedido.status, 'pago', JSON.stringify(tela.data));
   assert.equal(vivas(sub).length, 1);
@@ -470,7 +470,7 @@ test('Mercado Pago mudo: ninguém cria a segunda; quando ele volta, a tela e a c
   const outro = (await checkout(d, plano('essencial'))).data.pedido;
   await comMP({ criarAssinatura: async (x) => { await criar(x); semResposta(); }, procurarAssinatura: async () => semResposta() }, () => pagarCom(d, outro.id));
   await t.db.query("UPDATE subscriptions SET criando_em = now() - interval '3 minutes' WHERE user_id = $1", [d.id]);
-  cobrar((await assinaturas(d))[0], 6990);
+  cobrar((await assinaturas(d))[0], 5990);
   await cobranca.rodar();
   assert.equal((await usuario(d)).plano, 'essencial');
 });
@@ -504,7 +504,7 @@ test('trocar de cartão com a resposta perdida: o cartão novo passa a valer e o
   const criar = comCodigos(criarFalso);
   await comMP({ criarAssinatura: criar }, () => pagarCom(c, pedido.id));
   const [antes] = await assinaturas(c);
-  await webhook(cobrar(antes, 14990, { status: 'rejected', statusDetalhe: 'cc_rejected_high_risk' }));
+  await webhook(cobrar(antes, 11990, { status: 'rejected', statusDetalhe: 'cc_rejected_high_risk' }));
   await comMP({ criarAssinatura: async (d) => { await criar(d); semResposta(); }, procurarAssinatura: async () => semResposta() },
     async () => assert.equal((await pagarCom(c, pedido.id, 'tok-novo')).status, 502));
   await webhook(antes.gateway_preapproval_id, 'subscription_preapproval');   // aviso: a antiga foi cancelada
@@ -513,7 +513,7 @@ test('trocar de cartão com a resposta perdida: o cartão novo passa a valer e o
   await webhook(nova.id, 'subscription_preapproval');
   const [sub] = await assinaturas(c);
   assert.deepEqual([sub.status, sub.gateway_preapproval_id, sub.gateway_cancelada_em, sub.criando_em], ['ativa', nova.id, null, null]);
-  await webhook(cobrar(sub, 14990));
+  await webhook(cobrar(sub, 11990));
   assert.equal((await usuario(c)).plano, 'core');
   assert.equal(mails('enviarAssinaturaCancelada').length, 0);
 });
@@ -556,7 +556,7 @@ test('1ª cobrança que só passa depois de a pessoa ter ido para outro plano: v
   const { id } = (await checkout(c, plano('essencial'))).data.pedido;
   await pagarCom(c, id);
   const [ess] = await assinaturas(c);
-  const lenta = cobrar(ess, 6990, { status: 'in_process' });
+  const lenta = cobrar(ess, 5990, { status: 'in_process' });
   await webhook(lenta);
   const core = await assinar(c, plano('core'));
   const fim = (await usuario(c)).plano_expira_em;

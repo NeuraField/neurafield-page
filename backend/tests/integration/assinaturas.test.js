@@ -41,9 +41,9 @@ test('primeira compra tem desconto, mostrado no pedido', async () => {
   const r = await checkout(token, [{ tipo: 'produto', slug: 'neurasheet' }]);
   assert.equal(r.status, 201, JSON.stringify(r.data));
   pedido = r.data.pedido;
-  assert.equal(pedido.subtotal, 2990);
-  assert.equal(pedido.desconto, 598);
-  assert.equal(pedido.total, 2392);
+  assert.equal(pedido.subtotal, 1990);
+  assert.equal(pedido.desconto, 398);
+  assert.equal(pedido.total, 1592);
   assert.equal(pedido.recorrente, true);
   // Sem chave pública, o cliente autoriza a assinatura na página do Mercado Pago
   assert.match(r.data.checkoutUrl, /subscriptions/);
@@ -73,14 +73,14 @@ test('cartão vira assinatura; a 1ª cobrança libera o produto e tira o descont
   const { rows } = await t.db.query('SELECT * FROM subscriptions WHERE pedido_inicial_id = $1', [pedido.id]);
   preapproval = rows[0].gateway_preapproval_id;
   assert.equal(rows[0].status, 'ativa');
-  assert.equal(t.assinaturasFalsas.get(preapproval).valor, 2392);
+  assert.equal(t.assinaturasFalsas.get(preapproval).valor, 1592);
 
   // 1ª cobrança automática (chega como "payment" com a referência da assinatura)
-  t.pagamentosFalsos.set('c1', { id: 'c1', status: 'approved', pedidoId: `sub:${rows[0].id}`, valorCentavos: 2392, moeda: 'BRL' });
+  t.pagamentosFalsos.set('c1', { id: 'c1', status: 'approved', pedidoId: `sub:${rows[0].id}`, valorCentavos: 1592, moeda: 'BRL' });
   assert.equal((await webhook('payment', 'c1')).status, 200);
 
   assert.equal((await t.api('GET', `/pedidos/${pedido.id}`, { token })).data.pedido.status, 'pago');
-  assert.equal(t.assinaturasFalsas.get(preapproval).valor, 2990, 'renovações no valor cheio');
+  assert.equal(t.assinaturasFalsas.get(preapproval).valor, 1990, 'renovações no valor cheio');
   assert.equal((await t.api('GET', '/pedidos/desconto', { token })).data.percentual, 0, 'desconto só uma vez');
   const d = dias(await expiraNeurasheet(token));
   assert.ok(d > 27 && d < 32, `acesso de ~1 mês (${d})`);
@@ -89,7 +89,7 @@ test('cartão vira assinatura; a 1ª cobrança libera o produto e tira o descont
 test('renovação automática: cada cobrança aprovada estende o acesso, sem duplicar', async () => {
   const antes = await expiraNeurasheet(token);
   t.cobrancasFalsas.set('a2', { id: 'a2', preapprovalId: preapproval, paymentId: 'c2' });
-  t.pagamentosFalsos.set('c2', { id: 'c2', status: 'approved', pedidoId: undefined, valorCentavos: 2990, moeda: 'BRL' });
+  t.pagamentosFalsos.set('c2', { id: 'c2', status: 'approved', pedidoId: undefined, valorCentavos: 1990, moeda: 'BRL' });
 
   // O mesmo aviso repetido, e pelos dois tópicos, vira um pedido só
   assert.equal((await webhook('subscription_authorized_payment', 'a2')).status, 200);
@@ -99,7 +99,7 @@ test('renovação automática: cada cobrança aprovada estende o acesso, sem dup
     [preapproval]);
   assert.equal(rows.length, 2);
   assert.equal(rows[1].status, 'pago');
-  assert.equal(rows[1].total_centavos, 2990);
+  assert.equal(rows[1].total_centavos, 1990);
 
   const depois = await expiraNeurasheet(token);
   const somou = (new Date(depois) - new Date(antes)) / 86400000;
@@ -111,7 +111,7 @@ test('renovação automática: cada cobrança aprovada estende o acesso, sem dup
 
 test('cobrança recusada não libera nada (o Mercado Pago tenta de novo sozinho)', async () => {
   t.cobrancasFalsas.set('a3', { id: 'a3', preapprovalId: preapproval, paymentId: 'c3' });
-  t.pagamentosFalsos.set('c3', { id: 'c3', status: 'rejected', valorCentavos: 2990, moeda: 'BRL' });
+  t.pagamentosFalsos.set('c3', { id: 'c3', status: 'rejected', valorCentavos: 1990, moeda: 'BRL' });
   await webhook('subscription_authorized_payment', 'a3');
   const { rows } = await t.db.query(`SELECT count(*)::int AS n FROM orders WHERE gateway_payment_id = 'c3'`);
   assert.equal(rows[0].n, 0);
@@ -131,7 +131,7 @@ test('mudança de status da assinatura no Mercado Pago aparece na conta', async 
 test('cancelar para as próximas cobranças, mas o acesso pago continua', async () => {
   const lista = await t.api('GET', '/pedidos/assinaturas', { token });
   assert.equal(lista.data.assinaturas.length, 1);
-  assert.equal(lista.data.assinaturas[0].valor, 2990);
+  assert.equal(lista.data.assinaturas[0].valor, 1990);
 
   const outro = await conta('curioso@example.com');
   const id = lista.data.assinaturas[0].id;

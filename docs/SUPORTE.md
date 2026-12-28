@@ -48,7 +48,7 @@ diga que vai passar para a equipe e peça o e-mail.
 
 | | Essencial | Core |
 |---|---|---|
-| Preço | R$ 69,90/mês ou R$ 696,20/ano | R$ 149,90/mês ou R$ 1.493,00/ano |
+| Preço | R$ 59,90/mês ou R$ 596,60/ano | R$ 119,90/mês ou R$ 1.194,20/ano |
 | Produtos | NeuraBot, NeuraSheet e NeuraWave | NeuraBot, NeuraSheet e NeuraWave |
 | IA por mês | 2.200 créditos (1.200 Bot, 400 Sheet, 600 Wave) | 8.000 créditos (4.000 Bot, 1.800 Sheet, 2.200 Wave) |
 | Memória | Cada produto lembra só do seu, 30 dias | Integrada entre os produtos, sem prazo |
@@ -64,7 +64,7 @@ diga que vai passar para a equipe e peça o e-mail.
   Quando acaba, a IA pausa e nada é apagado; assinando, volta tudo.
 - **Não existe plano gratuito para sempre.**
 
-Produto avulso: NeuraBot R$ 59,90, NeuraSheet R$ 29,90 e NeuraWave R$ 39,90 por mês. Funciona no nível Essencial só daquele produto.
+Produto avulso: NeuraBot R$ 49,90, NeuraSheet R$ 19,90 e NeuraWave R$ 24,90 por mês. Funciona no nível Essencial só daquele produto.
 Não vendemos pacotes extras de créditos. Quem precisa de mais IA muda para o Core.
 
 1 crédito é mais ou menos 1.000 palavras lidas pela IA. Cada produto tem a sua cota, e todas renovam no dia 1º.
