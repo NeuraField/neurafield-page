@@ -51,8 +51,8 @@ export const PRODUTOS: InfoProduto[] = [
     slug: 'neurawave', nome: 'NeuraWave', descricao: 'Legendas, hashtags e roteiros prontos para revisar, com agenda.',
     faz: [
       'Escreve legenda, hashtags e roteiro a partir do perfil da sua marca',
-      'Agenda e publica no horário certo',
-      'Lê os resultados e ajusta os próximos posts',
+      'Organiza os posts numa agenda, para você copiar e publicar',
+      'Quando a Meta e o TikTok liberarem: publica sozinha e aprende com os resultados',
     ],
     redes: [{ id: 'instagram', nome: 'Instagram' }, { id: 'tiktok', nome: 'TikTok' }],
   },
