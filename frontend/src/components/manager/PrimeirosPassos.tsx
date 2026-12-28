@@ -37,7 +37,7 @@ const GUIAS: Guia[] = [
     produto: 'neurawave',
     passos: [
       { titulo: 'Conte sobre a sua marca', texto: 'O que você vende, para quem e como gosta de falar.', to: '/neuramanager/neurawave?aba=marca' },
-      { titulo: 'Peça os primeiros posts', texto: 'Diga o tema e receba legenda, hashtags e roteiro para revisar.', to: '/neuramanager/neurawave' },
+      { titulo: 'Peça os primeiros posts', texto: 'Diga o tema, escolha imagem ou carrossel e receba tudo para revisar.', to: '/neuramanager/neurawave' },
     ],
     feitos: () => Promise.all([
       api.neuraflow.preferencias.ler<{ negocio: string }>('neurawave').then((m) => Boolean(m.negocio?.trim())),

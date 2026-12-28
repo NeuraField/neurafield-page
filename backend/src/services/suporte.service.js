@@ -44,7 +44,7 @@ const FAQ = [
   { chaves: ['planilha', 'sheet', 'excel', 'csv', 'dados'],
     resposta: 'A NeuraSheet fica no NeuraManager: envie, edite ou peça para a Neura criar planilhas, analisar e gerar relatórios. Em Conexões você pode receber dados do seu site automaticamente.' },
   { chaves: ['post', 'instagram', 'tiktok', 'wave', 'divulgar'],
-    resposta: 'A NeuraWave cria ideias, legendas e hashtags e organiza os posts num calendário, em NeuraManager → NeuraWave. A publicação automática no Instagram e no TikTok entra quando as redes liberarem o nosso acesso. Até lá, você copia o post pronto e publica pelo aplicativo.' },
+    resposta: 'A NeuraWave cria imagens e carrosséis com legenda e hashtags, em NeuraManager → NeuraWave. Vídeo chega em breve. A publicação automática no Instagram e no TikTok entra quando as redes liberarem o nosso acesso. Até lá, você baixa as artes, copia a legenda e publica pelo aplicativo.' },
   { chaves: ['teste gratis', 'teste grátis', 'gratis', 'grátis', 'testar', 'trial', 'experimentar'],
     resposta: 'Temos 7 dias grátis do plano Core, sem cartão, uma vez por conta. Antes, confirme seu e-mail pelo link que mandamos no cadastro. Depois é só abrir a página Planos e tocar em "Começar teste grátis". Quando acaba, a IA pausa e nada do que você criou é apagado.' },
   { chaves: ['autenticador', 'duas etapas', '2fa', 'google authenticator'],

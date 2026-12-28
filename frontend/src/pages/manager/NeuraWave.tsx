@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BarChart3, CalendarClock, Check, Copy, ExternalLink, Link2, MessageSquareOff, RefreshCw, Send, Sparkles } from 'lucide-react';
+import { ArtesPost } from '../../components/manager/ArtesPost';
 import { EscolherMidia, PreviaPost, type Midia } from '../../components/manager/MidiaPost';
 import { AvisoRascunho, ForaDoPlano, ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
 import { OPCOES_TIKTOK_INICIAIS, OpcoesTikTokForm, faltaNoTikTok } from '../../components/manager/TikTokPostar';
@@ -12,9 +13,9 @@ import { useSound } from '../../context/SoundContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../lib/api';
 import { date, dateTime } from '../../lib/format';
-import { sessao } from '../../lib/guardado';
+import { local, sessao } from '../../lib/guardado';
 import type {
-  Briefing, Canal, CriadorTikTok, Desempenho as DadosDesempenho, OpcoesTikTok, OpcoesConexao, PlanoConteudo, PostAgendado, PostGerado, Rede, StatusPost,
+  Briefing, Canal, CriadorTikTok, Desempenho as DadosDesempenho, OpcoesTikTok, OpcoesConexao, FormatoPost, PlanoConteudo, PostAgendado, PostGerado, Rede, StatusPost,
 } from '../../lib/neuraflow';
 
 const ABAS = [
@@ -76,10 +77,10 @@ export default function NeuraWave() {
 
   return (
     <ProdutoPage slug="neurawave" nome="NeuraWave" abas={ABAS} aba={aba} onAba={trocarAba}
-      subtitulo="Posts para Instagram e TikTok, escritos pela IA e aprovados por você.">
+      subtitulo="Imagens e carrosséis para Instagram e TikTok, criados pela IA e aprovados por você.">
       {contas && !contas.length && (aba === 'criar' || aba === 'agenda') && (
         <div className="notice notice-warn wave-sem-conta"><Link2 className="icon" aria-hidden />
-          <p><b>Nenhuma rede conectada.</b> Você já pode criar os textos. Para agendar daqui, conecte o Instagram ou o TikTok.</p>
+          <p><b>Nenhuma rede conectada.</b> Você já pode criar os posts. Para agendar daqui, conecte o Instagram ou o TikTok.</p>
           <Button size="sm" variant="outline" onClick={() => trocarAba('contas')}>Conectar</Button></div>
       )}
       {!marca && aba !== 'desempenho' && aba !== 'contas' && (erroMarca
@@ -130,6 +131,8 @@ function Criar({ marca, trabalho, mudar, onAgendar, onMarca }: { marca: Marca; t
   const toast = useToast();
   const { play } = useSound();
   const [quantidade, setQuantidade] = useState(3);
+  const [formato, setFormato] = useState<FormatoPost>('carrossel');
+  const [cor, setCor] = useState(() => local.ler('nf.wave.cor') || '#7c3aed');
   const [redes, setRedes] = useState<Rede[]>(marca.redes);
   const { plano, tema } = trabalho;
   const [gerando, setGerando] = useState(false);
@@ -144,7 +147,7 @@ function Criar({ marca, trabalho, mudar, onAgendar, onMarca }: { marca: Marca; t
     setGerando(true);
     const { negocio, segmento, publico, objetivo, tom, evitar } = marca;
     try {
-      const novo = await api.neuraflow.wave.plano({ negocio, segmento, publico, objetivo, tom, evitar, redes, quantidade, tema });
+      const novo = await api.neuraflow.wave.plano({ negocio, segmento, publico, objetivo, tom, evitar, redes, formato, quantidade, tema });
       mudar({ plano: novo, agendados: [], origem: null });   // os de antes só saem quando os novos chegam
       play('submit');
     }
@@ -167,6 +170,13 @@ function Criar({ marca, trabalho, mudar, onAgendar, onMarca }: { marca: Marca; t
         <div className="field"><label htmlFor="nw-tema">Tema, promoção ou data especial</label>
           <textarea id="nw-tema" className="textarea" rows={3} maxLength={500} value={tema} onChange={(e) => mudar({ tema: e.target.value })}
             placeholder="Ex.: Lançamento do bolo de pote de Natal, 20% de desconto até sexta" /></div>
+        <fieldset className="wave-formatos"><legend>Formato do post</legend>
+          {([['imagem', 'Imagem'], ['carrossel', 'Carrossel']] as [FormatoPost, string][]).map(([f, nome]) => (
+            <button key={f} type="button" className="chip" aria-pressed={formato === f} onClick={() => setFormato(f)}
+              style={formato === f ? { background: 'var(--accent)', color: 'var(--accent-ink, #fff)' } : undefined}>{nome}</button>
+          ))}
+          <button type="button" className="chip" disabled>Vídeo (em breve)</button>
+        </fieldset>
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
           <div className="row" style={{ gap: 8 }}>
             {(['instagram', 'tiktok'] as Rede[]).map((r) => (
@@ -185,7 +195,10 @@ function Criar({ marca, trabalho, mudar, onAgendar, onMarca }: { marca: Marca; t
         <>
           <div className="panel"><h2>Estratégia</h2><p>{plano.estrategia}</p></div>
           <div className="cards-grid">
-            {plano.posts.map((p, i) => <CartaoPost key={i} post={p} agendado={trabalho.agendados.includes(i)} onAgendar={() => onAgendar(p, i)} />)}
+            {plano.posts.map((p, i) => <CartaoPost key={`${plano.estrategia}-${i}`} id={`nw-arte-${i}`} post={p} negocio={marca.negocio}
+              cor={cor} onCor={(c) => { setCor(c); local.gravar('nf.wave.cor', c); }}
+              onPost={(novo) => mudar((t) => ({ plano: t.plano && { ...t.plano, posts: t.plano.posts.map((x, n) => (n === i ? novo : x)) } }))}
+              agendado={trabalho.agendados.includes(i)} onAgendar={() => onAgendar(p, i)} />)}
           </div>
         </>
       )}
@@ -193,25 +206,31 @@ function Criar({ marca, trabalho, mudar, onAgendar, onMarca }: { marca: Marca; t
   );
 }
 
-function CartaoPost({ post, agendado, onAgendar }: { post: PostGerado; agendado: boolean; onAgendar: () => void }) {
+function CartaoPost({ id, post, negocio, cor, onCor, onPost, agendado, onAgendar }: {
+  id: string; post: PostGerado; negocio: string; cor: string; onCor: (cor: string) => void; onPost: (p: PostGerado) => void;
+  agendado: boolean; onAgendar: () => void;
+}) {
   const toast = useToast();
   const texto = `${post.legenda}\n\n${post.hashtags.map((h) => (h.startsWith('#') ? h : `#${h}`)).join(' ')}`;
+  // A agenda publica um arquivo por post (e, no TikTok, só vídeo): o resto a pessoa baixa e publica pelo aplicativo
+  const vaiParaAgenda = post.rede === 'instagram' && post.formato !== 'carrossel';
   return (
     <div className="panel" style={{ gap: 10 }}>
-      <div className="row" style={{ gap: 8 }}><TagCanal tipo={post.rede} /><span className="tag tag-muted">{post.formato}</span>
+      <div className="row" style={{ gap: 8 }}><TagCanal tipo={post.rede} /><span className="tag tag-muted">{post.formato === 'carrossel' ? 'Carrossel' : 'Imagem'}</span>
         {agendado && <span className="tag tag-green"><Check className="icon icon-sm" aria-hidden />Na agenda</span>}</div>
       <h3 style={{ margin: 0 }}>{post.titulo}</h3>
-      <p style={{ margin: 0 }}><strong>Gancho:</strong> {post.gancho}</p>
+      {!!post.slides?.length && <ArtesPost id={id} slides={post.slides} titulo={post.titulo} negocio={negocio} cor={cor} onCor={onCor}
+        onSlides={(slides) => onPost({ ...post, slides })} />}
       <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}><ComMarcadores texto={texto} /></p>
-      {!!post.roteiro.length && (
-        <div><strong>Roteiro</strong><ol style={{ margin: '4px 0 0', paddingLeft: 18 }}>{post.roteiro.map((r) => <li key={r}>{r}</li>)}</ol></div>
-      )}
-      <p className="card-text" style={{ margin: 0 }}><strong>Visual:</strong> {post.ideia_visual}</p>
+      <p className="card-text" style={{ margin: 0 }}><strong>Foto que combina:</strong> {post.ideia_visual}</p>
       <p className="card-text" style={{ margin: 0 }}><strong>Melhor horário:</strong> {post.melhor_horario}</p>
       <div className="row" style={{ marginTop: 'auto' }}>
-        <Button variant="ghost" size="sm" onClick={() => { void navigator.clipboard.writeText(texto); toast('Legenda copiada.'); }}><Copy className="icon" />Copiar</Button>
-        <Button size="sm" onClick={onAgendar}><CalendarClock className="icon" />{agendado ? 'Agendar outra vez' : 'Agendar'}</Button>
+        <Button variant="ghost" size="sm" onClick={() => { void navigator.clipboard.writeText(texto); toast('Legenda copiada.'); }}><Copy className="icon" />Copiar legenda</Button>
+        {vaiParaAgenda && <Button size="sm" onClick={onAgendar}><CalendarClock className="icon" />{agendado ? 'Agendar outra vez' : 'Agendar'}</Button>}
       </div>
+      <p className="card-text" style={{ margin: 0, fontSize: 13 }}>{vaiParaAgenda
+        ? 'Para agendar, baixe a imagem e envie na próxima tela.'
+        : `Baixe ${post.formato === 'carrossel' ? 'as imagens' : 'a imagem'}, copie a legenda e publique pelo aplicativo do ${NOMES[post.rede]}.`}</p>
     </div>
   );
 }

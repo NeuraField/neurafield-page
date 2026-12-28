@@ -48,10 +48,10 @@ export const PRODUTOS: InfoProduto[] = [
     redes: [],
   },
   {
-    slug: 'neurawave', nome: 'NeuraWave', descricao: 'Legendas, hashtags e roteiros prontos para revisar, com agenda.',
+    slug: 'neurawave', nome: 'NeuraWave', descricao: 'Imagens e carrosséis com legenda e hashtags, prontos para revisar.',
     faz: [
-      'Escreve legenda, hashtags e roteiro a partir do perfil da sua marca',
-      'Organiza os posts numa agenda, para você copiar e publicar',
+      'Cria imagens e carrosséis com a cor da sua marca, com legenda e hashtags',
+      'Organiza os posts numa agenda, para você baixar, copiar e publicar',
       'Quando a Meta e o TikTok liberarem: publica sozinha e aprende com os resultados',
     ],
     redes: [{ id: 'instagram', nome: 'Instagram' }, { id: 'tiktok', nome: 'TikTok' }],
@@ -178,10 +178,15 @@ export interface Briefing {
   objetivo: string;
   tom: string;
   redes: Rede[];
+  formato: FormatoPost;
   quantidade: number;
   tema: string;
   evitar: string;
 }
+
+/** Vídeo ainda não existe: na tela aparece como "em breve". */
+export type FormatoPost = 'imagem' | 'carrossel';
+export interface SlidePost { titulo: string; texto: string }
 
 export interface PostGerado {
   rede: Rede;
@@ -190,7 +195,8 @@ export interface PostGerado {
   gancho: string;
   legenda: string;
   hashtags: string[];
-  roteiro: string[];
+  /** Texto das artes: 1 na imagem, várias no carrossel. Falta nos posts guardados antes dos formatos. */
+  slides?: SlidePost[];
   ideia_visual: string;
   chamada_para_acao: string;
   melhor_horario: string;

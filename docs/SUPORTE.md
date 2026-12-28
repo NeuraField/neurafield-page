@@ -54,7 +54,7 @@ diga que vai passar para a equipe e peça o e-mail.
 | Memória | Cada produto lembra só do seu, 30 dias | Integrada entre os produtos, sem prazo |
 | NeuraBot | 1 canal | 4 canais |
 | NeuraSheet | 15 planilhas, 1 conexão de dados | 200 planilhas, 10 conexões, busca automática |
-| NeuraWave | 30 posts/mês, 2 redes | 200 posts/mês, 4 redes, aprende com os resultados |
+| NeuraWave | 30 posts/mês, Instagram | 200 posts/mês, Instagram e TikTok, aprende com os resultados |
 | Backups | 7 dias | 30 dias |
 
 - **Plano anual:** sempre 17% mais barato que pagar 12 meses.
@@ -111,6 +111,6 @@ Quando a cota de um produto acaba, só a IA daquele produto pausa; o resto conti
 - **NeuraSheet**: envie .xlsx ou .csv, edite no navegador, peça à Neura para criar ou analisar, baixe em Excel.
   Para receber dados do seu site: aba "Conexões de dados" › "Receber dados do seu site" (gera endereço e token).
   Para buscar dados de um site: "Buscar dados de um site" e depois "Buscar dados agora".
-- **NeuraWave**: planeja, escreve e agenda posts para Instagram e TikTok.
+- **NeuraWave**: cria imagens e carrosséis com legenda e hashtags para Instagram e TikTok (vídeo em breve). O cliente baixa as artes e publica; a publicação automática depende da liberação das redes.
 - **Instruções e memória**: NeuraManager › Neura. Prompt para todas as IAs e um para cada produto.
   O cliente vê, busca e apaga o que a Neura lembra.

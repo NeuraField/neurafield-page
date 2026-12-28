@@ -2,7 +2,7 @@
   "/": { "titulo": "NeuraField: atendimento, planilhas e posts com IA para pequenos negócios", "descricao": "Responda clientes, organize planilhas e escreva posts com IA. Teste 7 dias grátis, sem cartão.", "publica": true },
   "/neurabot": { "titulo": "NeuraBot: atendente com IA para o seu negócio", "descricao": "Responde seus clientes a qualquer hora com as informações do seu negócio e chama você quando alguém pede uma pessoa.", "publica": true },
   "/neurasheet": { "titulo": "NeuraSheet: arrume sua planilha com IA", "descricao": "Envie a planilha, veja os erros apontados, os dados arrumados e um relatório pronto em Excel.", "publica": true },
-  "/neurawave": { "titulo": "NeuraWave: seus posts escritos e organizados com IA", "descricao": "Legenda, hashtags e roteiro no tom do seu negócio, numa agenda que só publica o que você aprovar.", "publica": true },
+  "/neurawave": { "titulo": "NeuraWave: imagens e carrosséis para as redes com IA", "descricao": "Imagens e carrosséis com legenda e hashtags no tom do seu negócio. Você revisa tudo antes de publicar.", "publica": true },
   "/planos": { "titulo": "Planos e preços", "descricao": "Compare o Essencial, o Core e os produtos avulsos. Teste o Core por 7 dias, sem cartão, e cancele quando quiser.", "publica": true },
   "/neuraplace": { "titulo": "NeuraPlace: escolha o que o seu negócio precisa", "descricao": "NeuraBot, NeuraSheet e NeuraWave, separados ou num pacote só. Cancele quando quiser, sem multa.", "publica": true },
   "/sobre": { "titulo": "Sobre a NeuraField", "descricao": "Quem somos, no que acreditamos e para onde vamos.", "publica": true },

@@ -11,7 +11,7 @@ export const VITRINE: Vitrine[] = [
   { slug: 'neurasheet', sufixo: 'Sheet', icon: FileSpreadsheet, titulo: 'Planilhas organizadas sem esforço',
     texto: 'Envie sua planilha e receba os erros apontados, os dados arrumados e um relatório pronto em Excel.' },
   { slug: 'neurawave', sufixo: 'Wave', icon: Megaphone, titulo: 'Suas redes sociais sempre em dia',
-    texto: 'Escreve legenda, hashtags e roteiro de cada post, no tom do seu negócio, e organiza tudo numa agenda.',
+    texto: 'Cria imagens e carrosséis com legenda e hashtags, no tom do seu negócio, para você revisar e publicar.',
     aviso: 'Publicação automática no Instagram e no TikTok: esperando a liberação das redes.' },
 ];
 
