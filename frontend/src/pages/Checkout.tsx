@@ -1,7 +1,7 @@
 /**
  * Checkout do site (exige login — sem conta, o RequireAuth leva para /login e volta para cá).
  *
- *   /checkout?produto=neurabot      1. resumo, como pagar + conta que o produto vai gerenciar (NeuraBot / NeuraWave)
+ *   /checkout?produto=neurabot      1. resumo e como pagar
  *   /checkout?plano=x&ciclo=anual        → cria o pedido e segue para o passo 2
  *   ...&renovacao=avulsa                 já abre em "Pagar só este período"
  *   /checkout/:pedidoId             2. formulário do Mercado Pago (cartão, Pix, boleto) dentro do site
@@ -25,7 +25,7 @@ import { money } from '../lib/format';
 import { montarPagamento, motivoRecusa, type DadosBrick } from '../lib/mercadopago';
 import { infoProduto } from '../lib/neuraflow';
 import { TEXTO_COBRANDO, urlRefazer, type Pedido, type Previa, type Renovacao } from '../lib/pagamentos';
-import type { Ativacao, CartItem, Pagamento, PagamentoConfig, RedeGerenciada } from '../lib/types';
+import type { CartItem, Pagamento, PagamentoConfig } from '../lib/types';
 
 export default function Checkout() {
   const { pedidoId } = useParams();
@@ -55,13 +55,12 @@ const SeteDias = () => (
     {' '}<Link to="/conta/pedidos">Pedidos e pagamentos</Link>. Ao pagar, você concorda com os <Link to="/termos" target="_blank">Termos de uso</Link>.</p>
 );
 
-// ─── Passo 1: resumo e conta gerenciada ──────────────────────
+// ─── Passo 1: resumo ─────────────────────────────────────────
 
 interface Item { slug: string; nome: string; descricao: string; preco: number; periodo: string; tipo: 'plano' | 'produto' }
 
 function Resumo() {
   const [q] = useSearchParams();
-  const { user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const slugProduto = q.get('produto');
@@ -69,12 +68,10 @@ function Resumo() {
   const ciclo = q.get('ciclo') === 'anual' ? 'anual' : 'mensal';
   const qtd = Math.min(20, Math.max(1, Number(q.get('qtd')) || 1));
   const info = slugProduto ? infoProduto(slugProduto) : undefined;
-  const precisaConta = Boolean(info?.redes.length);
 
   const [item, setItem] = useState<Item | null>(null);
   const [erroCarga, setErroCarga] = useState('');
-  const [conta, setConta] = useState<Ativacao>({ usuario: '', email: user?.email || '', redes: info?.redes.map((r) => r.id) || [] });
-  const [erro, setErro] = useState<{ msg: string; campo?: string }>({ msg: '' });
+  const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [renovacao, setRenovacao] = useState<Renovacao>(q.get('renovacao') === 'avulsa' ? 'avulsa' : 'automatica');
   const [previa, setPrevia] = useState<Previa | null>(null);
@@ -82,7 +79,7 @@ function Resumo() {
   const [semPrevia, setSemPrevia] = useState(false);
   const [tentativa, setTentativa] = useState(0);
 
-  // O carrinho sem a conta gerenciada: é o que o servidor precisa para dizer o valor e o que muda na conta
+  // O carrinho é o que o servidor precisa para dizer o valor e o que muda na conta
   const carrinho: CartItem | null = slugPlano && !slugProduto ? { tipo: 'plano', slug: slugPlano, ciclo }
     : slugProduto ? { tipo: 'produto', slug: slugProduto, ...(qtd > 1 ? { quantidade: qtd } : {}) } : null;
 
@@ -118,23 +115,18 @@ function Resumo() {
     })();
   }, [slugProduto, slugPlano, ciclo, qtd, tentativa]);
 
-  const alternarRede = (r: RedeGerenciada) =>
-    setConta((c) => ({ ...c, redes: c.redes.includes(r) ? c.redes.filter((x) => x !== r) : [...c.redes, r] }));
-
   async function continuar(e: FormEvent) {
     e.preventDefault();
     if (!item || !carrinho) return;
-    setErro({ msg: '' });
-    if (precisaConta && !conta.redes.length) return setErro({ msg: 'Escolha pelo menos uma rede.', campo: 'ativacao.redes' });
+    setErro('');
     setEnviando(true);
     try {
-      const { pedido } = await api.pedidos.checkout(
-        [carrinho.tipo === 'produto' && precisaConta ? { ...carrinho, ativacao: conta } : carrinho], recorrente ? renovacao : 'automatica');
+      const { pedido } = await api.pedidos.checkout([carrinho], recorrente ? renovacao : 'automatica');
       navigate(`/checkout/${pedido.id}`, { replace: true });
     } catch (err) {
       setEnviando(false);
       const msg = err instanceof ApiError ? err.message : 'Não foi possível iniciar a compra.';
-      if (err instanceof ApiError && err.campo) setErro({ msg, campo: err.campo });
+      if (err instanceof ApiError && err.campo) setErro(msg);
       else toast(msg, 'error');
     }
   }
@@ -153,7 +145,6 @@ function Resumo() {
 
   const total = previa?.total ?? item.preco;
   const umPeriodo = item.periodo === 'por ano' ? '1 ano' : '1 mês';
-  const erroDe = (campo: string) => (erro.campo?.startsWith(campo) ? erro.msg : '');
 
   return (
     <Moldura passo={1} plano={Boolean(slugPlano)}>
@@ -187,38 +178,7 @@ function Resumo() {
             </fieldset>
           )}
 
-          {precisaConta && info && (
-            <fieldset className="checkout-conta">
-              <legend>Conta que o {info.nome} vai cuidar</legend>
-              <p className="field-hint">Não precisa de chave de API nem de senha. Depois do pagamento, você autoriza o acesso
-                com um clique no NeuraManager, pelo login oficial da rede.</p>
-              <div className="form-grid">
-                <div className="field"><label htmlFor="conta-usuario">Nome de usuário</label>
-                  <input id="conta-usuario" className="input" required minLength={2} maxLength={60} autoComplete="off"
-                    placeholder={info.slug === 'neurabot' ? '@suaempresa ou (11) 90000-0000' : '@suaempresa'}
-                    aria-invalid={Boolean(erroDe('ativacao.usuario'))}
-                    value={conta.usuario} onChange={(e) => setConta((c) => ({ ...c, usuario: e.target.value }))} />
-                  {erroDe('ativacao.usuario') && <span className="field-error">{erroDe('ativacao.usuario')}</span>}</div>
-                <div className="field"><label htmlFor="conta-email">E-mail dessa conta</label>
-                  <input id="conta-email" className="input" type="email" required maxLength={254} autoComplete="email"
-                    aria-invalid={Boolean(erroDe('ativacao.email'))}
-                    value={conta.email} onChange={(e) => setConta((c) => ({ ...c, email: e.target.value }))} />
-                  {erroDe('ativacao.email') && <span className="field-error">{erroDe('ativacao.email')}</span>}</div>
-              </div>
-              <div className="field"><span className="field-label">Onde ele vai atuar</span>
-                <div className="chips" role="group" aria-label="Redes">
-                  {info.redes.map((r) => (
-                    <button key={r.id} type="button" className="chip" aria-pressed={conta.redes.includes(r.id)} onClick={() => alternarRede(r.id)}>
-                      {conta.redes.includes(r.id) && <Check className="icon icon-sm" />}{r.nome}
-                    </button>
-                  ))}
-                </div>
-                {(erroDe('ativacao.redes') || (erro.campo === 'ativacao' && erro.msg)) &&
-                  <span className="field-error">{erroDe('ativacao.redes') || erro.msg}</span>}
-              </div>
-            </fieldset>
-          )}
-          {erro.msg && !erro.campo?.startsWith('ativacao') && <div className="notice notice-error"><p>{erro.msg}</p></div>}
+          {erro && <div className="notice notice-error" role="alert"><p>{erro}</p></div>}
         </section>
 
         <aside className="panel checkout-total">
