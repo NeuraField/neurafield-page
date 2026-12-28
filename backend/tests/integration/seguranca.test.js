@@ -25,6 +25,9 @@ test('TOTP confere com o vetor oficial da RFC 6238', () => {
 
 test('2FA: ligar, entrar em duas etapas, código não reutilizável e código de recuperação', async () => {
   const token = await conta('dois@example.com');
+  const cedo = await t.api('POST', '/seguranca/2fa/iniciar', { token, body: { senha: 'senhaForte123' } });
+  assert.deepEqual([cedo.status, cedo.data.campo], [403, 'email'], 'sem e-mail confirmado, não');
+  await t.confirmarEmail('dois@example.com');
   assert.equal((await t.api('POST', '/seguranca/2fa/iniciar', { token })).status, 400, 'pede a senha');
   assert.equal((await t.api('POST', '/seguranca/2fa/iniciar', { token, body: { senha: 'errada' } })).status, 422);
   const ini = await t.api('POST', '/seguranca/2fa/iniciar', { token, body: { senha: 'senhaForte123' } });
@@ -210,10 +213,13 @@ test('limite de tentativas por conta: segura quem troca de IP, mas não tranca o
 
 test('troca de senha pode desconectar os outros aparelhos', async () => {
   const token = await conta('troca@example.com');
+  await t.db.query("INSERT INTO passkeys (user_id, credential_id, public_key) SELECT id, 'cred-estranha', 'x' FROM users WHERE email = 'troca@example.com'");
   const r = await t.api('PUT', '/usuarios/senha', { token, body: { atual: 'senhaForte123', nova: 'outraSenha456', sairDosOutros: true } });
   assert.equal(r.status, 200);
   assert.equal((await t.api('GET', '/usuarios/perfil', { token })).status, 401);
   assert.equal((await t.api('GET', '/usuarios/perfil', { token: r.data.token })).status, 200);
+  assert.match(r.data.mensagem, /passkeys/);
+  assert.equal((await t.api('GET', '/seguranca/passkeys', { token: r.data.token })).data.length, 0, 'a passkey entra sem senha: sai junto');
 });
 
 test('suporte: sem o NeuraBot responde pelo FAQ e abre chamado quando pedem uma pessoa', async () => {
@@ -307,4 +313,119 @@ test('painel da NF: só administrador; mostra clientes, receita e despesas', asy
   assert.ok(p.data.suporte.aberto >= 1);
   const s = await t.api('GET', '/nf-painel/suporte', { token: admin });
   assert.equal((await t.api('PATCH', `/nf-painel/suporte/${s.data[0].id}`, { token: admin, body: { status: 'fechado' } })).status, 200);
+});
+
+test('2FA dentro da conta: 10 códigos errados travam por 15 minutos e o 5º avisa a pessoa', async () => {
+  const token0 = await conta('chutes@example.com');
+  await t.confirmarEmail('chutes@example.com');
+  const { data: { segredo } } = await t.api('POST', '/seguranca/2fa/iniciar', { token: token0, body: { senha: 'senhaForte123' } });
+  const { data: { token, codigos } } = await t.api('POST', '/seguranca/2fa/confirmar', { token: token0, body: { codigo: agora(segredo, -1) } });
+  const email = require('../../src/services/email.service');
+  const original = email.enviarAvisoSeguranca;
+  const avisos = [];
+  email.enviarAvisoSeguranca = async (para, a) => { avisos.push(a.titulo); return true; };
+  try {
+    const chutar = (codigo) => t.api('POST', '/seguranca/2fa/desligar', { token, body: { senha: 'senhaForte123', codigo } });
+    for (let i = 0; i < 10; i += 1) assert.equal((await chutar('00000-00000')).status, 422);
+    assert.deepEqual(avisos, ['Alguém pode estar na sua conta']);
+    assert.equal((await chutar(codigos[0])).status, 429, 'nem o código certo passa enquanto está travado');
+    await t.db.query("UPDATE tentativas_acesso SET created_at = now() - interval '16 minutes'");
+    assert.equal((await chutar(codigos[0])).status, 200);
+  } finally { email.enviarAvisoSeguranca = original; }
+});
+
+test('conta criada por outra pessoa com o seu e-mail: "esqueci a senha" devolve a conta, sem o 2FA dela', async () => {
+  await conta('dona.do.email@example.com');
+  const { rows: [u] } = await t.db.query(
+    "UPDATE users SET two_factor_ativo = true, two_factor_secret = 'x' WHERE email = 'dona.do.email@example.com' RETURNING id");
+  await t.db.query("INSERT INTO recovery_codes (user_id, code_hash) VALUES ($1, 'h')", [u.id]);
+  await t.db.query("INSERT INTO password_resets (user_id, token_hash, expira_em) VALUES ($1, $2, now() + interval '1 hour')",
+    [u.id, require('crypto').createHash('sha256').update('c'.repeat(64)).digest('hex')]);
+  assert.equal((await t.api('POST', '/auth/redefinir-senha', { body: { token: 'c'.repeat(64), senha: 'senhaNova789' } })).status, 200);
+  const r = await t.api('POST', '/auth/login', { body: { email: 'dona.do.email@example.com', senha: 'senhaNova789' } });
+  assert.ok(r.data.token, 'entra direto');
+  assert.equal(r.data.usuario.emailVerificado, true, 'abrir o link prova que o e-mail é dela');
+});
+
+test('sessão se renova com o uso: um token por dia, até 60 dias, e nunca para quem abre o painel', async () => {
+  const jwt = require('jsonwebtoken');
+  const env = require('../../src/config/env');
+  const DIA = 86400;
+  const agoraS = Math.floor(Date.now() / 1000);
+  const id = require('jsonwebtoken').decode(await conta('fiel@example.com')).id;
+  const token = (idade, inicio = idade, quem = id) => jwt.sign(
+    { id: quem, v: 0, ini: agoraS - inicio * DIA, iat: agoraS - idade * DIA, exp: agoraS + DIA }, env.JWT_SECRET);
+  const perfil = async (tk) => (await t.api('GET', '/usuarios/perfil', { token: tk })).data.token;
+
+  assert.equal(await perfil(token(0.5)), undefined, 'novo demais');
+  const novo = await perfil(token(2, 30));
+  assert.equal(jwt.decode(novo).ini, agoraS - 30 * DIA, 'continua contando do dia em que a pessoa entrou');
+  assert.equal((await t.api('GET', '/usuarios/perfil', { token: novo })).status, 200);
+  assert.equal((await t.api('GET', '/usuarios/perfil', { token: token(2, 30) })).status, 200, 'o antigo segue valendo: duas abas podem renovar juntas');
+  assert.equal(await perfil(token(2, 61)), undefined, 'depois de 60 dias, digita a senha');
+  await conta('chefe@example.com').catch(() => {});   // o teste do painel já pode ter criado
+  await t.confirmarEmail('chefe@example.com');
+  const { rows: [chefe] } = await t.db.query("SELECT id FROM users WHERE email = 'chefe@example.com'");
+  assert.equal(await perfil(token(2, 2, chefe.id)), undefined);
+});
+
+test('suporte: 5 chamados novos por dia por visitante, e a caixa da equipe tem limite', async () => {
+  const email = require('../../src/services/email.service');
+  const original = email.enviarChamadoSuporte;
+  const avisos = [];
+  email.enviarChamadoSuporte = async (para, c) => { avisos.push(c.resumo); return true; };
+  try {
+    await t.db.query('DELETE FROM contadores_diarios');
+    const abrir = (i) => t.api('POST', '/suporte/chamado', { body: { conversaId: `conversa-limite-${i}`, email: 'v@example.com', mensagem: 'oi, preciso de ajuda' } });
+    for (let i = 0; i < 5; i += 1) assert.equal((await abrir(i)).status, 201);
+    assert.equal((await abrir(5)).status, 429);
+    assert.equal((await abrir(0)).status, 201, 'a conversa que já existe continua');
+    // Visitantes diferentes o dia todo: 20 e-mails e um último que manda olhar o painel
+    const suporte = require('../../src/services/suporte.service');
+    for (let i = 0; i < 25; i += 1) await suporte.abrirChamado({ conversaId: `conversa-muitas-${i}`, email: 'v@example.com', resumo: `nº ${i}` });
+    assert.equal(avisos.length, 21);
+    assert.match(avisos.at(-1), /painel da NF/);
+    await suporte.abrirChamado({ conversaId: 'desistencia-teste', email: 'v@example.com', resumo: 'REEMBOLSO', urgente: true });
+    assert.equal(avisos.at(-1), 'REEMBOLSO', 'dinheiro avisa sempre');
+  } finally { email.enviarChamadoSuporte = original; }
+});
+
+test('suporte: conta sem e-mail confirmado gasta o limite de IA dos visitantes', async () => {
+  const env = require('../../src/config/env');
+  const neuraflow = require('../../src/services/neuraflow.service');
+  const suporte = require('../../src/services/suporte.service');
+  const users = require('../../src/repositories/users.repo');
+  await conta('bot.da.nf@example.com');
+  const nova = await conta('descartavel@example.com');
+  const { rows: [bot] } = await t.db.query("SELECT id FROM users WHERE email = 'bot.da.nf@example.com'");
+  const usuario = await users.findById(require('jsonwebtoken').decode(nova).id);
+  const chamar = neuraflow.chamar;
+  neuraflow.chamar = async () => ({ resposta: 'oi da IA', transferir_para_humano: false });
+  env.SUPORTE_USUARIO_ID = bot.id;
+  try {
+    await t.db.query("DELETE FROM contadores_diarios");
+    await t.db.query("INSERT INTO contadores_diarios (nome, dia, total) VALUES ('suporte_ia:visitantes', (now() AT TIME ZONE 'America/Sao_Paulo')::date, 200)");
+    const fonte = async (u) => (await suporte.responder({ mensagem: 'oi', conversaId: 'conversa-ia-1', usuario: u, ip: '10.1.1.1' })).fonte;
+    assert.equal(await fonte(usuario), 'faq');
+    assert.equal(await fonte({ ...usuario, email_verificado: true }), 'neurabot');
+  } finally { neuraflow.chamar = chamar; env.SUPORTE_USUARIO_ID = ''; }
+});
+
+test('IP atrás do Cloudflare e do Render: vale o que o Cloudflare informa, só lá', () => {
+  const ipReal = require('../../src/middlewares/ipReal');
+  const testar = (cabecalho) => {
+    const req = { headers: { 'cf-connecting-ip': cabecalho } };
+    Object.defineProperty(req, 'ip', { configurable: true, get: () => '10.0.0.9' });
+    ipReal(req, {}, () => {});
+    return req.ip;
+  };
+  const antes = process.env.RENDER;
+  delete process.env.RENDER;
+  assert.equal(testar('203.0.113.7'), '10.0.0.9', 'fora do Render qualquer um poderia escrever o cabeçalho');
+  process.env.RENDER = 'true';
+  try {
+    assert.equal(testar('203.0.113.7'), '203.0.113.7');
+    assert.equal(testar('2001:db8::1'), '2001:db8::1');
+    assert.equal(testar('<script>'), '10.0.0.9');
+  } finally { if (antes === undefined) delete process.env.RENDER; else process.env.RENDER = antes; }
 });

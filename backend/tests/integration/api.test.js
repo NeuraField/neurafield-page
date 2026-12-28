@@ -73,6 +73,7 @@ test('perfil exige token e devolve o usuário', async () => {
 });
 
 test('atualiza nome e e-mail do perfil', async () => {
+  const passouUmMinuto = () => t.db.query("UPDATE email_verificacoes SET created_at = now() - interval '2 minutes'");
   let r = await t.api('PATCH', '/usuarios/perfil', { token, body: { nome: 'Ana S.' } });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.usuario.nome, 'Ana S.');
@@ -83,9 +84,15 @@ test('atualiza nome e e-mail do perfil', async () => {
   assert.equal(r.data.campo, 'senha');
   r = await t.api('PATCH', '/usuarios/perfil', { token, body: { email: 'ana.nova@example.com', senha: 'errada123' } });
   assert.equal(r.status, 422);
+  await passouUmMinuto();
   r = await t.api('PATCH', '/usuarios/perfil', { token, body: { email: 'ana.nova@example.com', senha: ana.senha } });
   assert.equal(r.data.usuario.email, 'ana.nova@example.com');
-  r = await t.api('PATCH', '/usuarios/perfil', { token, body: { nome: 'Ana Souza', email: 'ana.souza@example.com', senha: ana.senha } });
+  const voltar = { nome: 'Ana Souza', email: 'ana.souza@example.com', senha: ana.senha };
+  await t.espera(async () => (await t.db.query("SELECT 1 FROM email_verificacoes WHERE email = 'ana.nova@example.com'")).rows.length);
+  r = await t.api('PATCH', '/usuarios/perfil', { token, body: voltar });
+  assert.equal(r.status, 429, 'cada troca manda um link: uma por minuto');
+  await passouUmMinuto();
+  r = await t.api('PATCH', '/usuarios/perfil', { token, body: voltar });
   assert.equal(r.status, 200);
 });
 

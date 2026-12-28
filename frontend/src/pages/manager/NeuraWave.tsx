@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BarChart3, CalendarClock, Check, Copy, ExternalLink, Link2, MessageSquareOff, RefreshCw, Send, Sparkles } from 'lucide-react';
 import { EscolherMidia, PreviaPost, type Midia } from '../../components/manager/MidiaPost';
-import { ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
+import { AvisoRascunho, ForaDoPlano, ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
 import { OPCOES_TIKTOK_INICIAIS, OpcoesTikTokForm, faltaNoTikTok } from '../../components/manager/TikTokPostar';
 import { Button } from '../../components/ui/Button';
 import { Switch } from '../../components/ui/Switch';
@@ -12,6 +12,7 @@ import { useSound } from '../../context/SoundContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../lib/api';
 import { date, dateTime } from '../../lib/format';
+import { sessao } from '../../lib/guardado';
 import type {
   Briefing, Canal, CriadorTikTok, Desempenho as DadosDesempenho, OpcoesTikTok, OpcoesConexao, PlanoConteudo, PostAgendado, PostGerado, Rede, StatusPost,
 } from '../../lib/neuraflow';
@@ -41,17 +42,23 @@ export default function NeuraWave() {
   const { user } = useAuth();
   const pedida = ABAS.find((a) => a.id === params.get('aba'))?.id;
   const [aba, setAba] = useState<Aba>(params.get('confirmar') || params.get('erro') ? 'contas' : pedida ?? 'criar');
+  useEffect(() => { if (pedida) setAba(pedida); }, [pedida]);      // os avisos do sino apontam para uma aba
+  const trocarAba = (a: Aba) => { setAba(a); if (pedida) setParams({}, { replace: true }); };
   const [marca, setMarca] = useState<Marca | null>(null);
   const [erroMarca, setErroMarca] = useState(false);
   const [trabalho, mudarTrabalho] = useTrabalho(user?.id);
   const [contas, setContas] = useState<Canal[] | null>(null);
+  const [erroContas, setErroContas] = useState(false);
 
   const lerMarca = () => {
     setErroMarca(false);
     api.neuraflow.preferencias.ler<Marca>('neurawave').then((m) => setMarca({ ...MARCA_PADRAO, ...m })).catch(() => setErroMarca(true));
   };
-  const lerContas = () => api.neuraflow.canais.listar()
-    .then((l) => setContas(l.filter((c) => c.tipo === 'instagram' || c.tipo === 'tiktok'))).catch(() => {});
+  const lerContas = () => {
+    setErroContas(false);
+    return api.neuraflow.canais.listar()
+      .then((l) => setContas(l.filter((c) => c.tipo === 'instagram' || c.tipo === 'tiktok'))).catch(() => setErroContas(true));
+  };
   useEffect(() => { lerMarca(); void lerContas(); }, []);
 
   // Volta do login do Instagram/TikTok: falta esta confirmação, com a pessoa logada, para a conta ficar ligada
@@ -68,48 +75,53 @@ export default function NeuraWave() {
   }, [params, setParams, toast]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <ProdutoPage slug="neurawave" nome="NeuraWave" abas={ABAS} aba={aba} onAba={setAba}
+    <ProdutoPage slug="neurawave" nome="NeuraWave" abas={ABAS} aba={aba} onAba={trocarAba}
       subtitulo="Posts para Instagram e TikTok, escritos pela IA e aprovados por você.">
       {contas && !contas.length && (aba === 'criar' || aba === 'agenda') && (
         <div className="notice notice-warn wave-sem-conta"><Link2 className="icon" aria-hidden />
           <p><b>Nenhuma rede conectada.</b> Você já pode criar os textos. Para agendar daqui, conecte o Instagram ou o TikTok.</p>
-          <Button size="sm" variant="outline" onClick={() => setAba('contas')}>Conectar</Button></div>
+          <Button size="sm" variant="outline" onClick={() => trocarAba('contas')}>Conectar</Button></div>
       )}
       {!marca && aba !== 'desempenho' && aba !== 'contas' && (erroMarca
         ? <div className="empty"><p>Não conseguimos carregar o perfil da sua marca.</p><Button onClick={lerMarca}>Tentar de novo</Button></div>
         : <div className="skeleton" style={{ height: 320 }} />)}
-      {marca && aba === 'criar' && <Criar marca={marca} trabalho={trabalho} mudar={mudarTrabalho} onMarca={() => setAba('marca')}
+      {marca && aba === 'criar' && <Criar marca={marca} trabalho={trabalho} mudar={mudarTrabalho} onMarca={() => trocarAba('marca')}
         onAgendar={(p, i) => {
           mudarTrabalho({ form: { ...FORM_VAZIO, rede: p.rede, legenda: p.legenda, hashtags: p.hashtags.join(' ') }, origem: i });
-          setAba('agenda');
+          trocarAba('agenda');
         }} />}
       {marca && aba === 'agenda' && <Agenda marca={marca} contas={contas ?? []} trabalho={trabalho} mudar={mudarTrabalho} />}
-      {aba === 'desempenho' && <Desempenho onCriar={() => setAba('criar')} />}
-      {aba === 'contas' && <Contas onMudou={lerContas} />}
-      {marca && aba === 'marca' && <PerfilMarca marca={marca} onSalvo={setMarca} />}
+      {aba === 'desempenho' && <Desempenho onCriar={() => trocarAba('criar')} />}
+      {aba === 'contas' && <Contas contas={contas} erroContas={erroContas} lerContas={lerContas} />}
+      {marca && aba === 'marca' && <PerfilMarca marca={marca} trabalho={trabalho} mudar={mudarTrabalho} onSalvo={(m) => setMarca({ ...MARCA_PADRAO, ...m })} />}
     </ProdutoPage>
   );
 }
 
 // ─── O que está em andamento (sobrevive à troca de aba e à ida ao Instagram para conectar) ───
 interface FormPost { rede: Rede; legenda: string; hashtags: string; midia: Midia | null }
-interface Trabalho { plano: PlanoConteudo | null; agendados: number[]; form: FormPost; origem: number | null }
+interface Trabalho {
+  plano: PlanoConteudo | null; agendados: number[]; form: FormPost; origem: number | null; tema: string;
+  /** Perfil da marca com mudanças ainda não salvas (null = igual ao salvo). */
+  marca: Marca | null;
+}
 const FORM_VAZIO: FormPost = { rede: 'instagram', legenda: '', hashtags: '', midia: null };
-const TRABALHO_VAZIO: Trabalho = { plano: null, agendados: [], form: FORM_VAZIO, origem: null };
-type Mudar = (m: Partial<Trabalho>) => void;
+const TRABALHO_VAZIO: Trabalho = { plano: null, agendados: [], form: FORM_VAZIO, origem: null, tema: '', marca: null };
+/** Com função, a mudança parte do estado de agora (o envio de um vídeo termina bem depois do clique). */
+type Mudar = (m: Partial<Trabalho> | ((t: Trabalho) => Partial<Trabalho>)) => void;
 
 function useTrabalho(usuario?: string): [Trabalho, Mudar] {
   const chave = `nf.wave.${usuario ?? ''}`;
   const [trabalho, setTrabalho] = useState<Trabalho>(() => {
-    try { return { ...TRABALHO_VAZIO, ...JSON.parse(sessionStorage.getItem(chave) || '{}') }; } catch { return TRABALHO_VAZIO; }
+    try { return { ...TRABALHO_VAZIO, ...JSON.parse(sessao.ler(chave) || '{}') }; } catch { return TRABALHO_VAZIO; }
   });
   useEffect(() => {
     // A prévia local (blob:) morre ao sair da página: guarda o endereço do arquivo já enviado
     const m = trabalho.form.midia;
     const guardar = { ...trabalho, form: { ...trabalho.form, midia: m && { ...m, previa: m.url } } };
-    try { sessionStorage.setItem(chave, JSON.stringify(guardar)); } catch { /* modo privado */ }
+    sessao.gravar(chave, JSON.stringify(guardar));
   }, [chave, trabalho]);
-  return [trabalho, (m) => setTrabalho((t) => ({ ...t, ...m }))];
+  return [trabalho, (m) => setTrabalho((t) => ({ ...t, ...(typeof m === 'function' ? m(t) : m) }))];
 }
 
 // ─── Criar posts ────────────────────────────────────────────
@@ -117,10 +129,9 @@ function Criar({ marca, trabalho, mudar, onAgendar, onMarca }: { marca: Marca; t
   onAgendar: (p: PostGerado, i: number) => void; onMarca: () => void }) {
   const toast = useToast();
   const { play } = useSound();
-  const [tema, setTema] = useState('');
   const [quantidade, setQuantidade] = useState(3);
   const [redes, setRedes] = useState<Rede[]>(marca.redes);
-  const { plano } = trabalho;
+  const { plano, tema } = trabalho;
   const [gerando, setGerando] = useState(false);
   const [aprendeu, setAprendeu] = useState(false);
 
@@ -154,7 +165,7 @@ function Criar({ marca, trabalho, mudar, onAgendar, onMarca }: { marca: Marca; t
             na sua última análise de desempenho.</p></div>
         )}
         <div className="field"><label htmlFor="nw-tema">Tema, promoção ou data especial</label>
-          <textarea id="nw-tema" className="textarea" rows={3} maxLength={500} value={tema} onChange={(e) => setTema(e.target.value)}
+          <textarea id="nw-tema" className="textarea" rows={3} maxLength={500} value={tema} onChange={(e) => mudar({ tema: e.target.value })}
             placeholder="Ex.: Lançamento do bolo de pote de Natal, 20% de desconto até sexta" /></div>
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
           <div className="row" style={{ gap: 8 }}>
@@ -231,7 +242,7 @@ function Agenda({ marca, contas, trabalho, mudar }: { marca: Marca; contas: Cana
   const [posts, setPosts] = useState<PostAgendado[] | null>(null);
   const [erroPosts, setErroPosts] = useState(false);
   const { rede, legenda, hashtags, midia } = trabalho.form;
-  const mudarForm = (f: Partial<FormPost>) => mudar({ form: { ...trabalho.form, ...f } });
+  const mudarForm = (f: Partial<FormPost>) => mudar((t) => ({ form: { ...t.form, ...f } }));
   const marcador = legenda.match(MARCADOR)?.[0];
   const [conferida, setConferida] = useState(false);
   useEffect(() => setConferida(false), [marcador]);
@@ -276,8 +287,8 @@ function Agenda({ marca, contas, trabalho, mudar }: { marca: Marca; contas: Cana
       play('submit');
       toast(rede === 'tiktok' ? 'Agendado! Depois de publicado, o TikTok pode levar alguns minutos para mostrar o vídeo no seu perfil.'
         : 'Post agendado!', 'success');
-      mudar({ form: { ...FORM_VAZIO, rede }, origem: null,
-        agendados: trabalho.origem === null ? trabalho.agendados : [...trabalho.agendados, trabalho.origem] });
+      mudar((t) => ({ form: { ...FORM_VAZIO, rede }, origem: null,
+        agendados: trabalho.origem === null ? t.agendados : [...t.agendados, trabalho.origem] }));
       setOpcoesTt(OPCOES_TIKTOK_INICIAIS); void carregar();
     } catch (err) { play('error'); toast((err as Error).message, 'error'); } finally { setSalvando(false); }
   };
@@ -403,10 +414,12 @@ function Desempenho({ onCriar }: { onCriar: () => void }) {
   const toast = useToast();
   const { play } = useSound();
   const [dados, setDados] = useState<DadosDesempenho | null>(null);
+  const [erro, setErro] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
   const [analisando, setAnalisando] = useState(false);
 
-  useEffect(() => { api.neuraflow.wave.desempenho().then(setDados).catch((e) => toast(e.message, 'error')); }, [toast]);
+  const carregar = () => { setErro(false); api.neuraflow.wave.desempenho().then(setDados).catch(() => setErro(true)); };
+  useEffect(carregar, []);
 
   const atualizar = async () => {
     setAtualizando(true);
@@ -429,6 +442,7 @@ function Desempenho({ onCriar }: { onCriar: () => void }) {
     } catch (err) { toast((err as Error).message, 'error'); }
   };
 
+  if (!dados && erro) return <div className="empty" role="alert"><p>Não conseguimos carregar os seus resultados.</p><Button onClick={carregar}>Tentar de novo</Button></div>;
   if (!dados) return <div className="skeleton" style={{ height: 240 }} />;
   const t = dados.totais;
   const a = dados.aprendizados;
@@ -516,20 +530,16 @@ function Lista({ titulo, itens }: { titulo: string; itens: string[] }) {
 }
 
 // ─── Contas ─────────────────────────────────────────────────
-function Contas({ onMudou }: { onMudou: () => void }) {
+function Contas({ contas, erroContas, lerContas }: { contas: Canal[] | null; erroContas: boolean; lerContas: () => Promise<void> }) {
   const toast = useToast();
   const [opcoes, setOpcoes] = useState<OpcoesConexao | null>(null);
-  const [canais, setCanais] = useState<Canal[]>([]);
+  const [erroOpcoes, setErroOpcoes] = useState(false);
   const [indo, setIndo] = useState<Rede | null>(null);
 
-  const carregar = () => api.neuraflow.canais.listar()
-    .then((l) => setCanais(l.filter((c) => c.tipo === 'instagram' || c.tipo === 'tiktok')))
-    .catch((e) => toast(e.message, 'error'));
-  useEffect(() => {
-    api.neuraflow.conectar.opcoes().then(setOpcoes).catch((e) => toast(e.message, 'error'));
-    void carregar();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const lerOpcoes = () => { setErroOpcoes(false); api.neuraflow.conectar.opcoes().then(setOpcoes).catch(() => setErroOpcoes(true)); };
+  useEffect(lerOpcoes, []);
+  const erro = erroOpcoes || erroContas;
+  const tentar = () => { if (erroOpcoes) lerOpcoes(); if (erroContas) void lerContas(); };
 
   const conectar = async (r: Rede) => {
     if (conectada(r) && !confirm(`Trocar a conta do ${NOMES[r]}? A NeuraWave usa uma conta por rede. Os posts já agendados param e esperam você confirmar o novo horário.`)) return;
@@ -538,18 +548,19 @@ function Contas({ onMudou }: { onMudou: () => void }) {
     catch (err) { toast((err as Error).message, 'error'); setIndo(null); }
   };
 
-  const conectada = (r: Rede) => canais.find((c) => c.tipo === r);
+  const conectada = (r: Rede) => contas?.find((c) => c.tipo === r);
 
   const remover = async (c: Canal) => {
     if (!confirm(`Desconectar ${c.nome}? Posts agendados para essa rede vão falhar.`)) return;
-    try { await api.neuraflow.canais.remover(c.id); toast('Conta desconectada.'); void carregar(); onMudou(); }
+    try { await api.neuraflow.canais.remover(c.id); toast('Conta desconectada.'); void lerContas(); }
     catch (err) { toast((err as Error).message, 'error'); }
   };
 
   return (
     <div className="two-col">
       <div className="col-main">
-        {(['instagram', 'tiktok'] as Rede[]).map((r) => (
+        {erro && <div className="empty" role="alert"><p>Não conseguimos carregar as suas contas.</p><Button onClick={tentar}>Tentar de novo</Button></div>}
+        {!erro && (['instagram', 'tiktok'] as Rede[]).map((r) => (
           <div key={r} className="panel">
             <h2>{NOMES[r]}</h2>
             <p className="card-text">
@@ -557,7 +568,7 @@ function Contas({ onMudou }: { onMudou: () => void }) {
                 ? 'Clique, entre com o seu Instagram (conta Profissional: Comercial ou Criador de conteúdo) e autorize. Você volta para cá já conectado.'
                 : 'Clique, entre com o seu TikTok e autorize. Você volta para cá já conectado.'}
             </p>
-            {r === 'instagram' && !conectada(r) && (
+            {r === 'instagram' && contas && !conectada(r) && (
               <details className="card-text" style={{ fontSize: 13.5 }}>
                 <summary style={{ cursor: 'pointer', color: 'var(--accent-text)' }}>Minha conta é pessoal. Como mudo para Profissional? (leva 30 segundos)</summary>
                 <ol style={{ margin: '8px 0 0 18px', display: 'grid', gap: 4 }}>
@@ -568,12 +579,12 @@ function Contas({ onMudou }: { onMudou: () => void }) {
                 </ol>
               </details>
             )}
-            {conectada(r)
+            {!opcoes || !contas ? <div className="skeleton" style={{ height: 44 }} aria-label="Carregando" /> : conectada(r)
               ? <div className="row" style={{ gap: 10 }}>
-                  <span className="tag tag-green tag-dot">Conectado como {conectada(r)!.nome || conectada(r)!.externo_id}</span>
-                  {opcoes?.[r] && <Button variant="ghost" size="sm" onClick={() => conectar(r)} loading={indo === r}>Trocar conta</Button>}
+                  <span className={`tag ${conectada(r)!.fora_do_plano ? 'tag-warn' : 'tag-green'} tag-dot`}>Conectado como {conectada(r)!.nome || conectada(r)!.externo_id}</span>
+                  {opcoes[r] && <Button variant="ghost" size="sm" onClick={() => conectar(r)} loading={indo === r}>Trocar conta</Button>}
                 </div>
-              : opcoes?.[r]
+              : opcoes[r]
                 ? <div><Button onClick={() => conectar(r)} loading={indo === r}>Conectar {NOMES[r]}</Button></div>
                 : <div className="notice notice-warn"><p>A conexão com o {NOMES[r]} está sendo liberada e chega em breve.</p></div>}
           </div>
@@ -585,11 +596,14 @@ function Contas({ onMudou }: { onMudou: () => void }) {
       <div className="col-side">
         <div className="panel">
           <h2>Contas conectadas</h2>
-          {!canais.length && <p className="card-text">Nenhuma conta ainda.</p>}
-          {canais.map((c) => (
+          {!contas && (erroContas ? <p className="card-text">Não conseguimos ver as suas contas agora.</p>
+            : <div className="skeleton" style={{ height: 60 }} aria-label="Carregando as contas" />)}
+          {contas && !contas.length && <p className="card-text">Nenhuma conta ainda.</p>}
+          {contas?.map((c) => (
             <div key={c.id} className="list-row">
               <div style={{ flex: 1 }}><TagCanal tipo={c.tipo} /><div><strong>{c.nome || c.externo_id}</strong></div>
-                <div className="card-text" style={{ fontSize: 12.5 }}>Desde {date(c.criado_em)}</div></div>
+                <div className="card-text" style={{ fontSize: 12.5 }}>Desde {date(c.criado_em)}</div>
+                {c.fora_do_plano && <ForaDoPlano />}</div>
               <Button variant="ghost" size="sm" onClick={() => remover(c)}>Desconectar</Button>
             </div>
           ))}
@@ -600,22 +614,26 @@ function Contas({ onMudou }: { onMudou: () => void }) {
 }
 
 // ─── Perfil da marca ────────────────────────────────────────
-function PerfilMarca({ marca, onSalvo }: { marca: Marca; onSalvo: (m: Marca) => void }) {
+function PerfilMarca({ marca, trabalho, mudar, onSalvo }: { marca: Marca; trabalho: Trabalho; mudar: Mudar; onSalvo: (m: Marca) => void }) {
   const toast = useToast();
-  const [m, setM] = useState(marca);
+  const m = trabalho.marca ?? marca;
+  const setM = (nova: Marca) => mudar({ marca: JSON.stringify(nova) === JSON.stringify(marca) ? null : nova });
+  const [recuperado, setRecuperado] = useState(trabalho.marca !== null);
+  useEffect(() => { if (!trabalho.marca) setRecuperado(false); }, [trabalho.marca]);
   const [salvando, setSalvando] = useState(false);
   const campo = (k: keyof Marca) => (e: { target: { value: string } }) => setM({ ...m, [k]: e.target.value });
 
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     setSalvando(true);
-    try { onSalvo(await api.neuraflow.preferencias.salvar('neurawave', m)); toast('Perfil da marca salvo.', 'success'); }
+    try { onSalvo(await api.neuraflow.preferencias.salvar('neurawave', m)); mudar((t) => (t.marca === trabalho.marca ? { marca: null } : {})); toast('Perfil da marca salvo.', 'success'); }
     catch (err) { toast((err as Error).message, 'error'); } finally { setSalvando(false); }
   };
 
   return (
     <form className="panel" onSubmit={salvar}>
       <div><h2>Sua marca</h2><p className="card-text">A IA usa isso em todos os posts. Preencha uma vez e ajuste quando quiser.</p></div>
+      {recuperado && trabalho.marca && <AvisoRascunho onDescartar={() => mudar({ marca: null })} />}
       <div className="form-grid">
         <div className="field"><label htmlFor="nm-negocio">Nome do negócio</label>
           <input id="nm-negocio" className="input" required maxLength={120} value={m.negocio} onChange={campo('negocio')} /></div>

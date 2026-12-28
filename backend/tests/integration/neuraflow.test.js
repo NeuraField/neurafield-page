@@ -14,6 +14,11 @@ const falsa = http.createServer((req, res) => {
     const corpo = Buffer.concat(partes).toString();
     recebidos.push({ metodo: req.method, url: req.url, headers: req.headers, corpo });
     if (req.url === '/v1/bot/chave-errada') { res.writeHead(401); return res.end('{}'); }
+    if (req.url === '/v1/sheet/cai-no-meio') { res.writeHead(200, { 'Content-Length': '1000' }); res.write('metade'); return setTimeout(() => res.destroy(), 50); }
+    if (req.url === '/v1/neura/exportar') {   // em pedaços, como a neura-api de verdade
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.write('{"planilhas":['); return setTimeout(() => res.end('{"nome":"Vendas"}]}'), 150);
+    }
     if (req.url.startsWith('/v1/sheet/relatorio')) {
       res.writeHead(200, { 'Content-Type': 'application/vnd.ms-excel', 'Content-Disposition': 'attachment; filename="r.xlsx"' });
       return res.end(Buffer.from([1, 2, 3]));
@@ -105,7 +110,9 @@ test("caminho com '..' (em qualquer forma) nunca chega na neura-api", async () =
   recebidos.length = 0;
   for (const c of ['/neuraflow/sheet/../admin/contas', '/neuraflow/sheet/%2e%2e/admin/contas', '/neuraflow/sheet/.%2E/admin/contas',
     '/neuraflow/sheet\\..\\admin/contas', '/neuraflow/sheet/..\\admin/contas', '/neuraflow/sheet/%5c..%5cadmin/contas',
-    '/neuraflow/sheet/..%2fadmin/contas', '/neuraflow/sheet/./../bot/config', '/neuraflow/bot/x/../../admin/consumo']) {
+    '/neuraflow/sheet/..%2fadmin/contas', '/neuraflow/sheet/./../bot/config', '/neuraflow/bot/x/../../admin/consumo',
+    // Apagar e exportar tudo só pelo site, que pede a senha
+    '/neuraflow/neura/conta', '/neuraflow/neura/cont%61', '/neuraflow/neura/CONTA/', '/neuraflow/neura/exportar', '/neuraflow/n%65ura/conta']) {
     assert.equal(await cru(c, token), 404, c);
   }
   assert.equal(recebidos.length, 0);
@@ -204,4 +211,41 @@ test('quem já pagou ou é da NF não começa teste', async () => {
   const r = await t.api('POST', '/usuarios/teste-gratis', { token: cliente.token });
   assert.equal(r.status, 409);
   assert.match(r.data.erro, /ainda não é cliente/);
+});
+
+test('envio sem tamanho declarado também para nos 10 MB, com a mensagem certa', async () => {
+  const { token } = (await t.api('POST', '/auth/login', { body: { email: 'dona@example.com', senha: 'senhaForte123' } })).data;
+  const enviar = (mb) => {
+    let falta = mb;
+    const corpo = new ReadableStream({ pull(c) { if (falta <= 0) return c.close(); falta -= 1; c.enqueue(new Uint8Array(1024 * 1024)); } });
+    return fetch(t.url('/neuraflow/sheet/relatorio'), { method: 'POST', duplex: 'half', body: corpo,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data; boundary=x' } });
+  };
+  assert.equal((await enviar(3)).status, 200);
+  const r = await enviar(14);
+  assert.equal(r.status, 413);
+  assert.match((await r.json()).erro, /10 MB/);
+});
+
+test('arquivo que para no meio não parece inteiro', async () => {
+  const { token } = (await t.api('POST', '/auth/login', { body: { email: 'dona@example.com', senha: 'senhaForte123' } })).data;
+  await assert.rejects(async () => {
+    const r = await fetch(t.url('/neuraflow/sheet/cai-no-meio'), { headers: { Authorization: `Bearer ${token}` } });
+    await r.text();
+  });
+});
+
+test('baixar meus dados: junta o site e os produtos num arquivo só, um pedido por vez', async () => {
+  const { token } = (await t.api('POST', '/auth/login', { body: { email: 'dona@example.com', senha: 'senhaForte123' } })).data;
+  const baixar = () => fetch(t.url('/seguranca/exportar-dados'), { headers: { Authorization: `Bearer ${token}` } });
+  const [a, b] = await Promise.all([baixar(), baixar()]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 429]);
+  const ok = a.status === 200 ? a : b;
+  assert.doesNotMatch(ok.headers.get('content-disposition'), /sem-produtos/);
+  const dados = await ok.json();
+  assert.equal(dados.conta.email, 'dona@example.com');
+  assert.deepEqual(dados.neuraflow, { planilhas: [{ nome: 'Vendas' }] });
+  const depois = await baixar();
+  assert.equal(depois.status, 200, 'acabou o primeiro, pode pedir outro');
+  await depois.text();
 });

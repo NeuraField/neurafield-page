@@ -1,4 +1,6 @@
 /** Segurança da conta: 2FA, códigos de recuperação, passkeys, sessões, exportação e backups. */
+const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
 const db = require('../db');
 const users = require('../repositories/users.repo');
 const seg = require('../services/seguranca.service');
@@ -73,13 +75,32 @@ exports.sairDeTodos = async (req, res) => {
     token: tokenService.gerar({ id: req.user.id, sessao_versao: rows[0].sessao_versao }) });
 };
 
+const exportando = new Set();
 exports.exportar = async (req, res) => {
-  const dados = await seg.montarExportacao(req.user);
-  seg.registrar(req.user.id, 'dados_exportados', req);
-  // "sem-produtos" no nome: a tela avisa que faltou uma parte (a neura-api não respondeu agora)
-  const falta = dados.neuraflow?.erro ? '-sem-produtos' : '';
-  res.setHeader('Content-Disposition', `attachment; filename="neurafield-meus-dados-${new Date().toISOString().slice(0, 10)}${falta}.json"`);
-  res.json(dados);
+  const { id } = req.user;
+  if (exportando.has(id)) throw new AppError('Seu arquivo já está sendo preparado. Espere ele terminar de baixar.', 429);
+  exportando.add(id);
+  // Dois minutos para a neura-api começar a responder (ela pode estar acordando); fechou a página, para tudo
+  const corte = new AbortController();
+  const prazo = setTimeout(() => corte.abort(), 120_000);
+  res.on('close', () => corte.abort());
+  try {
+    const { completo, pedacos } = await seg.abrirExportacao(req.user, corte.signal);
+    clearTimeout(prazo);
+    seg.registrar(id, 'dados_exportados', req);
+    // "sem-produtos" no nome: a tela avisa que faltou uma parte (a neura-api não respondeu agora)
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition',
+      `attachment; filename="neurafield-meus-dados-${new Date().toISOString().slice(0, 10)}${completo ? '' : '-sem-produtos'}.json"`);
+    await pipeline(Readable.from(pedacos), res);
+  } catch (err) {
+    // Arquivo pela metade não pode parecer inteiro: cortar a conexão faz o navegador acusar a falha
+    if (!res.headersSent && !res.destroyed) throw err;
+    res.destroy();
+  } finally {
+    clearTimeout(prazo);
+    exportando.delete(id);
+  }
 };
 
 exports.listarBackups = async (req, res) => res.json({ dias: seg.diasDeBackup(req.user), itens: await seg.listarBackups(req.user.id) });

@@ -13,9 +13,17 @@ const users = require('../repositories/users.repo');
 const neuraflow = require('./neuraflow.service');
 const emailService = require('./email.service');
 const contadores = require('./contadores.service');
+const AppError = require('../utils/AppError');
 
 /** Respostas de IA por dia. Passou disso, o chat continua funcionando com o FAQ (que não gasta nada). */
-const TETO_IA = { visitantes: 200, porVisitante: 40, porCliente: 60 };
+const TETO_IA = { visitantes: 200, clientes: 300, porVisitante: 40, porCliente: 60 };
+/** Chamados novos por dia, por conta ou por IP, e e-mails de chamado por dia para a equipe. */
+const CHAMADOS_POR_DIA = 5;
+const EMAILS_POR_DIA = 20;
+
+const doIp = (ip) => crypto.createHash('sha256').update(String(ip)).digest('hex').slice(0, 24);
+/** Criar conta é grátis: enquanto o e-mail não é confirmado, os limites são os de um visitante. */
+const cliente = (usuario) => (usuario?.email_verificado ? usuario : null);
 
 // A primeira que combinar responde: "cancelar meu plano" precisa vir antes de "plano"
 const FAQ = [
@@ -66,11 +74,30 @@ async function contaSuporte() {
   return users.findById(env.SUPORTE_USUARIO_ID).catch(() => null);
 }
 
+/** Conversa nova vira chamado novo: sem este limite, um visitante encheria a caixa da equipe com conversas inventadas. */
+async function conferirLimiteDeChamados({ conversaId, usuario, ip }) {
+  const { rows } = await db.query('SELECT 1 FROM support_tickets WHERE conversa_id = $1', [conversaId]);
+  if (rows.length) return;
+  if (await contadores.contar(`chamados:${cliente(usuario)?.id || doIp(ip)}`) > CHAMADOS_POR_DIA) {
+    throw new AppError('Você já abriu vários chamados hoje. A equipe vai responder no seu e-mail.', 429);
+  }
+}
+
+/** Passou do limite do dia, sai um último e-mail e a equipe acompanha pelo painel. Reembolso (`urgente`) sai sempre. */
+async function avisarEquipe(chamado, urgente) {
+  const n = urgente ? 0 : await contadores.contar('emails_chamado');
+  if (n > EMAILS_POR_DIA + 1) return;
+  const dados = n <= EMAILS_POR_DIA ? chamado
+    : { email: null, resumo: `Já são mais de ${EMAILS_POR_DIA} chamados hoje. Os próximos não vão por e-mail: veja todos no painel da NF, em Suporte.` };
+  for (const admin of env.ADMIN_EMAILS) emailService.enviarChamadoSuporte(admin, dados).catch(() => {});
+}
+
 /**
  * Abre (ou complementa) o chamado da conversa. A equipe recebe e-mail quando o chamado é novo, quando volta a abrir e
  * quando a pessoa enfim deixa o contato; mensagens seguidas no mesmo chamado não viram um e-mail cada.
+ * @param {{ conversaId, usuario, email, resumo, urgente?: boolean }} chamado  urgente = tem prazo ou dinheiro: nunca é barrado
  */
-async function abrirChamado({ conversaId, usuario, email, resumo }) {
+async function abrirChamado({ conversaId, usuario, email, resumo, urgente = false }) {
   const contato = email || usuario?.email || null;
   const { id, avisar } = await db.transaction(async (tx) => {
     const { rows: [antes] } = await tx.query('SELECT status, email FROM support_tickets WHERE conversa_id = $1 FOR UPDATE', [conversaId]);
@@ -82,19 +109,17 @@ async function abrirChamado({ conversaId, usuario, email, resumo }) {
       [conversaId, usuario?.id || null, contato, resumo.slice(0, 4000)]);
     return { id: rows[0].id, avisar: !antes || antes.status !== 'aberto' || (!antes.email && Boolean(contato)) };
   });
-  if (avisar) {
-    for (const admin of env.ADMIN_EMAILS) {
-      emailService.enviarChamadoSuporte(admin, { email: contato, resumo }).catch(() => {});
-    }
-  }
+  if (avisar) await avisarEquipe({ email: contato, resumo }, urgente);
   return id;
 }
 
-/** Ainda pode gastar IA hoje? Conta por visitante (o IP, em resumo) e no total; o cliente logado tem a conta dele. */
+/** Ainda pode gastar IA hoje? Conta por pessoa (a conta, ou o IP em resumo) e no total de cada grupo. */
 async function dentroDoTeto(usuario, ip) {
-  if (usuario) return await contadores.contar(`suporte_ia:${usuario.id}`) <= TETO_IA.porCliente;
-  const quem = crypto.createHash('sha256').update(String(ip)).digest('hex').slice(0, 24);
-  return await contadores.contar(`suporte_ia:ip:${quem}`) <= TETO_IA.porVisitante
+  if (cliente(usuario)) {
+    return await contadores.contar(`suporte_ia:${usuario.id}`) <= TETO_IA.porCliente
+      && await contadores.contar('suporte_ia:clientes') <= TETO_IA.clientes;
+  }
+  return await contadores.contar(`suporte_ia:ip:${doIp(ip)}`) <= TETO_IA.porVisitante
     && await contadores.contar('suporte_ia:visitantes') <= TETO_IA.visitantes;
 }
 
@@ -119,9 +144,16 @@ exports.responder = async ({ mensagem, conversaId, usuario, email, ip }) => {
   if (r.transferir && !email && !usuario) return { resposta: r.resposta, transferido: false, precisaEmail: true, chamado: null, fonte: r.fonte };
   let chamado = null;
   if (r.transferir) {
+    await conferirLimiteDeChamados({ conversaId, usuario, ip });
     chamado = await abrirChamado({ conversaId, usuario, email, resumo: `Cliente: ${mensagem}\nBot: ${r.resposta}` });
   }
   return { resposta: r.resposta, transferido: Boolean(r.transferir), precisaEmail: false, chamado, fonte: r.fonte };
+};
+
+/** "Falar com a equipe" no chat. */
+exports.falarComEquipe = async ({ ip, ...chamado }) => {
+  await conferirLimiteDeChamados({ ...chamado, ip });
+  return abrirChamado(chamado);
 };
 
 exports.abrirChamado = abrirChamado;

@@ -21,12 +21,12 @@
   const URL_BASE = `${API}/publico/widget/${encodeURIComponent(chave)}`;
   const MAX = 1000;                    // igual ao limite do servidor
   const ESPERA_MS = 75000;             // o servidor pode levar até ~1 min para acordar
-  const GUARDA_CONFIG_MS = 3600000;    // aparência guardada por 1 h
   const MAX_GUARDADAS = 40;
 
   // ─── Memória do navegador (pode estar bloqueada: nunca é obrigatória) ───
   const ler = (onde, k) => { try { return JSON.parse(window[onde].getItem(k)); } catch { return null; } };
   const gravar = (onde, k, v) => { try { window[onde].setItem(k, JSON.stringify(v)); } catch { /* sem espaço ou bloqueado */ } };
+  const apagar = (onde, k) => { try { window[onde].removeItem(k); } catch { /* bloqueado */ } };
   const K_CONFIG = `nf-chat-config:${chave}`;
   const K_CONVERSA = `nf-chat:${chave}`;     // sessionStorage: some quando a pessoa fecha a aba
 
@@ -159,25 +159,45 @@
     const campo = el('textarea', { rows: '1', maxlength: String(MAX), placeholder: 'Escreva sua mensagem', 'aria-label': 'Sua mensagem', enterkeyhint: 'send' });
     const enviar = el('button', { type: 'submit', 'aria-label': 'Enviar', disabled: '' }, icone(ENVIAR));
     const form = el('form', {}, campo, enviar);
-    const janela = el('div', { class: 'janela', role: 'dialog', 'aria-label': `Conversa com ${cfg.negocio}`, hidden: '' },
+    const nome = el('strong');
+    const quemAtende = el('span');
+    const janela = el('div', { class: 'janela', role: 'dialog', hidden: '' },
       el('header', {},
-        el('div', {}, el('strong', {}, cfg.negocio), el('span', {}, `${cfg.atendente}, atendente virtual`)),
+        el('div', {}, nome, quemAtende),
         el('button', { type: 'button', 'aria-label': 'Fechar conversa', onclick: () => abrir(false) }, icone(FECHAR))),
       lista, form,
       el('footer', {}, 'Respostas por IA: podem ter erros. Não envie senhas nem dados de cartão. Feito com ',
         el('a', { href: 'https://neurafield.com.br/?utm_source=chat-no-site', target: '_blank', rel: 'noopener' }, 'NeuraField')));
-    const botao = el('button', { class: 'abrir', type: 'button', 'aria-label': `Abrir conversa com ${cfg.negocio}`, 'aria-expanded': 'false', onclick: () => abrir(janela.hidden) }, icone(BALAO));
+    const botao = el('button', { class: 'abrir', type: 'button', 'aria-expanded': 'false', onclick: () => abrir(janela.hidden) }, icone(BALAO));
     const caixa = el('div', { class: 'nf' }, janela, botao);
-    caixa.style.setProperty('--cor', cfg.cor);
-    caixa.style.setProperty('--sobre', corDoTexto(cfg.cor));
-    raiz.append(el('style', {}, CSS), caixa);
-    document.body.append(hospedeiro);
+    // Folha criada por código passa em sites que proíbem <style> (CSP); navegador antigo usa o <style>
+    try {
+      const folha = new CSSStyleSheet();
+      folha.replaceSync(CSS);
+      raiz.adoptedStyleSheets = [folha];
+    } catch { raiz.append(el('style', {}, CSS)); }
+    raiz.append(caixa);
+    // Fora do <body>: um transform ou filter nele tiraria o botão do canto da tela
+    document.documentElement.append(hospedeiro);
 
     const rolar = () => { lista.scrollTop = lista.scrollHeight; };
     const desenhar = (de, texto) => {
       const quem = el('span', { class: 'so-leitor' }, de === 'eu' ? 'Você: ' : `${cfg.atendente}: `);
       lista.append(el('div', { class: `msg ${de}` }, quem, comLinks(texto)));
       rolar();
+    };
+    const saudacao = el('div', { class: 'msg bot' });
+    /** Cor, nomes e saudação na tela. Também serve para trocar a aparência com a conversa aberta. */
+    const vestir = (nova) => {
+      cfg = nova;
+      caixa.style.setProperty('--cor', cfg.cor);
+      caixa.style.setProperty('--sobre', corDoTexto(cfg.cor));
+      nome.textContent = cfg.negocio;
+      quemAtende.textContent = `${cfg.atendente}, atendente virtual`;
+      janela.setAttribute('aria-label', `Conversa com ${cfg.negocio}`);
+      botao.setAttribute('aria-label', `Abrir conversa com ${cfg.negocio}`);
+      saudacao.replaceChildren(el('span', { class: 'so-leitor' }), comLinks(cfg.saudacao));
+      lista.querySelectorAll('.bot:not(.pontos) > .so-leitor').forEach((n) => { n.textContent = `${cfg.atendente}: `; });
     };
     const guardar = (de, texto) => {
       mensagens.push([de, texto]);
@@ -244,18 +264,24 @@
       hospedeiro.addEventListener(t, (e) => { if (t === 'keydown' && e.key === 'Escape' && !janela.hidden) abrir(false); e.stopPropagation(); });
     }
 
-    desenhar('bot', cfg.saudacao);
+    lista.append(saudacao);
+    vestir(cfg);
     mensagens.forEach(([de, texto]) => desenhar(de === 'eu' ? 'eu' : 'bot', String(texto)));
+    return { vestir, tirar: () => hospedeiro.remove() };
   }
 
   async function iniciar() {
-    const guardada = ler('localStorage', K_CONFIG);
-    if (guardada && Date.now() - guardada.em < GUARDA_CONFIG_MS) return montar(guardada.cfg);
+    // Abre na hora com a aparência guardada e confere a atual em segundo plano
+    const guardada = (ler('localStorage', K_CONFIG) || {}).cfg;
+    let chat = guardada ? montar(guardada) : null;
     try {
       const cfg = await chamar('');
-      gravar('localStorage', K_CONFIG, { em: Date.now(), cfg });
-      montar(cfg);
+      gravar('localStorage', K_CONFIG, { cfg });
+      if (!chat) chat = montar(cfg);
+      else if (JSON.stringify(cfg) !== JSON.stringify(guardada)) chat.vestir(cfg);
     } catch (e) {
+      // 404 e 403: o dono desligou o chat, trocou o código ou tirou este site da lista
+      if (e.status === 404 || e.status === 403) { apagar('localStorage', K_CONFIG); if (chat) chat.tirar(); }
       // Fica quieto para o visitante; o dono do site vê o motivo no console (F12).
       console.warn(`[NeuraField] O chat não abriu neste site (${location.hostname}): ${e.message}`);
     }

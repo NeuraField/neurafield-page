@@ -6,12 +6,16 @@ const { BCRYPT_ROUNDS } = require('./auth.controller');
 const db = require('../db');
 const seguranca = require('../services/seguranca.service');
 const tokenService = require('../services/token.service');
+const verificacao = require('../services/verificacao.service');
+const cargos = require('../config/cargos');
 const AppError = require('../utils/AppError');
 
 const publico = async (u) => users.toPublic(u, await users.productSlugs(u.id));
 
 exports.perfil = async (req, res) => {
-  res.json({ usuario: await publico(req.user) });
+  // Quem abre o painel da NF digita a senha toda semana; os outros continuam dentro enquanto usam o site
+  const token = cargos.permissoesDe(req.user).length ? null : tokenService.renovar(req.sessao, req.user);
+  res.json({ usuario: await publico(req.user), ...(token ? { token } : {}) });
 };
 
 exports.atualizarPerfil = async (req, res) => {
@@ -23,6 +27,7 @@ exports.atualizarPerfil = async (req, res) => {
     const v = await validarEmail(email);
     if (!v.ok) throw new AppError(v.motivo, 422);
     if (await users.findByEmail(v.email)) throw new AppError('Este e-mail já está em uso.', 409);
+    await verificacao.conferirEnvio(req.user.id);
     email = v.email;
   }
   const atualizado = await users.updateProfile(req.user.id, { nome: req.body.nome, email });
@@ -32,8 +37,7 @@ exports.atualizarPerfil = async (req, res) => {
     seguranca.registrar(req.user.id, 'email_trocado', req);
     // Vai para o endereço ANTIGO: é ele que a pessoa ainda lê se não foi ela que trocou
     seguranca.avisar(req.user, 'O e-mail da sua conta mudou', `O novo endereço é ${email}. Se não foi você, responda este e-mail para a nossa equipe ajudar.`);
-    require('../services/verificacao.service').enviar(atualizado)
-      .catch((err) => console.error(`📧 [email] confirmação: ${err.message}`));
+    verificacao.enviar(atualizado).catch((err) => console.error(`📧 [email] confirmação: ${err.message}`));
   }
   res.json({ usuario: await publico(atualizado) });
 };
@@ -53,12 +57,10 @@ exports.removerFoto = async (req, res) => {
   res.json({ usuario: await publico(await users.updateFoto(req.user.id, null)) });
 };
 
-/** Manda de novo o link de confirmação do e-mail (no máximo um a cada 60 segundos). */
+/** Manda de novo o link de confirmação do e-mail (um por minuto, 5 por dia). */
 exports.reenviarConfirmacao = async (req, res) => {
-  const verificacao = require('../services/verificacao.service');
   if (req.user.email_verificado) throw new AppError('Seu e-mail já está confirmado.', 409);
-  const falta = await verificacao.esperaParaReenviar(req.user.id);
-  if (falta > 0) throw new AppError(`Acabamos de enviar. Espere ${falta} segundos para pedir outro.`, 429);
+  await verificacao.conferirEnvio(req.user.id);
   await verificacao.enviar(req.user);
   res.json({ mensagem: `Enviamos um novo link para ${req.user.email}. Veja também a caixa de spam.` });
 };
@@ -69,11 +71,14 @@ exports.trocarSenha = async (req, res) => {
   await seguranca.invalidarLinksDeSenha(db, req.user.id);
   seguranca.registrar(req.user.id, 'senha_trocada', req);
   seguranca.avisar(req.user, 'Sua senha foi trocada', 'A senha da sua conta na NeuraField acabou de ser trocada.');
-  // Por padrão os outros aparelhos saem: quem troca a senha quase sempre quer tirar alguém
+  // Por padrão os outros aparelhos saem: quem troca a senha quase sempre quer tirar alguém. A passkey entra sem senha,
+  // então vai junto: se foi essa pessoa que criou, ela voltaria na hora
   if (req.body.sairDosOutros !== false) {
+    const { rowCount: passkeys } = await db.query('DELETE FROM passkeys WHERE user_id = $1 RETURNING id', [req.user.id]);
     const { rows } = await seguranca.sairDeTodos(req.user.id);
     const token = tokenService.gerar({ id: req.user.id, sessao_versao: rows[0].sessao_versao });
-    return res.json({ mensagem: 'Senha atualizada. Os outros aparelhos foram desconectados.', token });
+    return res.json({ mensagem: `Senha atualizada. Os outros aparelhos foram desconectados.${
+      passkeys ? ' As passkeys também saíram: crie outra em Privacidade e segurança.' : ''}`, token });
   }
   res.json({ mensagem: 'Senha atualizada.' });
 };
@@ -96,7 +101,7 @@ exports.comecarTeste = async (req, res) => {
   const u = req.user;
   if (!env.TESTE_DIAS) throw new AppError('O teste grátis não está disponível agora.', 404);
   if (users.contaDaNF(u)) throw new AppError('Sua conta da NeuraField já tem o Core.', 409);
-  if (require('../config/cargos').cargoDe(u)) throw new AppError('Sua conta já tem produtos liberados pela NeuraField.', 409);
+  if (cargos.cargoDe(u)) throw new AppError('Sua conta já tem produtos liberados pela NeuraField.', 409);
   if (u.teste_usado_em) throw new AppError('Você já usou o seu teste grátis.', 409);
   // E-mail confirmado: evita criar contas com e-mails falsos só para ganhar vários testes
   if (!u.email_verificado) throw new AppError('Confirme seu e-mail para começar o teste grátis.', 403, 'email');

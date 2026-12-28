@@ -33,6 +33,8 @@ type Aba = (typeof ABAS)[number]['id'];
 
 // Linhas iguais ficam por padrão: duas vendas iguais no mesmo dia são duas vendas
 const PADRAO: PrefsSheet = { usar_ia: true, aparar_textos: true, padronizar_datas: true, remover_duplicados: false };
+// Sem saber o que o cliente escolheu, nada vai para a IA
+const SEM_SABER: PrefsSheet = { ...PADRAO, usar_ia: false };
 const TIPOS = { numero: 'Número', texto: 'Texto', data: 'Data', booleano: 'Sim/Não' } as const;
 const ORIGENS = { upload: 'Enviada', criada: 'Criada aqui', ia: 'Criada pela IA', fonte: 'Conexão de dados' } as const;
 /** Por que cada versão antiga foi guardada (o que a API manda → o que a pessoa lê). */
@@ -70,33 +72,44 @@ function Falha({ texto, onTentar }: { texto: string; onTentar: () => void }) {
   );
 }
 
+/** O que o cliente escolheu em Opções. `prefs` null = ainda não sabemos (carregando, ou a busca falhou). */
+interface Opcoes { prefs: PrefsSheet | null; erro: boolean; tentar: () => void }
+function FalhaOpcoes({ tentar }: Opcoes) {
+  return <Falha texto="Não conseguimos carregar as suas opções. Até lá, a análise sai sem IA." onTentar={tentar} />;
+}
+
 export default function NeuraSheet() {
   const [aba, setAba] = useState<Aba>('planilhas');
   const [aberta, setAberta] = useState<Aberta | null>(null);
   // Trocar de aba desmonta o editor. O que não foi salvo fica guardado aqui, e ao voltar ele continua de onde parou.
   const rascunho = useRef<Rascunho | null>(null);
   useAvisoAoSair(rascunho);
-  const [prefs, setPrefs] = useState<PrefsSheet>(PADRAO);
+  const [prefs, setPrefs] = useState<PrefsSheet | null>(null);
+  const [erroPrefs, setErroPrefs] = useState(false);
   const [novaBusca, setNovaBusca] = useState(false);
 
-  useEffect(() => {
-    api.neuraflow.preferencias.ler<PrefsSheet>('neurasheet').then((p) => setPrefs({ ...PADRAO, ...p })).catch(() => {});
-  }, []);
+  const lerPrefs = () => {
+    setErroPrefs(false);
+    api.neuraflow.preferencias.ler<PrefsSheet>('neurasheet').then((p) => setPrefs({ ...PADRAO, ...p })).catch(() => setErroPrefs(true));
+  };
+  useEffect(lerPrefs, []);
+  const opcoes: Opcoes = { prefs, erro: erroPrefs, tentar: lerPrefs };
 
   return (
     <ProdutoPage slug="neurasheet" nome="NeuraSheet" abas={ABAS} aba={aba} onAba={(a) => { setNovaBusca(false); setAba(a); }}
       subtitulo="Suas planilhas num só lugar: envie, edite, peça à Neura para criar ou analisar, e conecte aos seus sistemas.">
-      {aba === 'planilhas' && <Planilhas prefs={prefs} aberta={aberta} setAberta={setAberta} rascunho={rascunho} onBuscarDados={() => { setNovaBusca(true); setAba('conexoes'); }} />}
+      {aba === 'planilhas' && <Planilhas opcoes={opcoes} aberta={aberta} setAberta={setAberta} rascunho={rascunho} onBuscarDados={() => { setNovaBusca(true); setAba('conexoes'); }} />}
       {aba === 'conexoes' && <Conexoes abrirBusca={novaBusca} />}
-      {aba === 'analisar' && <Analisar prefs={prefs} />}
-      {aba === 'preferencias' && <Preferencias prefs={prefs} onSalvo={setPrefs} />}
+      {aba === 'analisar' && <Analisar opcoes={opcoes} />}
+      {aba === 'preferencias' && (prefs ? <Preferencias prefs={prefs} onSalvo={setPrefs} />
+        : erroPrefs ? <FalhaOpcoes {...opcoes} /> : <div className="skeleton" style={{ height: 320 }} aria-label="Carregando as opções" />)}
     </ProdutoPage>
   );
 }
 
 // ─── Planilhas ──────────────────────────────────────────────
-function Planilhas({ prefs, aberta, setAberta, rascunho, onBuscarDados }: {
-  prefs: PrefsSheet; aberta: Aberta | null; setAberta: (a: Aberta | null) => void; rascunho: RefObject<Rascunho | null>; onBuscarDados: () => void;
+function Planilhas({ opcoes, aberta, setAberta, rascunho, onBuscarDados }: {
+  opcoes: Opcoes; aberta: Aberta | null; setAberta: (a: Aberta | null) => void; rascunho: RefObject<Rascunho | null>; onBuscarDados: () => void;
 }) {
   const toast = useToast();
   const [lista, setLista] = useState<ListaPlanilhas | null>(null);
@@ -128,7 +141,7 @@ function Planilhas({ prefs, aberta, setAberta, rascunho, onBuscarDados }: {
   };
 
   if (aberta) {
-    return <Editor key={aberta.id} id={aberta.id} prefs={prefs} observacao={aberta.observacao} rascunho={rascunho}
+    return <Editor key={aberta.id} id={aberta.id} opcoes={opcoes} observacao={aberta.observacao} rascunho={rascunho}
       onFechar={() => { rascunho.current = null; setAberta(null); carregar(); }} />;
   }
 
@@ -208,11 +221,13 @@ const CampoCelula = memo(function CampoCelula({ valor, i, j, rotulo, onMudar }: 
   );
 });
 
-function Editor({ id, prefs, observacao, rascunho, onFechar }: {
-  id: string; prefs: PrefsSheet; observacao: string; rascunho: RefObject<Rascunho | null>; onFechar: () => void;
+function Editor({ id, opcoes: escolhas, observacao, rascunho, onFechar }: {
+  id: string; opcoes: Opcoes; observacao: string; rascunho: RefObject<Rascunho | null>; onFechar: () => void;
 }) {
   const toast = useToast();
   const { play } = useSound();
+  const prefs = escolhas.prefs ?? SEM_SABER;
+  const esperando = !escolhas.prefs && !escolhas.erro;
   const [inicial] = useState(() => (rascunho.current?.p.id === id ? rascunho.current : null));
   const [p, setP] = useState<Planilha | null>(inicial?.p ?? null);
   const [nome, setNome] = useState(inicial?.nome ?? '');
@@ -413,10 +428,11 @@ function Editor({ id, prefs, observacao, rascunho, onFechar }: {
           </form>
           <form className="panel" onSubmit={analisar}>
             <h2>Analisar esta planilha</h2>
+            {escolhas.erro && <FalhaOpcoes {...escolhas} />}
             <div className="row" style={{ alignItems: 'stretch' }}>
               <input className="input" style={{ flex: '1 1 260px' }} maxLength={500} value={pergunta} onChange={(e) => setPergunta(e.target.value)}
                 placeholder="Pergunta opcional. Ex.: qual cliente comprou mais?" aria-label="Pergunta sobre os dados" />
-              <Button type="submit" loading={ocupado === 'analisar'}><Sparkles className="icon" />Analisar</Button>
+              <Button type="submit" loading={ocupado === 'analisar'} disabled={esperando}><Sparkles className="icon" />Analisar</Button>
             </div>
           </form>
           {analise && <ResultadoAnalise analise={analise} />}
@@ -424,8 +440,8 @@ function Editor({ id, prefs, observacao, rascunho, onFechar }: {
         <div className="col-side">
           <div className="panel">
             <h2>Ferramentas</h2>
-            <Button variant="ghost" block onClick={organizar} loading={ocupado === 'organizar'}><Wand2 className="icon" />Organizar (limpar e padronizar)</Button>
-            <Button variant="ghost" block onClick={relatorio} loading={ocupado === 'relatorio'}><FileSpreadsheet className="icon" />Relatório em Excel</Button>
+            <Button variant="ghost" block onClick={organizar} loading={ocupado === 'organizar'} disabled={!escolhas.prefs}><Wand2 className="icon" />Organizar (limpar e padronizar)</Button>
+            <Button variant="ghost" block onClick={relatorio} loading={ocupado === 'relatorio'} disabled={esperando}><FileSpreadsheet className="icon" />Relatório em Excel</Button>
             <Button variant="ghost" block onClick={verVersoes} loading={ocupado === 'versoes'}><History className="icon" />Versões anteriores</Button>
             <Button variant="danger" block onClick={apagar} loading={ocupado === 'apagar'}><Trash2 className="icon" />Apagar planilha</Button>
           </div>
@@ -614,7 +630,9 @@ function formulario(arquivo: File, prefs: PrefsSheet, pergunta: string) {
   return f;
 }
 
-function Analisar({ prefs }: { prefs: PrefsSheet }) {
+function Analisar({ opcoes }: { opcoes: Opcoes }) {
+  const prefs = opcoes.prefs ?? SEM_SABER;
+  const esperando = !opcoes.prefs && !opcoes.erro;
   const toast = useToast();
   const { play } = useSound();
   const [arquivo, setArquivo] = useState<File | null>(null);
@@ -653,11 +671,12 @@ function Analisar({ prefs }: { prefs: PrefsSheet }) {
         <div className="field"><label htmlFor="ns-pergunta">Quer perguntar algo sobre os dados? (opcional)</label>
           <input id="ns-pergunta" className="input" maxLength={500} value={pergunta} onChange={(e) => setPergunta(e.target.value)}
             placeholder="Ex.: Qual produto vendeu mais no último mês?" /></div>
+        {opcoes.erro && <FalhaOpcoes {...opcoes} />}
         <div className="row-between">
-          <span className="card-text" style={{ fontSize: 13 }}>{prefs.usar_ia ? 'Com análise da IA' : 'Sem IA'} · ajuste em “Opções da análise”</span>
+          <span className="card-text" style={{ fontSize: 13 }}>{esperando ? 'Carregando as suas opções…' : <>{prefs.usar_ia ? 'Com análise da IA' : 'Sem IA'} · ajuste em “Opções da análise”</>}</span>
           <div className="row">
             {analise && <Button variant="ghost" onClick={baixar} loading={baixando}><Download className="icon" />Relatório em Excel</Button>}
-            <Button type="submit" loading={analisando} disabled={!arquivo}><Sparkles className="icon" />Analisar</Button>
+            <Button type="submit" loading={analisando} disabled={!arquivo || esperando}><Sparkles className="icon" />Analisar</Button>
           </div>
         </div>
       </form>

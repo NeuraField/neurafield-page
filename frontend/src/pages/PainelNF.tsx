@@ -21,7 +21,12 @@ const CATEGORIAS = { ia: 'IA (Anthropic)', infraestrutura: 'Servidores e banco',
 const NIVEIS = { core: 'Core', essencial: 'Essencial', teste: 'Em teste grátis', sem_plano: 'Cadastro sem plano', proprietario: 'Conta da NF' } as const;
 const PRODUTOS = { neurabot: 'NeuraBot', neurasheet: 'NeuraSheet', neurawave: 'NeuraWave' } as const;
 const n = (v: number) => Math.round(v).toLocaleString('pt-BR');
-const mesAtual = () => new Date().toISOString().slice(0, 7);
+const mesAtual = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`; };
+/** "1.234,56", "1.234", "89,9" e "120.50" (ponto com 1 ou 2 algarismos no fim é decimal). */
+const lerCentavos = (v: string) => {
+  const t = v.trim();
+  return Math.round(Number(/\.\d{1,2}$/.test(t) ? t.replace(/[.,](?=.*\.)/g, '') : t.replace(/\./g, '').replace(',', '.')) * 100);
+};
 const nomeMes = (m: string) => { const [a, mm] = m.split('-'); return `${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(mm) - 1]}/${a.slice(2)}`; };
 
 type Aba = 'visao' | 'clientes' | 'suporte' | 'depoimentos' | 'parceiros' | 'equipe';
@@ -219,7 +224,7 @@ function Despesas({ onMudou }: { onMudou: () => void }) {
 
   const lancar = async (e: FormEvent) => {
     e.preventDefault();
-    const centavos = Math.round(Number(d.valor.replace(/\./g, '').replace(',', '.')) * 100);
+    const centavos = lerCentavos(d.valor);
     if (!Number.isFinite(centavos) || centavos < 0) { toast('Valor inválido.', 'error'); return; }
     setSalvando(true);
     try {

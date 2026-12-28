@@ -5,13 +5,14 @@ import { ExternalLink, Send, UserRound } from 'lucide-react';
 import { ChatNoSite } from '../../components/manager/ChatNoSite';
 import { ConectarWhatsApp } from '../../components/manager/ConectarWhatsApp';
 import { ConversasBot } from '../../components/manager/ConversasBot';
-import { ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
+import { AvisoRascunho, ForaDoPlano, ProdutoPage, TagCanal } from '../../components/manager/ProdutoPage';
 import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../context/AuthContext';
 import { useSound } from '../../context/SoundContext';
 import { useToast } from '../../context/ToastContext';
 import { api, ApiError } from '../../lib/api';
 import { date } from '../../lib/format';
+import { sessao } from '../../lib/guardado';
 import type { Canal, ConfigBot, OpcoesConexao } from '../../lib/neuraflow';
 
 const ABAS = [
@@ -44,24 +45,48 @@ export default function NeuraBot() {
 const EM_BRANCO: ConfigBot = { nome_negocio: '', nome_atendente: 'Neura', segmento: '', tom: 'cordial, claro e objetivo',
   base_conhecimento: '', regras: [], contato_humano: '' };
 
+/** O formulário aberto. As regras ficam como texto, uma por linha. `base` = o que estava salvo quando ela começou a mudar. */
+interface FormBot { cfg: ConfigBot; regras: string; base: string }
+const listaDeRegras = (texto: string) => texto.split('\n').map((r) => r.trim()).filter(Boolean);
+const paraForm = (c: ConfigBot): FormBot => ({ cfg: c, regras: c.regras.join('\n'), base: resumo(c) });
+/** Para comparar duas configurações sem depender da ordem dos campos. */
+function resumo(c: ConfigBot, regras = c.regras) {
+  return JSON.stringify([c.nome_negocio, c.nome_atendente, c.segmento, c.tom, c.base_conhecimento, regras, c.contato_humano]);
+}
+const mudou = (f: FormBot, salvo: ConfigBot) => resumo(f.cfg, listaDeRegras(f.regras)) !== resumo(salvo);
+function lerRascunho(chave: string, salvo: ConfigBot): FormBot | null {
+  try {
+    const r = JSON.parse(sessao.ler(chave) || 'null') as FormBot | null;
+    return r && mudou(r, salvo) ? r : null;
+  } catch { return null; }
+}
+
 function Configuracao({ onPronto }: { onPronto: () => void }) {
   const { user } = useAuth();
   const toast = useToast();
   const { play } = useSound();
-  const [cfg, setCfg] = useState<ConfigBot | null>(null);
-  const [regras, setRegras] = useState('');
+  const chave = `nf.bot.${user?.id ?? ''}`;
+  const [salvo, setSalvo] = useState<ConfigBot | null>(null);
+  const [form, setForm] = useState<FormBot | null>(null);
+  const [recuperado, setRecuperado] = useState(false);
+  const atual = useRef<FormBot | null>(null);     // para saber se ela continuou digitando enquanto salvava
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
 
   const carregar = useCallback(() => {
-    setErro(''); setCfg(null);
-    api.neuraflow.bot.config()
-      .then((c) => { setCfg(c); setRegras(c.regras.join('\n')); })
+    const abrir = (c: ConfigBot) => {
+      const rascunho = lerRascunho(chave, c);
+      if (!rascunho) sessao.apagar(chave);
+      atual.current = rascunho ?? paraForm(c);
+      setSalvo(c); setForm(atual.current); setRecuperado(!!rascunho);
+    };
+    setErro(''); setForm(null);
+    api.neuraflow.bot.config().then(abrir)
       // Só o 404 quer dizer "ainda não configurou". Em qualquer outra falha, mostrar o formulário vazio faria o cliente
       // salvar por cima do que ele já tem.
-      .catch((e: ApiError) => { if (e.status === 404) { setCfg(EM_BRANCO); setRegras(''); } else setErro(e.message); });
-  }, []);
-  useEffect(carregar, [carregar, user?.id]);
+      .catch((e: ApiError) => { if (e.status === 404) abrir(EM_BRANCO); else setErro(e.message); });
+  }, [chave]);
+  useEffect(carregar, [carregar]);
 
   if (erro) {
     return (
@@ -70,15 +95,28 @@ function Configuracao({ onPronto }: { onPronto: () => void }) {
         <div><Button variant="ghost" size="sm" onClick={carregar}>Tentar de novo</Button></div></div>
     );
   }
-  if (!cfg) return <div className="skeleton" style={{ height: 320 }} aria-label="Carregando a configuração" />;
-  const campo = (k: keyof ConfigBot) => (e: { target: { value: string } }) => setCfg({ ...cfg, [k]: e.target.value });
+  if (!form || !salvo) return <div className="skeleton" style={{ height: 320 }} aria-label="Carregando a configuração" />;
+  const { cfg, regras } = form;
+  const mudar = (f: FormBot) => {
+    atual.current = f; setForm(f);
+    if (mudou(f, salvo)) sessao.gravar(chave, JSON.stringify(f)); else { sessao.apagar(chave); setRecuperado(false); }
+  };
+  const campo = (k: keyof ConfigBot) => (e: { target: { value: string } }) => mudar({ ...form, cfg: { ...cfg, [k]: e.target.value } });
 
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     setSalvando(true);
     try {
-      const novo = await api.neuraflow.bot.salvar({ ...cfg, regras: regras.split('\n').map((r) => r.trim()).filter(Boolean) });
-      setCfg(novo); play('submit'); toast('Atendente salvo. Faça um teste!', 'success'); onPronto();
+      const novo = await api.neuraflow.bot.salvar({ ...cfg, regras: listaDeRegras(regras) });
+      setSalvo(novo); play('submit');
+      if (atual.current && atual.current !== form) {       // escreveu mais durante o envio: continua aqui, com o que falta salvar
+        atual.current = { ...atual.current, base: resumo(novo) };
+        setForm(atual.current); sessao.gravar(chave, JSON.stringify(atual.current));
+        toast('Atendente salvo. O que você escreveu depois ainda falta salvar.', 'success');
+        return;
+      }
+      atual.current = paraForm(novo); setForm(atual.current); setRecuperado(false); sessao.apagar(chave);
+      toast('Atendente salvo. Faça um teste!', 'success'); onPronto();
     } catch (err) { play('error'); toast((err as Error).message, 'error'); } finally { setSalvando(false); }
   };
 
@@ -86,6 +124,11 @@ function Configuracao({ onPronto }: { onPronto: () => void }) {
     <form className="panel" onSubmit={salvar}>
       <div><h2>Seu atendente</h2>
         <p className="card-text">Conte ao bot sobre o seu negócio. Ele só responde com o que estiver aqui e nunca inventa preço ou prazo.</p></div>
+      {recuperado && (
+        <AvisoRascunho onDescartar={() => mudar(paraForm(salvo))}>
+          {form.base !== resumo(salvo) && 'A configuração salva mudou depois que você começou a escrever, talvez em outro aparelho. Se você salvar agora, vale o que está abaixo.'}
+        </AvisoRascunho>
+      )}
       <div className="form-grid">
         <div className="field"><label htmlFor="nb-nome">Nome do negócio</label>
           <input id="nb-nome" className="input" required maxLength={120} value={cfg.nome_negocio} onChange={campo('nome_negocio')}
@@ -104,7 +147,7 @@ function Configuracao({ onPronto }: { onPronto: () => void }) {
         <span className="field-hint">Escreva do seu jeito, como explicaria para um funcionário novo.</span></div>
       <div className="form-grid">
         <div className="field"><label htmlFor="nb-regras">Regras (uma por linha)</label>
-          <textarea id="nb-regras" className="textarea" rows={4} value={regras} onChange={(e) => setRegras(e.target.value)}
+          <textarea id="nb-regras" className="textarea" rows={4} value={regras} onChange={(e) => mudar({ ...form, regras: e.target.value })}
             placeholder={'Não dar desconto sem falar com o gerente\nSempre oferecer a entrega'} /></div>
         <div className="field"><label htmlFor="nb-humano">Como o cliente fala com uma pessoa</label>
           <textarea id="nb-humano" className="textarea" rows={4} maxLength={300} value={cfg.contato_humano} onChange={campo('contato_humano')}
@@ -250,7 +293,8 @@ function Canais() {
           {canais?.map((c) => (
             <div key={c.id} className="list-row">
               <div style={{ flex: 1 }}><TagCanal tipo={c.tipo} /><div><strong>{c.nome || c.externo_id}</strong></div>
-                <div className="card-text" style={{ fontSize: 12.5 }}>Desde {date(c.criado_em)}</div></div>
+                <div className="card-text" style={{ fontSize: 12.5 }}>Desde {date(c.criado_em)}</div>
+                {c.fora_do_plano && <ForaDoPlano />}</div>
               <Button variant="ghost" size="sm" onClick={() => remover(c)}>Desconectar</Button>
             </div>
           ))}

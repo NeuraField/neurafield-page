@@ -8,16 +8,12 @@ import { Headset, Send, UserRound, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
+import { config } from '../../lib/config';
+import { sessao } from '../../lib/guardado';
 
-type Msg = { de: 'voce' | 'bot' | 'sistema'; texto: string };
-const CHAVE = 'nf-suporte-conversa';
+type Msg = { de: 'voce' | 'bot' | 'sistema'; texto: string; falhou?: boolean };
+const CHAVE = 'nf.suporte';   // começa com "nf.": some junto com os rascunhos quando a pessoa sai
 const BOAS_VINDAS: Msg = { de: 'bot', texto: 'Oi! Sou o assistente da NeuraField. Pergunte sobre planos, pagamento, sua conta ou os produtos.' };
-
-function conversaId() {
-  let id = sessionStorage.getItem(CHAVE);
-  if (!id) { id = crypto.randomUUID(); sessionStorage.setItem(CHAVE, id); }
-  return id;
-}
 
 export function SuporteChat() {
   const { user } = useAuth();
@@ -29,6 +25,12 @@ export function SuporteChat() {
   const [pedido, setPedido] = useState('');
   const [email, setEmail] = useState(user?.email || '');
   const fim = useRef<HTMLDivElement>(null);
+  const conversa = useRef('');
+  const conversaId = () => {
+    conversa.current = sessao.ler(CHAVE) || conversa.current || crypto.randomUUID();
+    sessao.gravar(CHAVE, conversa.current);
+    return conversa.current;
+  };
 
   // "Fale com a gente" em qualquer página abre este chat (components/ui/SupportLink.tsx)
   useEffect(() => {
@@ -40,6 +42,18 @@ export function SuporteChat() {
   useEffect(() => { fim.current?.scrollIntoView({ block: 'end' }); }, [msgs, aberto, equipe]);
   useEffect(() => { if (user?.email) setEmail(user.email); }, [user?.email]);
 
+  // Saiu da conta: num computador compartilhado, a próxima pessoa não pode ler a conversa nem ver o e-mail
+  const conta = useRef(user?.id);
+  const vez = useRef(0);   // resposta pedida antes de sair não aparece depois
+  useEffect(() => {
+    if (conta.current && conta.current !== user?.id) {
+      vez.current++;
+      sessao.apagar(CHAVE); conversa.current = '';
+      setMsgs([BOAS_VINDAS]); setTexto(''); setPedido(''); setEquipe(false); setEnviando(false); setEmail(user?.email || '');
+    }
+    conta.current = user?.id;
+  }, [user?.id, user?.email]);
+
   /** Abre o formulário da equipe já com a última pergunta: ninguém precisa escrever duas vezes. */
   const abrirEquipe = (pergunta: string) => { setPedido((p) => p || pergunta); setEquipe(true); };
 
@@ -47,9 +61,11 @@ export function SuporteChat() {
     e.preventDefault();
     const t = texto.trim();
     if (!t) return;
+    const minha = vez.current;
     setTexto(''); setMsgs((m) => [...m, { de: 'voce', texto: t }]); setEnviando(true);
     try {
       const r = await api.suporte.mensagem({ mensagem: t, conversaId: conversaId(), ...(email ? { email } : {}) });
+      if (minha !== vez.current) return;
       setMsgs((m) => [...m, { de: 'bot', texto: r.resposta }]);
       if (r.precisaEmail) {
         setMsgs((m) => [...m, { de: 'sistema', texto: 'Para a equipe responder, deixe seu e-mail abaixo.' }]);
@@ -57,12 +73,14 @@ export function SuporteChat() {
       }
       if (r.transferido) setMsgs((m) => [...m, { de: 'sistema', texto: 'Passei sua conversa para a equipe. Você recebe a resposta por e-mail.' }]);
     } catch {
-      setMsgs((m) => [...m, { de: 'sistema', texto: 'Não consegui responder agora. Use "Falar com a equipe" abaixo.' }]);
-    } finally { setEnviando(false); }
+      if (minha !== vez.current) return;
+      setMsgs((m) => [...m, { de: 'sistema', texto: 'Não consegui responder agora. Use "Falar com a equipe" abaixo.', falhou: true }]);
+    } finally { if (minha === vez.current) setEnviando(false); }
   };
 
   const chamarEquipe = async (e: FormEvent) => {
     e.preventDefault();
+    const minha = vez.current;
     setEnviando(true);
     try {
       // O pedido vai primeiro e inteiro; o resto do espaço fica para o fim da conversa (sem a saudação do bot)
@@ -72,11 +90,13 @@ export function SuporteChat() {
       const espaco = 3000 - texto.length - 30;
       const r = await api.suporte.chamado({ conversaId: conversaId(), email,
         mensagem: historico ? `${texto}\n\nConversa com o bot:\n${historico.slice(-espaco)}` : texto });
+      if (minha !== vez.current) return;
       setMsgs((m) => [...m, { de: 'voce', texto }, { de: 'sistema', texto: r.mensagem }]);
       setEquipe(false); setPedido('');
     } catch (err) {
-      setMsgs((m) => [...m, { de: 'sistema', texto: (err as Error).message }]);
-    } finally { setEnviando(false); }
+      if (minha !== vez.current) return;
+      setMsgs((m) => [...m, { de: 'sistema', texto: (err as Error).message, falhou: true }]);
+    } finally { if (minha === vez.current) setEnviando(false); }
   };
 
   return (
@@ -99,7 +119,9 @@ export function SuporteChat() {
                   background: m.de === 'voce' ? 'var(--accent)' : m.de === 'sistema' ? 'transparent' : 'var(--surface-2, rgba(127,127,127,.12))',
                   color: m.de === 'voce' ? 'var(--accent-ink)' : undefined, fontStyle: m.de === 'sistema' ? 'italic' : undefined,
                   border: m.de === 'sistema' ? '1px dashed var(--border)' : undefined,
-                }}>{m.texto}</div>
+                }}>{m.texto}{m.falhou && config.SUPPORT_EMAIL && (
+                  <>{' '}Se preferir, escreva para <a className="link" href={`mailto:${config.SUPPORT_EMAIL}`}>{config.SUPPORT_EMAIL}</a>.</>
+                )}</div>
               ))}
               {enviando && <div className="card-text" style={{ fontSize: 13 }}>digitando…</div>}
               <div ref={fim} />

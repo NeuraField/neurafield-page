@@ -12,7 +12,7 @@ const db = require('../db');
 const env = require('../config/env');
 const cargos = require('../config/cargos');
 const seg = require('./seguranca.service');
-const mp = require('./mercadopago.service');
+const orders = require('./orders.service');
 const beneficios = require('./beneficios.service');
 const neuraflow = require('./neuraflow.service');
 const emailService = require('./email.service');
@@ -20,32 +20,25 @@ const AppError = require('../utils/AppError');
 
 // Tudo que é só da conta (o que tem ON DELETE CASCADE apaga sozinho quando a conta some de vez)
 const TABELAS_DA_CONTA = ['password_resets', 'user_products', 'api_keys', 'product_settings', 'recovery_codes', 'passkeys',
-  'auth_challenges', 'security_events', 'user_backups', 'email_verificacoes', 'depoimentos', 'support_tickets', 'notificacoes'];
+  'auth_challenges', 'security_events', 'user_backups', 'email_verificacoes', 'depoimentos', 'notificacoes'];
 
 exports.excluir = async (user, { senha, codigo }) => {
   if (cargos.cargoDe(user) === 'dono') {
     throw new AppError('A conta do dono não pode ser excluída pelo site. Tire o e-mail de ADMIN_EMAILS no Render primeiro.', 409);
   }
   await seg.confereSenha(user.id, senha);
-  if (user.two_factor_ativo && !(await seg.segundoFator(user.id, codigo))) {
-    throw new AppError('Código de verificação incorreto.', 422, 'codigo');
-  }
+  if (user.two_factor_ativo) await seg.conferirCodigo(user, codigo);
 
   // 2. Assinaturas: parar as cobranças antes de qualquer coisa
   const { rows: subs } = await db.query(
     `SELECT id, gateway_preapproval_id FROM subscriptions WHERE user_id = $1
        AND (status <> 'cancelada' OR (gateway_preapproval_id IS NOT NULL AND gateway_cancelada_em IS NULL))`, [user.id]);
   for (const s of subs) {
-    if (s.gateway_preapproval_id && mp.configurado()) {
-      try { await mp.cancelarAssinatura(s.gateway_preapproval_id); }
-      catch (err) {
-        console.error('❌ Exclusão de conta: não deu para cancelar a assinatura no Mercado Pago:', err.message);
-        throw new AppError('Não foi possível cancelar sua assinatura agora, então a conta não foi excluída. Tente de novo em instantes.', 502);
-      }
+    if (!(await orders.cancelarNoMP(s))) {
+      throw new AppError('Não foi possível cancelar sua assinatura agora, então a conta não foi excluída. Tente de novo em instantes.', 502);
     }
     await db.query(
-      `UPDATE subscriptions SET status = 'cancelada', cancelada_em = COALESCE(cancelada_em, now()), gateway_cancelada_em = now(),
-         updated_at = now() WHERE id = $1`, [s.id]);
+      `UPDATE subscriptions SET status = 'cancelada', cancelada_em = COALESCE(cancelada_em, now()), updated_at = now() WHERE id = $1`, [s.id]);
   }
 
   // 3. Dados dos produtos (a neura-api pode estar dormindo no plano grátis: espera até 90 s)
@@ -69,6 +62,9 @@ exports.excluir = async (user, { senha, codigo }) => {
     const { rows } = await q.query(
       `SELECT (SELECT count(*) FROM orders WHERE user_id = $1) + (SELECT count(*) FROM subscriptions WHERE user_id = $1) AS n`, [user.id]);
     for (const t of TABELAS_DA_CONTA) await q.query(`DELETE FROM ${t} WHERE user_id = $1`, [user.id]);
+    // Reembolso já pedido continua valendo: o chamado fica, sem o e-mail, até a equipe devolver (jobs/tarefas apaga depois)
+    await q.query(`DELETE FROM support_tickets WHERE user_id = $1 AND NOT (conversa_id LIKE 'desistencia-%' AND status = 'aberto')`, [user.id]);
+    await q.query(`UPDATE support_tickets SET email = NULL, resumo = resumo || E'\n(A pessoa excluiu a conta depois de pedir.)' WHERE user_id = $1`, [user.id]);
     if (Number(rows[0].n) === 0) {
       await q.query('DELETE FROM users WHERE id = $1', [user.id]);
       return;

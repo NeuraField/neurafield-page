@@ -305,6 +305,9 @@ async function aplicarPagamento(pagamento) {
       return pedido;
     }
 
+    // Compra avulsa com mais de uma tentativa: a recusa (ou o vencimento) de uma antiga não vale para a que está em andamento
+    if (!pedido.subscription_id && ['recusado', 'cancelado'].includes(novoStatus)
+      && pedido.gateway_payment_id && pedido.gateway_payment_id !== pagamento.id) return pedido;
     // O cartão foi trocado: a recusa do cartão antigo, repetida, não vale para o novo
     if (novoStatus === 'recusado' && pedido.gateway_payment_id === pagamento.id && /^assinatura_/.test(pedido.gateway_status)) return pedido;
     // Um pedido já pago só muda para reembolsado
@@ -357,7 +360,8 @@ async function aoPagar(tx, pedido) {
   const { rows: [sub] } = await tx.query('SELECT * FROM subscriptions WHERE id = $1', [pedido.subscription_id]);
   if (sub && sub.pedido_inicial_id !== pedido.id) return [];   // renovação: não troca nada nem manda comprovante de contratação
 
-  const antigas = await assinaturasCobertas(tx, pedido.user_id, itens, pedido.subscription_id);
+  // 1ª cobrança que só passou depois de a assinatura ser cancelada: soma o tempo pago, mas não derruba a que a pessoa usa
+  const antigas = sub?.status === 'cancelada' ? [] : await assinaturasCobertas(tx, pedido.user_id, itens, pedido.subscription_id);
   await tx.query(`UPDATE subscriptions SET status = 'cancelada', cancelada_em = now(), updated_at = now() WHERE id = ANY($1::uuid[])`,
     [antigas.map((s) => s.id)]);
   // Tentativas que ficaram pelo caminho (cartão recusado, checkout abandonado) não podem mais ser pagas por engano
@@ -410,10 +414,14 @@ async function cancelarNoGateway(sub) {
 
 // ─── E-mails (um por fato, depois do commit) ────────────────
 
-/** Até quando vai o acesso do primeiro item do pedido. */
+const maisTarde = (a, b) => (a && b ? new Date(Math.max(a, b)) : a || null);
+
+/** Até quando vai o acesso do primeiro item do pedido: o que foi pago, ou mais (dias de folga, ou dados pela equipe). */
 async function fimDoAcesso(userId, itens) {
-  const { plano, produtos } = await acesso.calcular(userId);
-  return (itens[0]?.tipo === 'plano' ? plano?.fim : produtos.get(itens[0]?.product_id)?.fim) || null;
+  const [pago, agora] = await Promise.all([acesso.calcular(userId), acesso.valendo(userId)]);
+  const [i] = itens;
+  if (i?.tipo === 'plano') return maisTarde(pago.plano?.fim, agora.plano.slug === pago.plano?.slug && agora.plano.fim);
+  return maisTarde(pago.produtos.get(i?.product_id)?.fim, agora.produtos.get(i?.product_id));
 }
 
 const avisarCompra = (pedido, itens, sub, trocadas) => avisos.paraCliente(`compra:${pedido.id}`, pedido.user_id, async (u) =>
@@ -439,7 +447,7 @@ async function avisarRecusa(pedidoInicial, pagamento, { primeira, sub = null }) 
   const i = itens[0];
   const link = primeira ? `/checkout/${pedidoInicial.id}`
     : `/checkout?${i.tipo === 'plano' ? `plano=${i.slug}&ciclo=${i.ciclo}` : `produto=${i.slug}`}`;
-  return avisos.paraCliente(`recusa:${sub?.gateway_preapproval_id || pedidoInicial.id}:${n}`, pedidoInicial.user_id, (u) =>
+  return avisos.paraCliente(`recusa:${sub?.gateway_preapproval_id || pagamento.id}:${n}`, pedidoInicial.user_id, (u) =>
     avisos.email.enviarCobrancaRecusada(u, {
       descricao: itens.map((x) => x.descricao).join(', '), valor: pagamento.valorCentavos, primeira,
       motivo: MOTIVOS[pagamento.statusDetalhe] || 'O banco não disse o motivo.', link: `${env.FRONTEND_URL}${link}` }));
@@ -483,18 +491,58 @@ async function sincronizarAssinatura(preapprovalId, lida = null) {
       `SELECT * FROM subscriptions WHERE gateway_preapproval_id = $2::text
          OR (gateway_preapproval_id IS NULL AND id::text = $1::text) FOR UPDATE`, [a.assinaturaId, a.id]);
     if (!s) return [];
-    // O que cancelamos não volta a ficar ativo porque o Mercado Pago ainda não ficou sabendo
-    const status = s.status === 'cancelada' ? 'cancelada' : a.status;
+    // O que cancelamos não volta a ficar ativo porque o Mercado Pago ainda não ficou sabendo. E o cartão antigo, que sai
+    // enquanto o novo entra (assinar), não encerra a assinatura
+    const trocandoCartao = s.criando_em && s.gateway_cancelada_em;
+    const status = s.status === 'cancelada' || trocandoCartao ? s.status : a.status;
     const { rows } = await tx.query(
       `UPDATE subscriptions SET gateway_preapproval_id = $2, status = $3::text, proxima_cobranca = COALESCE($4::timestamptz, proxima_cobranca),
          cancelada_em = CASE WHEN $3::text = 'cancelada' THEN COALESCE(cancelada_em, now()) ELSE cancelada_em END,
-         gateway_cancelada_em = CASE WHEN $5 THEN COALESCE(gateway_cancelada_em, now()) ELSE gateway_cancelada_em END, updated_at = now()
+         gateway_cancelada_em = CASE WHEN $5 THEN COALESCE(gateway_cancelada_em, now()) ELSE gateway_cancelada_em END,
+         criando_em = CASE WHEN gateway_preapproval_id IS NULL THEN NULL ELSE criando_em END, updated_at = now()
        WHERE id = $1 RETURNING *`,
       [s.id, a.id, status, a.proximaCobranca, a.status === 'cancelada']);
     return [s, rows[0]];
   });
-  if (sub?.status === 'cancelada' && antes.status !== 'cancelada') await avisarCancelamento(sub);
-  return sub || null;
+  if (!sub) return assinaturaDesconhecida(a);
+  if (sub.status === 'cancelada' && antes.status !== 'cancelada') await avisarCancelamento(sub);
+  return sub;
+}
+
+/**
+ * O Mercado Pago tem uma assinatura nossa com um código que não é o guardado: ela nasceu numa tentativa que ficou sem
+ * resposta. Se é por ela que estávamos esperando, passa a valer. Se já existe outra, sai: as duas cobrariam o cliente.
+ */
+async function assinaturaDesconhecida(a) {
+  const { rows: [sub] } = await db.query(
+    `SELECT *, COALESCE(criando_em > now() - interval '2 minutes', false) AS criando_agora FROM subscriptions WHERE id::text = $1`, [a.assinaturaId]);
+  if (!sub || sub.criando_agora || !['ativa', 'pausada'].includes(a.status)) return null;   // criando agora: assinar cuida dela
+  if (sub.criando_em && sub.status !== 'cancelada') return guardarAssinatura(sub.id, sub.pedido_inicial_id, a);
+  await mp.cancelarAssinatura(a.id);   // se falhar, o erro faz o Mercado Pago mandar o aviso de novo
+  await soltarCriacao(sub.id);
+  await avisos.alertarEquipe(`sobrando:${a.id}`, 'assinatura em dobro cancelada',
+    `O Mercado Pago tinha uma segunda assinatura de "${semMarca(sub.descricao)}" (código ${a.id}), criada numa tentativa que ficou sem resposta. Já cancelamos. Veja no painel do Mercado Pago se ela chegou a cobrar o cliente e, se cobrou, devolva.`);
+  return null;
+}
+
+/** O código que o Mercado Pago deu passa a ser o desta assinatura, e o pedido volta a esperar a 1ª cobrança. */
+async function guardarAssinatura(subId, pedidoId, a) {
+  await db.query(
+    `UPDATE subscriptions SET gateway_preapproval_id = $2, status = $3, proxima_cobranca = $4, cancelada_em = NULL,
+       gateway_cancelada_em = NULL, conferida_em = NULL, criando_em = NULL, updated_at = now() WHERE id = $1`,
+    [subId, a.id, a.status, a.proximaCobranca]);
+  await db.query(`UPDATE orders SET status = 'pendente', gateway_status = $2 WHERE id = $1 AND pago_em IS NULL`,
+    [pedidoId, `assinatura_${a.statusBruto}`]);
+  return lerAssinatura(subId);
+}
+
+const soltarCriacao = (subId) => db.query('UPDATE subscriptions SET criando_em = NULL WHERE id = $1', [subId]);
+
+/** Criação que ficou sem resposta há mais de 2 minutos: pergunta ao Mercado Pago se a assinatura existe. Lança erro se ele não responder. */
+async function resolverCriacao(sub) {
+  const a = await mp.procurarAssinatura(sub.id);
+  if (a && a.id !== sub.gateway_preapproval_id) await assinaturaDesconhecida(a);
+  else await soltarCriacao(sub.id);
 }
 
 const lerAssinatura = async (id) => (await db.query(
@@ -522,7 +570,9 @@ async function aplicarCobrancaAssinatura(pagamento, assinaturaId, { conferindo =
     const primeira = !sub.pago_inicial;
     // 1ª cobrança: o pedido vira "recusado" e o cliente pode usar outro cartão. Renovação: só o aviso; o acesso ganha a folga.
     const r = primeira ? await aplicarPagamento({ ...pagamento, pedidoId: sub.pedido_inicial_id }) : null;
-    if (!primeira) await db.transaction((tx) => acesso.atualizar(tx, inicial));
+    if (!primeira) await db.transaction((tx) => acesso.atualizar(tx, inicial, { soFolga: true }));
+    // Recusa velha, de um cartão que a pessoa já trocou: não mudou o pedido, então não vira e-mail
+    else if (r?.status !== 'recusado' || r.gateway_payment_id !== pagamento.id) return r;
     await avisarRecusa(inicial, pagamento, { primeira, sub });
     return r;
   }
@@ -607,7 +657,7 @@ async function conferirAssinatura(sub) {
   if (atual.status === 'ativa' && atual.pago_inicial) {
     if (la.valor === atual.total_inicial) await tirarDesconto(atual);
     // Cobrança do ciclo ainda não chegou: o acesso ganha alguns dias de folga
-    await db.transaction((tx) => acesso.atualizar(tx, { id: atual.pedido_inicial_id, user_id: atual.user_id }));
+    await db.transaction((tx) => acesso.atualizar(tx, { id: atual.pedido_inicial_id, user_id: atual.user_id }, { soFolga: true }));
   }
   return lerAssinatura(sub.id);
 }
@@ -625,7 +675,11 @@ async function conferirNaTela(pedido, paymentId) {
   if (!mp.configurado() || !['pendente', 'recusado', 'em_analise'].includes(pedido.status)) return;
   try {
     if (pedido.subscription_id) {
-      const sub = await lerAssinatura(pedido.subscription_id);
+      let sub = await lerAssinatura(pedido.subscription_id);
+      if (sub.criando_em && Date.now() - sub.criando_em > 120_000) {
+        await resolverCriacao(sub);
+        sub = await lerAssinatura(sub.id);
+      }
       // No máximo uma vez a cada 15 s (a tela pergunta a cada 5)
       const recente = sub.conferida_em && Date.now() - new Date(sub.conferida_em) < 15_000;
       if (sub.gateway_preapproval_id && !recente) await conferirAssinatura(sub);
@@ -665,6 +719,7 @@ async function pagar(usuario, pedidoId, dados) {
     await db.query(`UPDATE orders SET status = 'cancelado', gateway_status = 'desconto_ja_usado' WHERE id = $1`, [pedido.id]);
     throw new AppError('O desconto de primeira compra já foi usado em outro pedido. Faça o pedido de novo para ver o valor atualizado.', 409);
   }
+  if (pedido.desconto_centavos > 0) await encerrarOutroComDesconto(usuario.id, pedido.id);
   if (pedido.subscription_id) return assinar(usuario, pedido, dados);
 
   let pagamento;
@@ -687,12 +742,71 @@ async function pagar(usuario, pedidoId, dados) {
   };
 }
 
+/**
+ * O desconto é de uma compra só, mas só fica gasto quando o dinheiro entra. Um Pix com desconto aberto em outro pedido sai
+ * antes de este ser cobrado: senão os dois sairiam com desconto.
+ */
+async function encerrarOutroComDesconto(userId, pedidoId) {
+  const { rows } = await db.query(
+    `SELECT o.id, o.gateway_payment_id, o.subscription_id FROM orders o LEFT JOIN subscriptions s ON s.id = o.subscription_id
+      WHERE o.user_id = $1 AND o.id <> $2 AND o.desconto_centavos > 0 AND o.pago_em IS NULL AND (
+        (s.id IS NULL AND o.gateway_payment_id IS NOT NULL AND o.status IN ('pendente', 'em_analise'))
+        OR s.criando_em IS NOT NULL OR (s.status = 'ativa' AND o.status = 'pendente'))`, [userId, pedidoId]);
+  for (const o of rows) {
+    const saiu = !o.subscription_id && await mp.cancelarPagamento(o.gateway_payment_id).then(() => true, () => false);
+    if (!saiu) {
+      throw new AppError(`O pagamento do pedido #${o.id.slice(0, 8)}, que também tem o desconto de primeira compra, ainda está em andamento. Espere ele terminar para pagar este.`, 409);
+    }
+    await db.query(`UPDATE orders SET status = 'cancelado' WHERE id = $1 AND pago_em IS NULL`, [o.id]);
+  }
+}
+
+/**
+ * Uma criação de cada vez: dois cliques (ou duas abas) virariam duas assinaturas cobrando.
+ * @returns {Promise<boolean>} true se a tentativa anterior ficou sem resposta (ela pode ter nascido no Mercado Pago)
+ */
+async function reservarCriacao(subId) {
+  return db.transaction(async (tx) => {
+    const { rows: [s] } = await tx.query(
+      `SELECT criando_em, criando_em > now() - interval '2 minutes' AS agora FROM subscriptions WHERE id = $1 FOR UPDATE`, [subId]);
+    if (s.agora) throw new AppError('Seu pagamento já está sendo processado. Espere 2 minutos e atualize esta página.', 409);
+    await tx.query('UPDATE subscriptions SET criando_em = now() WHERE id = $1', [subId]);
+    return Boolean(s.criando_em);
+  });
+}
+
 /** Pedido de assinatura: o cartão do formulário vira uma assinatura no Mercado Pago, que cobra sozinho a cada ciclo. */
 async function assinar(usuario, pedido, dados) {
   if (!dados.token || ['pix', 'bolbradesco', 'pec'].includes(dados.payment_method_id)) {
     throw new AppError('A renovação automática é só no cartão de crédito. Para pagar com Pix, volte e escolha "Pagar só este período".', 422);
   }
+  const semResposta = await reservarCriacao(pedido.subscription_id);
+  // A marca fica quando o Mercado Pago não respondeu: ninguém cria outra assinatura antes de procurar por esta
+  let ficaMarcada = false;
+  try {
+    return await assinarReservado(usuario, pedido, dados, semResposta, () => { ficaMarcada = true; });
+  } finally {
+    if (!ficaMarcada) await soltarCriacao(pedido.subscription_id);
+  }
+}
+
+async function assinarReservado(usuario, pedido, dados, semResposta, manterMarca) {
   let sub = await lerAssinatura(pedido.subscription_id);
+  if (semResposta) {
+    let a;
+    try { a = await mp.procurarAssinatura(sub.id); }
+    catch (err) {
+      console.error('❌ Assinatura sem resposta: não deu para procurar no Mercado Pago:', err.message);
+      manterMarca();
+      // Volta a marca para trás: a dúvida continua, mas a pessoa pode tentar de novo já
+      await db.query(`UPDATE subscriptions SET criando_em = now() - interval '3 minutes' WHERE id = $1`, [sub.id]);
+      throw new AppError('Não conseguimos falar com o Mercado Pago agora. Tente de novo em instantes.', 502);
+    }
+    if (a && a.id !== sub.gateway_preapproval_id) {
+      sub = await guardarAssinatura(sub.id, pedido.id, a);
+      await db.query('UPDATE subscriptions SET criando_em = now() WHERE id = $1', [sub.id]);   // ainda pode nascer outra abaixo
+    }
+  }
   if (sub.gateway_preapproval_id && sub.status !== 'cancelada') {
     // Já existe um cartão nesta assinatura. Confere no Mercado Pago antes de trocar: a cobrança pode ter passado agora há pouco
     try { sub = await conferirAssinatura(sub); }
@@ -717,16 +831,18 @@ async function assinar(usuario, pedido, dados) {
   try {
     a = await mp.criarAssinatura({ assinatura: sub, pedido, email: dados.payer?.email || usuario.email, cardTokenId: dados.token });
   } catch (err) {
-    console.error('❌ Mercado Pago recusou a assinatura:', err.message || err);
-    throw new AppError('O Mercado Pago não aceitou o cartão para a assinatura. Confira os dados ou use outro cartão.', 502);
+    console.error('❌ Mercado Pago não criou a assinatura:', err.message || err);
+    // Sem resposta (demorou, caiu) não quer dizer que não criou. Só um "não" dele (4xx) deixa tentar outro cartão já
+    a = await mp.procurarAssinatura(sub.id).catch(() => null);
+    if (!a && err.status >= 400 && err.status < 500) {
+      throw new AppError('O Mercado Pago não aceitou o cartão para a assinatura. Confira os dados ou use outro cartão.', 502);
+    }
+    if (!a) {
+      manterMarca();
+      throw new AppError('O Mercado Pago demorou para responder. Espere 2 minutos e atualize esta página: se o pagamento passou, ele aparece aqui.', 502);
+    }
   }
-  await db.query(
-    `UPDATE subscriptions SET gateway_preapproval_id = $2, status = $3, proxima_cobranca = $4, cancelada_em = NULL,
-       gateway_cancelada_em = NULL, conferida_em = NULL, updated_at = now() WHERE id = $1`,
-    [sub.id, a.id, a.status, a.proximaCobranca]);
-  // Volta para "pendente": o cartão novo ainda não foi recusado
-  await db.query(`UPDATE orders SET status = 'pendente', gateway_status = $2 WHERE id = $1 AND pago_em IS NULL`,
-    [pedido.id, `assinatura_${a.statusBruto}`]);
+  await guardarAssinatura(sub.id, pedido.id, a);
   return {
     pedido: await buscarDoUsuario(usuario.id, pedido.id),
     // A primeira cobrança é feita pelo Mercado Pago logo em seguida; o produto é liberado quando ela for aprovada.
@@ -745,9 +861,10 @@ async function listarAssinaturas(userId) {
        LEFT JOIN plans pl ON pl.id = i.plan_id LEFT JOIN products pr ON pr.id = i.product_id
      WHERE s.user_id = $1 AND (o.pago_em IS NOT NULL OR s.status IN ('ativa', 'pausada')) ORDER BY s.created_at DESC`, [userId]);
   if (!rows.length) return [];
-  const { plano, produtos } = await acesso.calcular(userId);
+  const [{ plano, produtos }, agora] = await Promise.all([acesso.calcular(userId), acesso.valendo(userId)]);
   return rows.map((s) => {
     const fim = (s.plano ? plano?.slug === s.plano && plano.fim : produtos.get(s.product_id)?.fim) || null;
+    const real = s.plano ? agora.plano.slug === s.plano && agora.plano.fim : agora.produtos.get(s.product_id);
     const viva = s.status === 'ativa' && Boolean(s.pago_inicial);
     return {
       id: s.id, ciclo: s.ciclo, descricao: semMarca(s.descricao), valor: s.valor_centavos,
@@ -756,7 +873,7 @@ async function listarAssinaturas(userId) {
       recusada: s.status !== 'cancelada' && s.status_inicial === 'recusado',
       // O período pago acabou e a cobrança nova não entrou
       atrasada: viva && Boolean(fim) && fim <= new Date(),
-      pedidoId: s.pedido_inicial_id, plano: s.plano, produto: s.produto, acessoAte: fim,
+      pedidoId: s.pedido_inicial_id, plano: s.plano, produto: s.produto, acessoAte: maisTarde(fim, real),
       proximaCobranca: viva ? s.proxima_cobranca : null, canceladaEm: s.cancelada_em, criadaEm: s.created_at,
     };
   });
@@ -796,7 +913,7 @@ async function desistir(usuario, pedidoId, motivo) {
   const descricao = (await itensDoPedido(db, pedido.id)).map((i) => i.descricao).join(', ');
   const numero = pedido.id.slice(0, 8);
   await require('./suporte.service').abrirChamado({
-    conversaId: `desistencia-${pedido.id}`, usuario, email: usuario.email,
+    conversaId: `desistencia-${pedido.id}`, usuario, email: usuario.email, urgente: true,
     resumo: `REEMBOLSO (desistência em até 7 dias). Pedido #${numero}: ${descricao}, ${reais(pedido.total_centavos)}, pago em ${dataBR(pedido.pago_em)}. `
       + `Pagamento nº ${pedido.gateway_payment_id} no Mercado Pago: abra o pagamento no painel e devolva o valor total. A assinatura já foi cancelada.`
       + (motivo ? `\nMotivo: ${motivo}` : ''),
@@ -838,5 +955,5 @@ async function buscarDoUsuario(userId, pedidoId, conferir = null) {
 module.exports = {
   criarCheckout, previa, pagar, simularPagamento, aplicarPagamento, listarDoUsuario, buscarDoUsuario, montarItens, pedidoToPublic,
   simulado, percentualDesconto, processarPagamento, processarCobrancaAutorizada, sincronizarAssinatura, aplicarCobrancaAssinatura,
-  conferirAssinatura, conferirPedido, listarAssinaturas, cancelarAssinatura, desistir, limiteDesistencia,
+  conferirAssinatura, conferirPedido, resolverCriacao, cancelarNoMP, listarAssinaturas, cancelarAssinatura, desistir, limiteDesistencia,
 };

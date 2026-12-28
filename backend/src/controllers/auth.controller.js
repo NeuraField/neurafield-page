@@ -134,6 +134,13 @@ exports.redefinirSenha = async (req, res) => {
       `UPDATE password_resets SET usado_em = now()
        WHERE token_hash = $1 AND usado_em IS NULL AND expira_em > now() RETURNING user_id`, [sha256(token)]);
     if (!rows[0]) throw new AppError('Link inválido ou expirado. Peça uma nova recuperação de senha.', 400);
+    const { rows: [antes] } = await tx.query('SELECT email_verificado FROM users WHERE id = $1 FOR UPDATE', [rows[0].user_id]);
+    // E-mail nunca confirmado: outra pessoa pode ter criado a conta e ligado o código dela. Este link chegou na caixa
+    // do dono do e-mail, então a conta é dele: o código sai e o e-mail fica confirmado.
+    if (!antes.email_verificado) {
+      await tx.query(`UPDATE users SET email_verificado = true, two_factor_ativo = false, two_factor_secret = NULL WHERE id = $1`, [rows[0].user_id]);
+      await tx.query('DELETE FROM recovery_codes WHERE user_id = $1', [rows[0].user_id]);
+    }
     // sessao_versao + 1: quem estava logado com a senha antiga (inclusive um invasor) é desconectado
     const { rows: [conta] } = await tx.query(
       `UPDATE users SET senha_hash = $2, sessao_versao = sessao_versao + 1 WHERE id = $1
@@ -151,9 +158,9 @@ exports.redefinirSenha = async (req, res) => {
     passkeys ? ' Por segurança, removemos as passkeys da conta: crie outra em Privacidade e segurança.' : ''}` });
 };
 
-/** Link do e-mail de confirmação. Não precisa estar logado (a pessoa pode abrir o link em outro aparelho). */
+/** Link do e-mail de confirmação. Cliente não precisa estar logado (pode abrir em outro aparelho); conta da NF, sim. */
 exports.verificarEmail = async (req, res) => {
-  const id = await verificacao.confirmar(req.body.token);
+  const id = await verificacao.confirmar(req.body.token, req.user?.id);
   if (!id) throw new AppError('Link inválido ou expirado. Entre na sua conta e peça um novo e-mail de confirmação.', 400);
   // Só a mensagem: quem estiver logado recarrega o próprio perfil pelo token de sessão
   res.json({ mensagem: 'E-mail confirmado!' });

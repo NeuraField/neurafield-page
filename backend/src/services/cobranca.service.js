@@ -2,7 +2,8 @@
  * Conferência das cobranças (jobs/tarefas.js chama a cada rodada): o que o aviso do Mercado Pago não trouxe, a gente busca.
  * Tudo é idempotente, e uma falha não para as outras.
  *
- *   assinaturas   uma vez por dia cada uma; as que esperam a 1ª cobrança ou o cancelamento, em toda rodada
+ *   assinaturas   uma vez por dia cada uma; as que esperam a 1ª cobrança ou o cancelamento, em toda rodada. Antes, as que
+ *                 ficaram sem resposta ao nascer: o Mercado Pago pode ter criado e estar cobrando
  *   compras       Pix, boleto e cartão parados nos últimos 10 dias
  *   lembretes     renovação anual chegando e acesso pago por período acabando (um e-mail por fato)
  */
@@ -23,6 +24,8 @@ async function cadaUm(rows, nome, fn) {
 }
 
 async function conferirAssinaturas() {
+  const { rows: semResposta } = await db.query(`SELECT * FROM subscriptions WHERE criando_em < now() - interval '2 minutes'`);
+  await cadaUm(semResposta, 'assinatura sem resposta', orders.resolverCriacao);
   const { rows } = await db.query(
     `SELECT s.* FROM subscriptions s JOIN orders o ON o.id = s.pedido_inicial_id
      WHERE s.gateway_preapproval_id IS NOT NULL AND (

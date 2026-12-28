@@ -28,10 +28,11 @@ export class ApiError extends Error {
 }
 
 let token: string | null = null;
-let onUnauthorized: (() => void) | null = null;
+let onUnauthorized: ((usado: string) => boolean) | null = null;
 
 export const setToken = (t: string | null) => { token = t; };
-export const setUnauthorizedHandler = (fn: () => void) => { onUnauthorized = fn; };
+/** Recebe o token que a API recusou; devolve true quando já há um mais novo da mesma conta e vale repetir a chamada. */
+export const setUnauthorizedHandler = (fn: (usado: string) => boolean) => { onUnauthorized = fn; };
 
 /**
  * No plano grátis do Render a API "dorme" após ~15 min sem uso e leva até ~1 min para acordar.
@@ -66,6 +67,7 @@ async function enviar(method: string, path: string, body?: unknown, signal?: Abo
 
 async function enviarAgora(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   const form = body instanceof FormData;
+  const usado = token;
   let res: Response;
   try {
     res = await fetch(config.API_URL + path, {
@@ -73,7 +75,7 @@ async function enviarAgora(method: string, path: string, body?: unknown, signal?
       signal,
       headers: {
         ...(form || body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(usado ? { Authorization: `Bearer ${usado}` } : {}),
       },
       body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
     });
@@ -84,7 +86,7 @@ async function enviarAgora(method: string, path: string, body?: unknown, signal?
   if (!res.ok) {
     let data: any = {};
     try { data = await res.json(); } catch { /* resposta sem corpo */ }
-    if (res.status === 401 && token && onUnauthorized) onUnauthorized();
+    if (res.status === 401 && usado && onUnauthorized?.(usado)) return enviarAgora(method, path, body, signal);
     throw new ApiError(data.erro || 'Erro de comunicação com o servidor.', res.status, data.campo);
   }
   return res;
@@ -133,7 +135,8 @@ export const api = {
   },
 
   usuario: {
-    perfil: () => request<{ usuario: User }>('GET', '/usuarios/perfil'),
+    /** O token novo só vem quando o atual tem mais de 1 dia. */
+    perfil: () => request<{ usuario: User; token?: string }>('GET', '/usuarios/perfil'),
     comecarTeste: () => request<{ usuario: User }>('POST', '/usuarios/teste-gratis'),
     reenviarConfirmacao: () => request<{ mensagem: string }>('POST', '/usuarios/verificar-email/reenviar'),
     excluirConta: (d: { senha: string; codigo?: string; confirmacao: string }) => request<{ mensagem: string }>('DELETE', '/usuarios/conta', d),

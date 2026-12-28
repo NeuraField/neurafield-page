@@ -3,10 +3,9 @@ const router = require('express').Router();
 const { rateLimit } = require('express-rate-limit');
 const { z } = require('zod');
 const env = require('../config/env');
-const users = require('../repositories/users.repo');
-const tokenService = require('../services/token.service');
 const suporte = require('../services/suporte.service');
 const validar = require('../middlewares/validate');
+const { talvezLogado } = require('../middlewares/auth');
 const a = require('../utils/asyncHandler');
 
 const limite = rateLimit({
@@ -21,19 +20,6 @@ const mensagem = z.object({
   email: z.string().trim().toLowerCase().email('E-mail inválido').max(254).optional(),
 });
 
-/** Login opcional: não bloqueia quem não está logado. */
-async function talvezLogado(req, res, next) {
-  const h = req.headers.authorization;
-  if (h?.startsWith('Bearer ')) {
-    try {
-      const p = tokenService.verificar(h.slice(7));
-      const u = p.etapa ? null : await users.findById(p.id);
-      if (u?.ativo && (p.v ?? 0) === (u.sessao_versao ?? 0)) req.user = u;
-    } catch { /* visitante */ }
-  }
-  next();
-}
-
 router.post('/mensagem', limite, talvezLogado, validar(mensagem), a(async (req, res) => {
   res.json(await suporte.responder({ ...req.body, usuario: req.user, ip: req.ip }));
 }));
@@ -46,7 +32,7 @@ const chamado = z.object({
 
 /** "Falar com a equipe": abre (ou complementa) o chamado da conversa. */
 router.post('/chamado', limite, talvezLogado, validar(chamado), a(async (req, res) => {
-  const id = await suporte.abrirChamado({ conversaId: req.body.conversaId, usuario: req.user,
+  const id = await suporte.falarComEquipe({ conversaId: req.body.conversaId, usuario: req.user, ip: req.ip,
     email: req.body.email, resumo: req.body.mensagem });
   res.status(201).json({ chamado: id, mensagem: 'Recebemos! A equipe da NeuraField responde no seu e-mail.' });
 }));

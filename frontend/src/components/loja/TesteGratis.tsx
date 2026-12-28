@@ -9,7 +9,7 @@ import { Button } from '../ui/Button';
 import { Reveal } from '../ui/Reveal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { api } from '../../lib/api';
+import { api, ApiError } from '../../lib/api';
 import { config } from '../../lib/config';
 
 const diasAte = (data: string) => Math.max(0, Math.ceil((new Date(data).getTime() - Date.now()) / 86_400_000));
@@ -25,24 +25,37 @@ export function usePodeTestar() {
 
 /** Botão que começa o teste e abre o NeuraManager. */
 export function BotaoTeste({ size = 'md' as 'sm' | 'md' | 'lg' }) {
-  const { user, setUser } = useAuth();
+  const { user, setUser, refresh } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [carregando, setCarregando] = useState(false);
   // O cadastro já sabe que é para o teste e leva direto ao NeuraManager, onde ele começa
   if (!user) return <Button size={size} to="/cadastro" state={{ from: '/neuramanager', teste: true }}>Testar grátis por {config.TESTE_DIAS} dias</Button>;
+  const iniciar = async () => {
+    const r = await api.usuario.comecarTeste();
+    setUser(r.usuario);
+    toast(`Seu teste do Core começou! Vai até ${dataBR(r.usuario.teste!.expiraEm)}.`, 'success');
+    navigate('/neuramanager');
+  };
+  const pedirConfirmacao = async () => {
+    try {
+      await api.usuario.reenviarConfirmacao();
+      toast(`Falta confirmar seu e-mail. Mandamos o link para ${user.email}: abra e o teste começa em seguida.`);
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0;
+      if (status === 429) toast(`Falta confirmar seu e-mail. O link já foi para ${user.email}: abra e o teste começa em seguida.`);
+      else if (status === 409) { await refresh(); await iniciar(); }   // confirmou agora há pouco, em outro aparelho
+      else throw e;
+    }
+  };
   const comecar = async () => {
     setCarregando(true);
     try {
-      if (!user.emailVerificado) {
-        await api.usuario.reenviarConfirmacao();
-        toast(`Falta confirmar seu e-mail. Mandamos o link para ${user.email}: abra e o teste começa em seguida.`);
-        return;
-      }
-      const r = await api.usuario.comecarTeste();
-      setUser(r.usuario);
-      toast(`Seu teste do Core começou! Vai até ${dataBR(r.usuario.teste!.expiraEm)}.`, 'success');
-      navigate('/neuramanager');
+      // Quem sabe se o e-mail foi confirmado é a API: a pessoa pode ter aberto o link no celular
+      await iniciar().catch((e) => {
+        if (e instanceof ApiError && e.status === 403 && e.campo === 'email') return pedirConfirmacao();
+        throw e;
+      });
     } catch (e) {
       toast((e as Error).message, 'error');
     } finally { setCarregando(false); }

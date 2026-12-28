@@ -2,11 +2,11 @@
  * Conta gerenciada pelos produtos NeuraFlow.
  *
  * NeuraBot e NeuraWave trabalham na conta do cliente (WhatsApp/Telegram, Instagram/TikTok).
- * Em vez de pedir chave de API, a compra pede só:
+ * Em vez de pedir chave de API, o NeuraManager guarda só:
  *   - o nome de usuário (@) da conta;
  *   - o e-mail dessa conta;
  *   - em quais redes o produto vai atuar.
- * Depois da compra, o NeuraManager mostra esses dados e o botão "Autorizar" de cada rede
+ * Nada disso é pedido na compra: quem conecta de verdade é o botão "Autorizar" de cada rede, no NeuraManager
  * (login oficial da rede, sem senha passando pela NeuraField).
  *
  * O NeuraSheet não precisa de nada disso: é usado direto no NeuraManager.
@@ -22,16 +22,13 @@ const REGRAS = {
 const exige = (slug) => Boolean(REGRAS[slug]);
 
 /**
- * Confere os dados de ativação de um produto. Devolve o objeto limpo (ou null se o produto não precisa).
+ * Confere os dados de ativação de um produto. Devolve o objeto limpo (ou null se não vieram ou o produto não usa).
  * @param {string} slug
  * @param {{ usuario: string, email: string, redes: string[] } | undefined} dados  (já passou pelo zod)
  */
 function validar(slug, dados) {
   const regra = REGRAS[slug];
-  if (!regra) return null;
-  if (!dados) {
-    throw new AppError(`Informe o usuário e o e-mail da conta que o ${regra.nome} vai gerenciar.`, 422, 'ativacao');
-  }
+  if (!regra || !dados) return null;
   const redes = [...new Set(dados.redes)].filter((r) => regra.redes.includes(r));
   if (!redes.length) {
     throw new AppError(`Escolha onde o ${regra.nome} vai atuar: ${regra.redes.join(' ou ')}.`, 422, 'ativacao.redes');

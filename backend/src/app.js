@@ -12,6 +12,7 @@ const { notFound, errorHandler } = require('./middlewares/errorHandler');
 const app = express();
 
 app.set('trust proxy', 1);              // Render fica atrás de um proxy (IP real para o rate limit)
+app.use(require('./middlewares/ipReal'));
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(cors({

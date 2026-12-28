@@ -49,7 +49,18 @@ exports.confirmarDono = async (user, { senha, codigo }) => {
   await confereSenha(user.id, senha);
   if (!user.two_factor_ativo) return;
   if (!codigo) throw new AppError('Digite também o código da verificação em duas etapas.', 422, 'codigo');
-  if (!(await exports.segundoFator(user.id, codigo))) throw new AppError('Código incorreto.', 422, 'codigo');
+  await exports.conferirCodigo(user, codigo);
+};
+
+/** Código digitado por quem já está dentro da conta. No máximo 10 erros em 15 minutos; no 5º, a pessoa recebe um aviso. */
+exports.conferirCodigo = async (user, codigo) => {
+  const chave = `2fa-conta:${user.id}`;
+  await tentativas.conferir(chave, null, { porIp: 10, total: 10 });
+  if (await exports.segundoFator(user.id, codigo)) return tentativas.esquecer(chave);
+  if (await tentativas.registrar(chave, null) === 5) {
+    exports.avisar(user, 'Alguém pode estar na sua conta', 'Alguém com a sua conta aberta e a sua senha errou várias vezes o código da verificação em duas etapas.');
+  }
+  throw new AppError('Código incorreto.', 422, 'codigo');
 };
 
 /** Avisa por e-mail que algo mudou na segurança da conta. Só para endereço confirmado. */
@@ -64,6 +75,8 @@ exports.invalidarLinksDeSenha = (q, userId) =>
 // ─── 2FA ────────────────────────────────────────────────────
 exports.iniciar2fa = async (user, senha) => {
   if (user.two_factor_ativo) throw new AppError('A verificação em duas etapas já está ligada.', 409);
+  // Sem isto, quem criasse uma conta com o e-mail de outra pessoa trancaria a dona do e-mail do lado de fora
+  if (!user.email_verificado) throw new AppError('Confirme seu e-mail antes de ligar a verificação em duas etapas.', 403, 'email');
   await confereSenha(user.id, senha);
   const segredo = totp.novoSegredo();
   await db.query('UPDATE users SET two_factor_secret = $2 WHERE id = $1', [user.id, cifra.cifrar(segredo)]);
@@ -111,7 +124,7 @@ exports.confirmar2fa = async (user, codigo) => {
 
 exports.desligar2fa = async (user, senha, codigo) => {
   await confereSenha(user.id, senha);
-  if (!(await exports.segundoFator(user.id, codigo))) throw new AppError('Código incorreto.', 422, 'codigo');
+  await exports.conferirCodigo(user, codigo);
   await db.query('UPDATE users SET two_factor_ativo = false, two_factor_secret = NULL WHERE id = $1', [user.id]);
   await db.query('DELETE FROM recovery_codes WHERE user_id = $1', [user.id]);
 };
@@ -227,8 +240,8 @@ exports.sairDeTodos = (userId) =>
 // Os backups moram no mesmo banco do site: planilha que passa disso fica só na NeuraSheet, que guarda as versões dela
 const PLANILHAS_NO_BACKUP_MB = 2;
 
-/** `planilhasMb` limita as planilhas incluídas (backup). Sem ele vai tudo (arquivo que o cliente baixa). */
-exports.montarExportacao = async (user, { planilhasMb } = {}) => {
+/** O que o site guarda da conta. `temProdutos` = pode haver dados dela na neura-api também. */
+async function dadosDoSite(user) {
   const produtos = await users.productSlugs(user.id);
   const publico = users.toPublic(user, produtos);
   const [pedidos, config] = await Promise.all([
@@ -240,23 +253,48 @@ exports.montarExportacao = async (user, { planilhasMb } = {}) => {
     db.query('SELECT produto, ativacao, config FROM product_settings WHERE user_id = $1', [user.id]),
   ]);
   // Quem já teve teste, plano ou produto também: o acesso acabou, mas o que a pessoa criou continua guardado
-  let neura = null;
   const jaTeve = Boolean(user.teste_usado_em) || user.plano !== 'gratuito' || config.rows.length > 0
     || pedidos.rows.some((p) => p.pago_em);
-  if (jaTeve || publico.produtos.some((p) => users.PRODUTOS_NEURAFLOW.includes(p))) {
-    try {
-      neura = await neuraflow.chamar('GET', `/v1/neura/exportar${planilhasMb ? `?planilhas_mb=${planilhasMb}` : ''}`,
-        { user, produtos, tempo: 120_000 });
-    } catch (err) {
-      neura = { erro: `Não foi possível incluir os dados da NeuraFlow agora (${err.message}).` };
-    }
-  }
   const { preferencias, ...conta } = publico;
   return {
-    formato: 'neurafield-exportacao-v1', geradoEm: new Date().toISOString(),
-    conta: { ...conta, preferencias: Object.fromEntries(Object.entries(preferencias || {}).filter(([k]) => !k.startsWith('_'))) },
-    pedidos: pedidos.rows, produtos: config.rows, neuraflow: neura,
+    produtos, temProdutos: jaTeve || publico.produtos.some((p) => users.PRODUTOS_NEURAFLOW.includes(p)),
+    dados: {
+      formato: 'neurafield-exportacao-v1', geradoEm: new Date().toISOString(),
+      conta: { ...conta, preferencias: Object.fromEntries(Object.entries(preferencias || {}).filter(([k]) => !k.startsWith('_'))) },
+      pedidos: pedidos.rows, produtos: config.rows,
+    },
   };
+}
+const faltouNeura = (err) => ({ erro: `Não foi possível incluir os dados da NeuraFlow agora (${err.message}).` });
+
+/** Cópia para o backup: cabe na memória porque as planilhas têm teto. */
+exports.montarExportacao = async (user) => {
+  const { dados, produtos, temProdutos } = await dadosDoSite(user);
+  const neura = temProdutos ? await neuraflow.chamar('GET', `/v1/neura/exportar?planilhas_mb=${PLANILHAS_NO_BACKUP_MB}`,
+    { user, produtos, tempo: 120_000 }).catch(faltouNeura) : null;
+  return { ...dados, neuraflow: neura };
+};
+
+/**
+ * "Baixar meus dados": tudo, sem teto. Só as planilhas podem passar de 100 MB, e montar isso na memória derrubaria o
+ * site para todo mundo. O que vem da neura-api é escrito no arquivo conforme chega.
+ * @returns {Promise<{ completo: boolean, pedacos: AsyncIterable }>}
+ */
+exports.abrirExportacao = async (user, sinal) => {
+  const { dados, produtos, temProdutos } = await dadosDoSite(user);
+  let resposta = null;
+  let falha = null;
+  if (temProdutos) {
+    try { resposta = await neuraflow.abrir('GET', '/v1/neura/exportar', { user, produtos, sinal }); }
+    catch (err) { falha = faltouNeura(err); }
+  }
+  async function* pedacos() {
+    yield `${JSON.stringify(dados).slice(0, -1)},"neuraflow":`;
+    if (resposta) yield* resposta.body;
+    else yield JSON.stringify(falha);
+    yield '}';
+  }
+  return { completo: !falha, pedacos: pedacos() };
 };
 
 exports.diasDeBackup = (user) => {
@@ -270,7 +308,7 @@ exports.diasDeBackup = (user) => {
  * Se nada mudou desde o último automático, só a data dele é atualizada: cópias iguais enchiam o banco.
  */
 exports.criarBackup = async (user, origem = 'manual') => {
-  const dados = await exports.montarExportacao(user, { planilhasMb: PLANILHAS_NO_BACKUP_MB });
+  const dados = await exports.montarExportacao(user);
   const parcial = Boolean(dados.neuraflow?.erro);
   if (parcial && origem === 'automatico') throw new AppError(dados.neuraflow.erro, 503);
   const texto = JSON.stringify(dados);

@@ -7,13 +7,15 @@
  * A marca no sessionStorage evita ficar recarregando sem parar se o problema for outro (ex.: sem internet).
  */
 import { lazy, type ComponentType } from 'react';
+import { sessao } from './guardado';
 
 const CHAVE = 'nf.recarregou-versao';
 
 export function recarregarPorVersaoNova(): boolean {
-  const ultima = Number(sessionStorage.getItem(CHAVE) || 0);
+  const ultima = Number(sessao.ler(CHAVE) || 0);
   if (Date.now() - ultima < 30_000) return false; // já tentou há pouco: deixa o erro aparecer
-  sessionStorage.setItem(CHAVE, String(Date.now()));
+  sessao.gravar(CHAVE, String(Date.now()));
+  if (!sessao.ler(CHAVE)) return false; // armazenamento bloqueado: sem a marca, recarregaria sem parar
   window.location.reload();
   return true;
 }

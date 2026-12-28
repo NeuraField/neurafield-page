@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { local } from '../../lib/guardado';
 
 interface Passo {
   alvo?: string;            // valor de data-tour; sem alvo = balão no meio da tela
@@ -74,9 +75,10 @@ export function Tour() {
   const id = user?.id;
   const abrir = useRef(iniciar);
   abrir.current = iniciar;
+  const visto = useRef('');   // com o armazenamento bloqueado, vale até recarregar a página
   useEffect(() => {
-    if (!id || !ABRE_SOZINHO.has(pathname) || localStorage.getItem(chave(id))) return;
-    const t = setTimeout(() => { localStorage.setItem(chave(id), new Date().toISOString()); abrir.current(); }, 900);
+    if (!id || !ABRE_SOZINHO.has(pathname) || visto.current === id || local.ler(chave(id))) return;
+    const t = setTimeout(() => { visto.current = id; local.gravar(chave(id), new Date().toISOString()); abrir.current(); }, 900);
     return () => clearTimeout(t);
   }, [id, pathname]);
 

@@ -5,7 +5,7 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-let t; let env; let mp; let cobranca; let email;
+let t; let env; let mp; let cobranca; let email; let criarFalso; let criarPagamentoFalso;
 const enviados = [];
 before(async () => {
   t = await require('../helpers/setup').iniciar();
@@ -13,6 +13,7 @@ before(async () => {
   mp = require('../../src/services/mercadopago.service');
   cobranca = require('../../src/services/cobranca.service');
   email = require('../../src/services/email.service');
+  criarFalso = mp.criarAssinatura; criarPagamentoFalso = mp.criarPagamento;
   // Espião: guarda o que seria enviado e ainda monta o e-mail de verdade (um erro no texto quebra o teste)
   for (const nome of ['enviarCompraAprovada', 'enviarCobrancaRecusada', 'enviarLembreteRenovacao', 'enviarAssinaturaCancelada',
     'enviarReembolso', 'enviarAcessoAcabando', 'enviarDesistenciaRecebida', 'enviarAlertaPagamento']) {
@@ -405,4 +406,212 @@ test('teste grátis e desconto não voltam ao excluir a conta e criar outra com 
   const { rows } = await t.db.query('SELECT * FROM beneficios_usados');
   assert.ok(!JSON.stringify(rows).includes('novo'), 'só o hash fica');
   env.DESCONTO_PRIMEIRA_COMPRA = 0;
+});
+
+// ─── Uma assinatura só, mesmo com o Mercado Pago lento ──────
+
+/** Troca uma função do Mercado Pago falso só durante `fn`. */
+async function comMP(trocas, fn) {
+  const antes = Object.fromEntries(Object.keys(trocas).map((k) => [k, mp[k]]));
+  Object.assign(mp, trocas);
+  try { return await fn(antes); } finally { Object.assign(mp, antes); }
+}
+const pagarCom = (c, id, token = 'tok-ok') => t.api('POST', `/pedidos/${id}/pagar`, { token: c.token, body: { ...CARTAO, token } });
+/** Cada assinatura criada ganha um código diferente, como no Mercado Pago de verdade. */
+const comCodigos = (criar) => { let k = 0; return async (d) => { const a = { ...await criar(d) }; t.assinaturasFalsas.delete(a.id); a.id += `-${k += 1}`; t.assinaturasFalsas.set(a.id, a); return a; }; };
+const vivas = (sub) => [...t.assinaturasFalsas.values()].filter((a) => a.assinaturaId === sub.id && a.status === 'ativa');
+const semResposta = () => { throw new Error('timeout'); };
+
+test('dois cliques em pagar ao mesmo tempo: uma assinatura só', async () => {
+  const c = await conta('duplo-clique');
+  const { data: { pedido } } = await checkout(c, plano('core'));
+  const criar = comCodigos(mp.criarAssinatura);
+  await comMP({ criarAssinatura: async (d) => { await new Promise((r) => setTimeout(r, 80)); return criar(d); } }, async () => {
+    const r = await Promise.all([pagarCom(c, pedido.id), pagarCom(c, pedido.id, 'tok-2')]);
+    assert.deepEqual(r.map((x) => x.status).sort(), [200, 409], JSON.stringify(r.map((x) => x.data.erro)));
+  });
+  assert.equal(vivas((await assinaturas(c))[0]).length, 1);
+  assert.equal((await assinaturas(c))[0].criando_em, null);
+});
+
+test('o Mercado Pago criou a assinatura mas a resposta se perdeu: o site acha e segue com ela', async () => {
+  const c = await conta('resposta-perdida');
+  const { data: { pedido } } = await checkout(c, plano('core'));
+  const r = await comMP({ criarAssinatura: async (d) => { await comCodigos(criarFalso)(d); semResposta(); } }, () => pagarCom(c, pedido.id));
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const [sub] = await assinaturas(c);
+  assert.equal(vivas(sub).length, 1);
+  assert.equal(sub.gateway_preapproval_id, vivas(sub)[0].id);
+});
+
+test('Mercado Pago mudo: ninguém cria a segunda; quando ele volta, a tela e a conferência resolvem', async () => {
+  const c = await conta('mp-mudo');
+  const { data: { pedido } } = await checkout(c, plano('core'));
+  const criar = comCodigos(criarFalso);
+  await comMP({ criarAssinatura: async (d) => { await criar(d); semResposta(); }, procurarAssinatura: async () => semResposta() }, async () => {
+    const r = await pagarCom(c, pedido.id);
+    assert.equal(r.status, 502);
+    assert.match(r.data.erro, /Espere 2 minutos/);
+    assert.equal((await pagarCom(c, pedido.id, 'tok-2')).status, 409, 'ainda não dá para saber se a primeira nasceu');
+    await t.db.query("UPDATE subscriptions SET criando_em = now() - interval '3 minutes' WHERE user_id = $1", [c.id]);
+    assert.equal((await pagarCom(c, pedido.id, 'tok-3')).status, 502, 'sem conseguir procurar, não cria outra');
+  });
+  // Voltou: a tela de pagamento pergunta, acha a assinatura e a cobrança dela
+  const [sub] = await assinaturas(c);
+  assert.ok(sub.criando_em);
+  cobrar(sub, 14990);
+  const tela = await t.api('GET', `/pedidos/${pedido.id}?conferir=1`, { token: c.token });
+  assert.equal(tela.data.pedido.status, 'pago', JSON.stringify(tela.data));
+  assert.equal(vivas(sub).length, 1);
+  assert.equal((await assinaturas(c))[0].criando_em, null);
+
+  // O mesmo, com a pessoa longe da tela: a conferência acha
+  const d = await conta('mp-mudo-2');
+  const outro = (await checkout(d, plano('essencial'))).data.pedido;
+  await comMP({ criarAssinatura: async (x) => { await criar(x); semResposta(); }, procurarAssinatura: async () => semResposta() }, () => pagarCom(d, outro.id));
+  await t.db.query("UPDATE subscriptions SET criando_em = now() - interval '3 minutes' WHERE user_id = $1", [d.id]);
+  cobrar((await assinaturas(d))[0], 6990);
+  await cobranca.rodar();
+  assert.equal((await usuario(d)).plano, 'essencial');
+});
+
+test('nada nasceu no Mercado Pago: depois de 2 minutos dá para pagar de novo', async () => {
+  const c = await conta('nao-nasceu');
+  const { data: { pedido } } = await checkout(c, plano('core'));
+  await comMP({ criarAssinatura: async () => semResposta() }, async () => assert.equal((await pagarCom(c, pedido.id)).status, 502));
+  await t.db.query("UPDATE subscriptions SET criando_em = now() - interval '3 minutes' WHERE user_id = $1", [c.id]);
+  assert.equal((await pagarCom(c, pedido.id)).status, 200);
+  assert.equal(vivas((await assinaturas(c))[0]).length, 1);
+});
+
+test('segunda assinatura que apareceu no Mercado Pago é cancelada na hora e a equipe fica sabendo', async () => {
+  const c = await conta('sobrando');
+  const sub = await assinar(c, plano('core'));
+  const sobra = { ...t.assinaturasFalsas.get(sub.gateway_preapproval_id), id: `${sub.gateway_preapproval_id}-sobra` };
+  t.assinaturasFalsas.set(sobra.id, sobra);
+  enviados.length = 0;
+  await webhook(sobra.id, 'subscription_preapproval');
+  await webhook(sobra.id, 'subscription_preapproval');
+  assert.equal(sobra.status, 'cancelada');
+  assert.equal(mails('enviarAlertaPagamento').length, 1);
+  assert.equal((await assinaturas(c))[0].status, 'ativa');
+  assert.equal(vivas(sub).length, 1);
+});
+
+test('trocar de cartão com a resposta perdida: o cartão novo passa a valer e o antigo não derruba a assinatura', async () => {
+  const c = await conta('troca-perdida');
+  const { data: { pedido } } = await checkout(c, plano('core'));
+  const criar = comCodigos(criarFalso);
+  await comMP({ criarAssinatura: criar }, () => pagarCom(c, pedido.id));
+  const [antes] = await assinaturas(c);
+  await webhook(cobrar(antes, 14990, { status: 'rejected', statusDetalhe: 'cc_rejected_high_risk' }));
+  await comMP({ criarAssinatura: async (d) => { await criar(d); semResposta(); }, procurarAssinatura: async () => semResposta() },
+    async () => assert.equal((await pagarCom(c, pedido.id, 'tok-novo')).status, 502));
+  await webhook(antes.gateway_preapproval_id, 'subscription_preapproval');   // aviso: a antiga foi cancelada
+  await t.db.query("UPDATE subscriptions SET criando_em = now() - interval '3 minutes' WHERE user_id = $1", [c.id]);
+  const [nova] = vivas(antes);
+  await webhook(nova.id, 'subscription_preapproval');
+  const [sub] = await assinaturas(c);
+  assert.deepEqual([sub.status, sub.gateway_preapproval_id, sub.gateway_cancelada_em, sub.criando_em], ['ativa', nova.id, null, null]);
+  await webhook(cobrar(sub, 14990));
+  assert.equal((await usuario(c)).plano, 'core');
+  assert.equal(mails('enviarAssinaturaCancelada').length, 0);
+});
+
+// ─── Desconto, e-mails e validade ───────────────────────────
+
+test('desconto de primeira compra vale uma vez: o Pix aberto com desconto sai antes de o outro pedido ser pago', async () => {
+  env.DESCONTO_PRIMEIRA_COMPRA = 20;
+  try {
+    const c = await conta('dois-descontos');
+    const pix = (await checkout(c, plano('core', 'anual'), 'avulsa')).data.pedido;
+    const aberto = (await t.api('POST', `/pedidos/${pix.id}/pagar`, { token: c.token, body: PIX })).data.pagamento.id;
+    const cartao = (await checkout(c, plano('essencial'), 'avulsa')).data.pedido;
+    const falha = await comMP({ cancelarPagamento: async () => semResposta() }, () => pagarCom(c, cartao.id));
+    assert.equal(falha.status, 409, 'sem conseguir encerrar o Pix, não cobra');
+    assert.equal((await pagarCom(c, cartao.id)).data.pedido.status, 'pago');
+    assert.equal(t.pagamentosFalsos.get(aberto).status, 'cancelled');
+    assert.deepEqual((await pedidos(c)).map((o) => o.status), ['cancelado', 'pago']);
+  } finally { env.DESCONTO_PRIMEIRA_COMPRA = 0; }
+});
+
+test('compra avulsa: a recusa de um cartão antigo não vale para o pagamento em análise, e a recusa de verdade avisa', async () => {
+  const c = await conta('em-analise');
+  const { id } = (await checkout(c, plano('core'), 'avulsa')).data.pedido;
+  await pagarCom(c, id, 'recusar');
+  const b = await comMP({ criarPagamento: async (p, d) => Object.assign(await criarPagamentoFalso(p, d), { status: 'in_process', statusDetalhe: 'pending_review_manual' }) },
+    () => pagarCom(c, id, 'tok-b'));
+  assert.equal(b.data.pedido.status, 'em_analise');
+  await cobranca.rodar();
+  assert.equal((await pedidos(c))[0].status, 'em_analise');
+  assert.equal(mails('enviarCobrancaRecusada').length, 0);
+  Object.assign(t.pagamentosFalsos.get(b.data.pagamento.id), { status: 'rejected', statusDetalhe: 'cc_rejected_high_risk' });
+  await webhook(b.data.pagamento.id);
+  assert.equal((await pedidos(c))[0].status, 'recusado');
+  assert.equal(mails('enviarCobrancaRecusada').length, 1);
+});
+
+test('1ª cobrança que só passa depois de a pessoa ter ido para outro plano: vira dias, não troca o plano', async () => {
+  const c = await conta('cobranca-atrasada');
+  const { id } = (await checkout(c, plano('essencial'))).data.pedido;
+  await pagarCom(c, id);
+  const [ess] = await assinaturas(c);
+  const lenta = cobrar(ess, 6990, { status: 'in_process' });
+  await webhook(lenta);
+  const core = await assinar(c, plano('core'));
+  const fim = (await usuario(c)).plano_expira_em;
+  t.pagamentosFalsos.get(lenta).status = 'approved';
+  await webhook(lenta);
+  const u = await usuario(c);
+  assert.equal(u.plano, 'core');
+  assert.ok(u.plano_expira_em > fim, 'o que ele pagou virou dias do Core');
+  assert.deepEqual((await assinaturas(c)).map((s) => s.status), ['cancelada', 'ativa']);
+  assert.equal(t.assinaturasFalsas.get(core.gateway_preapproval_id).status, 'ativa');
+});
+
+test('cancelar nos dias de folga: a tela e o e-mail dizem a data em que o acesso acaba de verdade', async () => {
+  const c = await conta('folga-cancelada');
+  const sub = await assinar(c, plano('core'));
+  await passaram(c, dias((await usuario(c)).plano_expira_em) - 1);
+  await cobranca.rodar();
+  const real = (await usuario(c)).plano_expira_em;
+  assert.ok(dias(real) >= 5, `folga até ${real}`);
+  const r = await t.api('POST', `/pedidos/assinaturas/${sub.id}/cancelar`, { token: c.token });
+  assert.equal(new Date(r.data.assinatura.acessoAte).getTime(), real.getTime());
+  assert.equal(new Date(mails('enviarAssinaturaCancelada')[0].d.ate).getTime(), real.getTime());
+});
+
+test('a conferência diária não tira o plano que a equipe deu', async () => {
+  const c = await conta('cortesia');
+  await assinar(c, plano('essencial'));
+  await t.db.query("UPDATE users SET plano = 'core', plano_expira_em = now() + interval '60 days' WHERE id = $1", [c.id]);
+  await t.db.query('UPDATE subscriptions SET conferida_em = NULL WHERE user_id = $1', [c.id]);
+  await cobranca.rodar();
+  const u = await usuario(c);
+  assert.deepEqual([u.plano, dias(u.plano_expira_em)], ['core', 60]);
+});
+
+test('excluir a conta: o reembolso pedido continua na fila, sem o e-mail; assinatura já cancelada no Mercado Pago não trava', async () => {
+  const c = await conta('desiste-exclui');
+  const sub = await assinar(c, plano('core'));
+  const [pedido] = await pedidos(c);
+  assert.equal((await t.api('POST', `/pedidos/${pedido.id}/desistir`, { token: c.token, body: {} })).status, 200);
+  const excluir = (x) => t.api('DELETE', '/usuarios/conta', { token: x.token, body: { senha: 'senhaForte123', confirmacao: 'EXCLUIR' } });
+  assert.equal((await excluir(c)).status, 200);
+  const chamado = async () => (await t.db.query('SELECT status, email, resumo FROM support_tickets WHERE conversa_id = $1', [`desistencia-${pedido.id}`])).rows[0];
+  const { status, email: contato, resumo } = await chamado();
+  assert.deepEqual([status, contato], ['aberto', null]);
+  assert.match(resumo, /REEMBOLSO[^]*excluiu a conta/);
+  await require('../../src/jobs/tarefas').limpeza();
+  assert.ok(await chamado(), 'enquanto está aberto, fica');
+  await t.db.query("UPDATE support_tickets SET status = 'fechado' WHERE conversa_id = $1", [`desistencia-${pedido.id}`]);
+  await require('../../src/jobs/tarefas').limpeza();
+  assert.equal(await chamado(), undefined);
+  assert.equal((await assinaturas({ id: sub.user_id }))[0].status, 'cancelada');
+
+  const d = await conta('ja-cancelada');
+  const s = await assinar(d, plano('core'));
+  Object.assign(t.assinaturasFalsas.get(s.gateway_preapproval_id), { status: 'cancelada', statusBruto: 'cancelled' });
+  const r = await comMP({ cancelarAssinatura: async () => { throw new Error('You can not modify a cancelled preapproval.'); } }, () => excluir(d));
+  assert.equal(r.status, 200, JSON.stringify(r.data));
 });

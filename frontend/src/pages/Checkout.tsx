@@ -79,6 +79,7 @@ function Resumo() {
   const [renovacao, setRenovacao] = useState<Renovacao>(q.get('renovacao') === 'avulsa' ? 'avulsa' : 'automatica');
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [erroPrevia, setErroPrevia] = useState('');
+  const [semPrevia, setSemPrevia] = useState(false);
   const [tentativa, setTentativa] = useState(0);
 
   // O carrinho sem a conta gerenciada: é o que o servidor precisa para dizer o valor e o que muda na conta
@@ -88,10 +89,14 @@ function Resumo() {
   useEffect(() => {
     if (!carrinho) return;
     let vivo = true;
-    setPrevia(null); setErroPrevia('');
+    setPrevia(null); setErroPrevia(''); setSemPrevia(false);
     api.pedidos.previa([carrinho], renovacao)
       .then((p) => { if (vivo) setPrevia(p); })
-      .catch((e) => { if (vivo) setErroPrevia((e as Error).message); });
+      .catch((e) => {
+        if (!vivo) return;
+        // 404 = API de antes desta rota existir (minutos durante a publicação): o pedido mostra os valores no passo 2
+        if (e instanceof ApiError && e.status === 404) setSemPrevia(true); else setErroPrevia((e as Error).message);
+      });
     return () => { vivo = false; };
   }, [slugProduto, slugPlano, ciclo, qtd, renovacao, tentativa]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -233,7 +238,7 @@ function Resumo() {
             <div className="notice notice-error" role="alert"><div><p>Não conseguimos conferir sua compra agora. {erroPrevia}</p>
               <Button size="sm" variant="ghost" onClick={() => setTentativa((t) => t + 1)}>Tentar de novo</Button></div></div>
           )}
-          <Button type="submit" size="lg" block loading={enviando || (!previa && !erroPrevia)} disabled={!previa || Boolean(previa.bloqueio)}>
+          <Button type="submit" size="lg" block loading={enviando || (!previa && !erroPrevia && !semPrevia)} disabled={previa ? Boolean(previa.bloqueio) : !semPrevia}>
             Continuar para o pagamento</Button>
         </aside>
       </form>

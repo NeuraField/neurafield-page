@@ -10,6 +10,7 @@ const redes = (w: { redes: number; tipos_redes?: string[] }) => {
   const tipos = (w.tipos_redes || ['instagram', 'tiktok']).map((r) => NOME_REDE[r] || r);
   return `${tipos.length === 1 ? `Só ${tipos[0]}` : tipos.join(' e ')} · ${n(w.redes)} conta${w.redes > 1 ? 's' : ''}`;
 };
+const envio = (mb: number | null) => (mb === null ? 'sem limite' : mb >= 1000 ? `até ${n(mb / 1000)} GB` : `até ${n(mb)} MB`);
 const sim = (v: boolean) => (v ? <Check className="icon icon-sm" aria-label="Sim" /> : <Minus className="icon icon-sm" aria-label="Não" />);
 
 export function ComparativoPlanos() {
@@ -20,6 +21,8 @@ export function ComparativoPlanos() {
   if (!t) return <div className="skeleton" style={{ height: 420 }} />;
   const { essencial: e, core: c } = t.planos;
   const total = (p: typeof e) => Object.values(p.creditos).reduce<number>((s, v) => s + (v ?? 0), 0);
+
+  const [envioE, envioC] = [e.neurawave.envio_mb, c.neurawave.envio_mb];
 
   const linhas: [string, React.ReactNode, React.ReactNode][] = [
     ['Créditos de IA por mês (total)', n(total(e)), n(total(c))],
@@ -41,6 +44,8 @@ export function ComparativoPlanos() {
     ['NeuraSheet: fontes de dados (buscar/receber do seu site)', n(e.neurasheet.fontes), n(c.neurasheet.fontes)],
     ['NeuraSheet: busca automática de dados', sim(e.neurasheet.busca_automatica), sim(c.neurasheet.busca_automatica)],
     ['NeuraWave: posts agendados por mês', n(e.neurawave.posts_mes), n(c.neurawave.posts_mes)],
+    ...(envioE !== undefined && envioC !== undefined
+      ? [['NeuraWave: envio de fotos e vídeos por mês', envio(envioE), envio(envioC)] as [string, string, string]] : []),
     ['NeuraWave: onde posta', redes(e.neurawave), redes(c.neurawave)],
     ['NeuraWave: aprende com os resultados dos posts', sim(e.neurawave.aprender_com_resultados), sim(c.neurawave.aprender_com_resultados)],
     ['Backups automáticos guardados por', `${e.backup_dias} dias`, `${c.backup_dias} dias`],

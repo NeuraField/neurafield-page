@@ -125,6 +125,11 @@ async function criarPagamento(pedido, dados) {
   return normalizar(p);
 }
 
+/** Só funciona enquanto o pagamento não foi aprovado (Pix aberto, cartão em análise). */
+async function cancelarPagamento(id) {
+  await new Payment(getClient()).cancel({ id });
+}
+
 /* ─── Assinaturas (cobrança recorrente no cartão) ─────────────────────────── */
 
 const STATUS_ASSINATURA = { authorized: 'ativa', pending: 'pendente', paused: 'pausada', cancelled: 'cancelada' };
@@ -187,6 +192,21 @@ async function lerApi(caminho, params) {
   });
   if (!r.ok) throw new Error(`${caminho} ${r.status}`);
   return r.json();
+}
+
+/**
+ * Procura no Mercado Pago uma assinatura nossa já autorizada (a criação ficou sem resposta: nasceu ou não?). A busca deles
+ * não tem filtro por referência na documentação, então quem confere é este código.
+ */
+async function procurarAssinatura(assinaturaId) {
+  for (let offset = 0; offset < 1000; offset += 50) {
+    const { results = [], paging = {} } = await lerApi('/preapproval/search',
+      { status: 'authorized', limit: '50', offset: String(offset) });
+    const achada = results.find((a) => String(a.external_reference) === `sub:${assinaturaId}`);
+    if (achada) return normalizarAssinatura(achada);
+    if (!results.length || offset + 50 >= (paging.total || 0)) break;
+  }
+  return null;
 }
 
 const normalizarCobranca = (c) => ({
@@ -296,6 +316,6 @@ function statusDoPedido(statusMp) {
 
 module.exports = {
   configurado, criarPreferencia, criarPagamento, buscarPagamento, assinaturaValida, statusDoPedido,
-  criarAssinatura, buscarAssinatura, atualizarValorAssinatura, cancelarAssinatura, buscarCobrancaAssinatura,
+  cancelarPagamento, procurarAssinatura, criarAssinatura, buscarAssinatura, atualizarValorAssinatura, cancelarAssinatura, buscarCobrancaAssinatura,
   listarCobrancasAssinatura, buscarPagamentosDoPedido, listarPagamentos,
 };

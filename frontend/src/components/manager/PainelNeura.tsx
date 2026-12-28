@@ -25,9 +25,10 @@ const DICAS: Record<Escopo, string> = {
 export function PainelNeura({ escopo }: { escopo?: Escopo }) {
   const [cfg, setCfg] = useState<NeuraConfig | null>(null);
   const [erro, setErro] = useState('');
-  useEffect(() => { api.neuraflow.neura.config().then(setCfg).catch((e) => setErro(e.message)); }, []);
+  const carregar = () => { setErro(''); api.neuraflow.neura.config().then(setCfg).catch((e) => setErro(e.message)); };
+  useEffect(carregar, []);
 
-  if (erro) return <div className="notice notice-error"><p>{erro}</p></div>;
+  if (erro) return <div className="empty" role="alert"><p>Não conseguimos carregar as suas instruções. {erro}</p><Button onClick={carregar}>Tentar de novo</Button></div>;
   if (!cfg) return <div className="skeleton" style={{ height: 320 }} />;
   const escopos = escopo ? [escopo] : ESCOPOS;
   return (
@@ -110,13 +111,15 @@ function Memorias({ escopo, cfg }: { escopo?: Escopo; cfg: NeuraConfig }) {
   const [filtro, setFiltro] = useState<Escopo | ''>(escopo || '');
   const [busca, setBusca] = useState('');
   const [lista, setLista] = useState<ListaMemorias | null>(null);
+  const [erro, setErro] = useState('');
   const [novo, setNovo] = useState('');
   const [novoEscopo, setNovoEscopo] = useState<Escopo>(escopo || 'global');
   const [salvando, setSalvando] = useState(false);
 
   const carregar = useCallback((b = busca) => {
-    api.neuraflow.neura.memorias(filtro || undefined, b).then(setLista).catch((e) => toast(e.message, 'error'));
-  }, [filtro, busca, toast]);
+    setErro('');
+    api.neuraflow.neura.memorias(filtro || undefined, b).then(setLista).catch((e) => setErro(e.message));
+  }, [filtro, busca]);
   useEffect(() => { carregar(); }, [filtro]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fixar = async (e: FormEvent) => {
@@ -166,7 +169,8 @@ function Memorias({ escopo, cfg }: { escopo?: Escopo; cfg: NeuraConfig }) {
         <Button type="submit" variant="ghost"><Search className="icon" />Buscar</Button>
       </form>
 
-      {!lista && <div className="skeleton" style={{ height: 120 }} />}
+      {erro && <div className="empty" role="alert"><p>Não conseguimos carregar as lembranças. {erro}</p><Button size="sm" onClick={() => carregar()}>Tentar de novo</Button></div>}
+      {!lista && !erro && <div className="skeleton" style={{ height: 120 }} />}
       {lista && !lista.itens.length && <p className="card-text">Nenhuma lembrança {busca ? 'parecida com essa busca' : 'ainda'}.</p>}
       <ul style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {lista?.itens.map((m) => (

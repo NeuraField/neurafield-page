@@ -34,6 +34,7 @@
       },
       "neurawave": {
         "posts_mes": 30,
+        "envio_mb": 3000,
         "redes": 1,
         "tipos_redes": [
           "instagram"
@@ -77,6 +78,7 @@
       },
       "neurawave": {
         "posts_mes": 200,
+        "envio_mb": 15000,
         "redes": 2,
         "tipos_redes": [
           "instagram",

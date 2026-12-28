@@ -1,6 +1,6 @@
 /** Página de cada produto (/neurabot, /neurasheet, /neurawave): o link para mandar a quem se interessou por um só. */
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, Plus } from 'lucide-react';
+import { ArrowRight, Check, Plus, TriangleAlert } from 'lucide-react';
 import { Demonstracao } from '../components/home/Demonstracao';
 import { Preco } from '../components/loja/Preco';
 import { BotaoTeste, usePodeTestar } from '../components/loja/TesteGratis';
@@ -125,6 +125,8 @@ export default function Produto({ slug }: { slug: ProdutoNeura }) {
           <p className="lead">{t.lead}</p>
           {v.aviso && <p className="prod-aviso">{v.aviso}</p>}
           <div className="hero-actions">{podeTestar && !tem && <BotaoTeste size="lg" />}{assinar}</div>
+          {offline && !tem && <div className="notice notice-warn"><TriangleAlert className="icon" aria-hidden />
+            <p>Servidor indisponível no momento: os preços são uma prévia e a compra fica liberada quando ele voltar.</p></div>}
           {podeTestar && !tem && <p className="produto-nota">O teste libera os três produtos por {config.TESTE_DIAS} dias, sem cartão.</p>}
         </div>
         <Demonstracao so={v.sufixo.toLowerCase() as 'bot' | 'sheet' | 'wave'} />

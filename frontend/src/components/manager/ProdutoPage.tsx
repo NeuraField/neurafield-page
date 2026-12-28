@@ -6,7 +6,7 @@
  * A personalização (nome, cor, espaçamento) e a acessibilidade (texto maior, contraste, leitura
  * facilitada, sem animações) são aplicadas a toda a página do produto.
  */
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { Lock } from 'lucide-react';
@@ -44,6 +44,7 @@ export function ProdutoPage<A extends string>({ slug, nome, subtitulo, abas, aba
   const [ia, setIa] = useState<'conectada' | 'demonstracao' | 'fora' | null>(null);
   const [uso, setUso] = useState<UsoIA | null>(null);
   const [settings, setSettings] = useState<ProdutoSettings | null>(null);
+  const [erroSettings, setErroSettings] = useState(false);
   const [comum, setComum] = useState<Comum | null>(null);
   const liberado = Boolean(user?.produtos.includes(slug)) && !isDemo;
 
@@ -51,12 +52,16 @@ export function ProdutoPage<A extends string>({ slug, nome, subtitulo, abas, aba
   const { key, search } = useLocation();
   useEffect(() => { if (search) setComum(null); }, [key, search]);
 
+  const lerSettings = useCallback(() => {
+    setErroSettings(false);
+    api.manager.config(slug).then(setSettings).catch(() => setErroSettings(true));
+  }, [slug]);
   useEffect(() => {
     if (!liberado) return;
     api.neuraflow.status().then((s) => setIa(s.ia)).catch(() => setIa('fora'));
     api.neuraflow.uso().then(setUso).catch(() => {});
-    api.manager.config(slug).then(setSettings).catch(() => setSettings({ ativacao: null, config: {}, atualizadoEm: null }));
-  }, [liberado, slug]);
+    lerSettings();
+  }, [liberado, lerSettings]);
 
   const [titulo, destaque] = [nome.slice(0, 5), nome.slice(5)];
 
@@ -87,6 +92,12 @@ export function ProdutoPage<A extends string>({ slug, nome, subtitulo, abas, aba
     acess.textoMaior && 'pp-texto-maior', acess.altoContraste && 'pp-contraste', acess.leituraSimples && 'pp-leitura',
     acess.reduzirAnimacoes && 'pp-sem-animacao', pers.densidade === 'compacta' && 'pp-compacto'].filter(Boolean).join(' ');
   const estilo = pers.cor ? ({ '--accent': pers.cor, '--accent-ink': '#10141a' } as CSSProperties) : undefined;
+
+  // Um formulário vazio no lugar do que não carregou apagaria, ao salvar, o que a pessoa já tinha escolhido
+  const semSettings = erroSettings
+    ? <div className="empty" role="alert"><p>Não conseguimos carregar as suas preferências. O que você já salvou continua guardado.</p>
+        <Button onClick={lerSettings}>Tentar de novo</Button></div>
+    : <div className="skeleton" style={{ height: 300 }} />;
 
   const tab = (id: string, label: string, ativo: boolean, onClick: () => void) => (
     <button key={id} type="button" role="tab" className="tab" aria-selected={ativo} onClick={onClick}>{label}</button>
@@ -122,11 +133,9 @@ export function ProdutoPage<A extends string>({ slug, nome, subtitulo, abas, aba
             <PainelMetricas key={pers.periodoMetricas} slug={slug} diasPadrao={pers.periodoMetricas || 30} descrever={acess.descreverGraficos} />
           )}
           {comum === 'personalizar' && (settings
-            ? <PainelPersonalizar slug={slug} settings={settings} onSalvo={setSettings} />
-            : <div className="skeleton" style={{ height: 300 }} />)}
+            ? <PainelPersonalizar slug={slug} settings={settings} onSalvo={setSettings} /> : semSettings)}
           {comum === 'acessibilidade' && (settings
-            ? <PainelAcessibilidade slug={slug} settings={settings} onSalvo={setSettings} />
-            : <div className="skeleton" style={{ height: 300 }} />)}
+            ? <PainelAcessibilidade slug={slug} settings={settings} onSalvo={setSettings} /> : semSettings)}
         </div>
       </div>
     </MotionConfig>
@@ -162,4 +171,23 @@ function BarraUso({ uso, nome }: { uso: UsoIA; nome: string }) {
 export function TagCanal({ tipo }: { tipo: string }) {
   const nomes: Record<string, string> = { telegram: 'Telegram', whatsapp: 'WhatsApp', instagram: 'Instagram', tiktok: 'TikTok' };
   return <span className="tag tag-cyan">{nomes[tipo] || tipo}</span>;
+}
+
+/** Canal a mais para o plano de hoje: continua guardado, mas não funciona. */
+export function ForaDoPlano() {
+  return (
+    <div style={{ marginTop: 6 }}><span className="tag tag-warn">Fora do plano</span>
+      <p className="card-text" style={{ fontSize: 13, marginTop: 4 }}>Seu plano atual não inclui este canal. Desconecte outro
+        ou <Link className="link" to="/planos">mude de plano</Link>.</p></div>
+  );
+}
+
+/** Aviso de formulário aberto com o que a pessoa escreveu antes e ainda não salvou. */
+export function AvisoRascunho({ onDescartar, children }: { onDescartar: () => void; children?: ReactNode }) {
+  return (
+    <div className="notice notice-warn" role="status"><div>
+      <p><strong>Você tem mudanças não salvas.</strong> {children || 'Elas só valem depois que você salvar.'}</p>
+      <Button variant="ghost" size="sm" onClick={() => { if (confirm('Descartar o que você escreveu e voltar para o que está salvo?')) onDescartar(); }}>
+        Descartar mudanças</Button></div></div>
+  );
 }

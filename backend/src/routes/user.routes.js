@@ -8,7 +8,9 @@ const limite = require('../middlewares/rateLimit');
 
 router.use(autenticar);
 router.get('/perfil', a(c.perfil));
-router.patch('/perfil', validar(s.atualizarPerfil), a(c.atualizarPerfil));
+/** Trocar o e-mail confere a senha e manda um link para fora: tem o limite do login. Trocar só o nome, não. */
+const limiteAoTrocarEmail = (req, res, next) => (req.body.email && req.body.email !== req.user.email ? limite.auth(req, res, next) : next());
+router.patch('/perfil', validar(s.atualizarPerfil), limiteAoTrocarEmail, a(c.atualizarPerfil));
 router.put('/senha', limite.auth, validar(s.trocarSenha), a(c.trocarSenha));
 router.post('/teste-gratis', a(c.comecarTeste));
 router.post('/verificar-email/reenviar', a(c.reenviarConfirmacao));

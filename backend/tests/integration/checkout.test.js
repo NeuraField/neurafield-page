@@ -29,11 +29,11 @@ test('comprar sem conta não é possível', async () => {
   assert.equal(r.status, 401);
 });
 
-test('NeuraBot e NeuraWave exigem a conta que vão gerenciar; NeuraSheet não', async () => {
+test('a conta gerenciada não é pedida na compra; se vier, é conferida', async () => {
   const token = await conta('exige@example.com');
   let r = await t.api('POST', '/pedidos/checkout', { token, body: { itens: [{ tipo: 'produto', slug: 'neurabot' }] } });
-  assert.equal(r.status, 422);
-  assert.equal(r.data.campo, 'ativacao');
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  assert.equal(r.data.pedido.itens[0].ativacao, null);
 
   // Rede que o produto não usa (TikTok no NeuraBot) não conta
   r = await t.api('POST', '/pedidos/checkout', {

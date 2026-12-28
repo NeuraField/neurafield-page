@@ -125,6 +125,8 @@ export interface Canal {
   externo_id: string;
   nome: string;
   criado_em: string;
+  /** Conta a mais para o plano de hoje: fica guardada, mas parada. */
+  fora_do_plano?: boolean;
 }
 
 export interface OpcoesConexao {

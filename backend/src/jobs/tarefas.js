@@ -92,6 +92,8 @@ async function limpeza() {
   await require('../services/notificacoes.service').limpar();
   await require('../services/tentativas.service').limpar();
   await contadores.limpar();
+  // Reembolso pedido por quem excluiu a conta: resolvido, o chamado não tem mais por que existir
+  await db.query(`DELETE FROM support_tickets t USING users u WHERE u.id = t.user_id AND t.status <> 'aberto' AND u.email LIKE 'excluida-%@conta-excluida.invalid'`);
   return 'ok';
 }
 

@@ -29,15 +29,17 @@ let respondeuEm = 0;
 const marcarAcordada = () => { respondeuEm = Date.now(); };
 const acordada = () => Date.now() - respondeuEm < 10 * 60_000;
 
-/** Chama a neura-api. `user` = null para rotas só com a chave de serviço. Lança erro com .status. */
-async function chamar(metodo, caminho, { user = null, produtos = [], corpo, tempo = 60_000 } = {}) {
+/**
+ * Chama a neura-api e devolve a resposta aberta, para quem vai passar o corpo adiante sem guardar na memória.
+ * `user` = null para rotas só com a chave de serviço. Lança erro com .status.
+ */
+async function abrir(metodo, caminho, { user = null, produtos = [], corpo, sinal }) {
   const headers = cabecalhos(user, produtos);
   if (corpo !== undefined) headers['Content-Type'] = 'application/json';
   let r;
   try {
     r = await fetch(`${env.NEURAFLOW_URL}${caminho}`, {
-      method: metodo, headers, body: corpo === undefined ? undefined : JSON.stringify(corpo),
-      signal: AbortSignal.timeout(tempo),
+      method: metodo, headers, body: corpo === undefined ? undefined : JSON.stringify(corpo), signal: sinal,
     });
   } catch (err) {
     const e = new Error('Os produtos NeuraFlow estão fora do ar no momento.');
@@ -45,16 +47,23 @@ async function chamar(metodo, caminho, { user = null, produtos = [], corpo, temp
     throw e;
   }
   marcarAcordada();
-  const texto = await r.text();
-  let dados;
-  try { dados = texto ? JSON.parse(texto) : null; } catch { dados = { erro: texto.slice(0, 200) }; }
   if (!r.ok) {
+    const dados = lerJson(await r.text());
     const e = new Error(dados?.erro || `neura-api respondeu ${r.status}`);
     // 401 é a chave de serviço errada, não o login de quem está no site (401 deslogaria a pessoa)
     e.status = r.status === 401 ? 502 : r.status;
     throw e;
   }
-  return dados;
+  return r;
 }
 
-module.exports = { chamar, acesso, cabecalhos, acordada, marcarAcordada, CHAVE_DEV };
+function lerJson(texto) {
+  try { return texto ? JSON.parse(texto) : null; } catch { return { erro: texto.slice(0, 200) }; }
+}
+
+/** Chama a neura-api e devolve o JSON da resposta. */
+async function chamar(metodo, caminho, { tempo = 60_000, ...opcoes } = {}) {
+  return lerJson(await (await abrir(metodo, caminho, { ...opcoes, sinal: AbortSignal.timeout(tempo) })).text());
+}
+
+module.exports = { chamar, abrir, acesso, cabecalhos, acordada, marcarAcordada, CHAVE_DEV };

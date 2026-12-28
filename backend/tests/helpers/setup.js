@@ -63,7 +63,7 @@ async function iniciar() {
   };
   // Assinatura: cartão "recusar" é recusado; com cartão nasce autorizada; sem cartão, pendente (link do Mercado Pago)
   mp.criarAssinatura = async ({ assinatura, pedido, cardTokenId }) => {
-    if (cardTokenId === 'recusar') throw new Error('cc_rejected_other_reason');
+    if (cardTokenId === 'recusar') throw Object.assign(new Error('cc_rejected_other_reason'), { status: 400 });
     const a = {
       id: `pre-${assinatura.id}`, assinaturaId: assinatura.id, proximaCobranca: null, valor: pedido.total_centavos,
       status: cardTokenId ? 'ativa' : 'pendente', statusBruto: cardTokenId ? 'authorized' : 'pending',
@@ -77,6 +77,9 @@ async function iniciar() {
     if (!a) throw new Error('assinatura não encontrada');
     return a;
   };
+  mp.procurarAssinatura = async (assinaturaId) =>
+    [...assinaturasFalsas.values()].find((a) => a.assinaturaId === assinaturaId && a.status === 'ativa') || null;
+  mp.cancelarPagamento = async (id) => Object.assign(pagamentosFalsos.get(String(id)), { status: 'cancelled' });
   mp.atualizarValorAssinatura = async (id, centavos) => { assinaturasFalsas.get(String(id)).valor = centavos; };
   mp.cancelarAssinatura = async (id) => Object.assign(assinaturasFalsas.get(String(id)), { status: 'cancelada', statusBruto: 'cancelled' });
   mp.buscarCobrancaAssinatura = async (id) => {
@@ -119,8 +122,18 @@ async function iniciar() {
     return { status: res.status, data };
   }
 
+  /** Espera algo que a API faz sem segurar a resposta (e-mail, registro). */
+  async function espera(fn) {
+    for (let i = 0; i < 100; i += 1) {
+      if (await fn()) return;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error('não aconteceu em 2 segundos');
+  }
+
   return {
     api,
+    espera,
     url: (path) => base + path,
     db,
     /** Confirma o e-mail da conta (cargo de dono, contas da NF e teste grátis exigem). */

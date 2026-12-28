@@ -23,10 +23,24 @@ async function autenticar(req, res, next) {
     user.role = users.papel(user);
     req.user = user;
     req.userId = user.id;
+    req.sessao = payload;
     next();
   } catch (err) {
     next(err);
   }
+}
+
+/** Login opcional: com um token válido preenche req.user; sem ele, segue como visitante. */
+async function talvezLogado(req, res, next) {
+  const h = req.headers.authorization;
+  if (h?.startsWith('Bearer ')) {
+    try {
+      const p = tokenService.verificar(h.slice(7));
+      const u = p.etapa ? null : await users.findById(p.id);
+      if (u?.ativo && (p.v ?? 0) === (u.sessao_versao ?? 0)) req.user = u;
+    } catch { /* visitante */ }
+  }
+  next();
 }
 
 function autorizar(...roles) {
@@ -68,4 +82,4 @@ function exigirPermissao(permissao) {
   };
 }
 
-module.exports = { autenticar, autorizar, exigirProduto, exigirPermissao };
+module.exports = { autenticar, talvezLogado, autorizar, exigirProduto, exigirPermissao };

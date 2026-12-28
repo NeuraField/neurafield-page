@@ -7,6 +7,17 @@ const env = require('../config/env');
 
 const escapar = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+/**
+ * O nome é texto livre e sai num e-mail com a marca da NF, para um endereço que ainda não foi confirmado. Só entra se
+ * parecer um nome: "Ganhou_R$500_em_site.com" viraria golpe com a nossa assinatura.
+ */
+function comNome(frase, nome) {
+  const primeiro = String(nome || '').trim().split(/\s+/)[0];
+  return /^\p{L}[\p{L}'’-]{1,19}$/u.test(primeiro) ? `${frase}, ${primeiro}` : frase;
+}
+
+exports.comNome = comNome;
+
 /** Modelo simples e sóbrio, legível em qualquer cliente de e-mail. */
 function modelo({ titulo, paragrafos, botao }) {
   const ps = paragrafos.map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#2a313c">${p}</p>`).join('');
@@ -49,7 +60,7 @@ exports.enviarBoasVindas = (user) => enviar({
   para: user.email,
   assunto: 'Bem-vindo à NeuraField',
   html: modelo({
-    titulo: `Olá, ${user.nome.split(' ')[0]}!`,
+    titulo: `${comNome('Olá', user.nome)}!`,
     paragrafos: ['Sua conta na NeuraField foi criada com sucesso.',
       'Explore o NeuraPlace, conheça os planos e, após a primeira compra, gerencie tudo pelo NeuraManager.'],
     botao: { texto: 'Acessar a plataforma', link: env.FRONTEND_URL },
@@ -62,7 +73,7 @@ exports.enviarConfirmacaoEmail = (user, link, { boasVindas = false } = {}) => en
   assunto: boasVindas ? 'Bem-vindo à NeuraField: confirme seu e-mail' : 'Confirme seu e-mail — NeuraField',
   logExtra: link,
   html: modelo({
-    titulo: boasVindas ? `Olá, ${user.nome.split(' ')[0]}! Falta só confirmar seu e-mail` : 'Confirme seu e-mail',
+    titulo: boasVindas ? `${comNome('Olá', user.nome)}! Falta só confirmar seu e-mail` : 'Confirme seu e-mail',
     paragrafos: [
       boasVindas ? 'Sua conta na NeuraField foi criada. Clique no botão para confirmar que este e-mail é seu.'
         : 'Clique no botão para confirmar que este é o e-mail da sua conta na NeuraField.',
@@ -114,7 +125,7 @@ exports.enviarContaExcluida = ({ email, nome }) => enviar({
   para: email,
   assunto: 'Sua conta na NeuraField foi excluída',
   html: modelo({
-    titulo: `Até logo, ${nome.split(' ')[0]}`,
+    titulo: comNome('Até logo', nome),
     paragrafos: ['Sua conta na NeuraField foi excluída, junto com o que você criou nos produtos (conversas, publicações, planilhas e memórias da IA).',
       'Assinaturas foram canceladas e não haverá novas cobranças. Os registros dos pagamentos já feitos ficam guardados sem o seu nome e e-mail, porque a lei fiscal exige.',
       'Se não foi você que pediu, responda este e-mail.'],
@@ -127,7 +138,7 @@ exports.enviarTesteComecou = (user, dias) => enviar({
   para: user.email,
   assunto: `Seu teste grátis do Core começou (${dias} dias)`,
   html: modelo({
-    titulo: `Bom teste, ${user.nome.split(' ')[0]}!`,
+    titulo: `${comNome('Bom teste', user.nome)}!`,
     paragrafos: [`Até ${dataBR(user.plano_expira_em)} você tem o plano Core: NeuraBot, NeuraSheet e NeuraWave, com a memória integrada entre as IAs.`,
       'Durante o teste a cota de IA é menor que a do Core pago. Tudo que você criar continua guardado depois do teste.'],
     botao: { texto: 'Abrir o NeuraManager', link: `${env.FRONTEND_URL}/neuramanager` },

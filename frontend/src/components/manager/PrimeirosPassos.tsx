@@ -8,6 +8,7 @@ import { Check, ChevronRight, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { useAuth } from '../../context/AuthContext';
 import { api, ApiError } from '../../lib/api';
+import { local } from '../../lib/guardado';
 import type { ProdutoNeura } from '../../lib/neuraflow';
 
 interface Passo { titulo: string; texto: string; to: string }
@@ -57,7 +58,7 @@ export function PrimeirosPassos() {
   const chave = `nf_passos_${user?.id}`;
   const guia = GUIAS.find((g) => user?.produtos.includes(g.produto));
   const [feitos, setFeitos] = useState<boolean[] | null>(null);
-  const [escondido, setEscondido] = useState(() => localStorage.getItem(chave) === 'x');
+  const [escondido, setEscondido] = useState(() => local.ler(chave) === 'x');
 
   useEffect(() => {
     if (!guia || escondido) return;
@@ -67,7 +68,7 @@ export function PrimeirosPassos() {
   }, [guia, escondido]);
 
   if (!guia || escondido || !feitos || feitos.every(Boolean)) return null;
-  const esconder = () => { try { localStorage.setItem(chave, 'x'); } catch { /* modo privado */ } setEscondido(true); };
+  const esconder = () => { local.gravar(chave, 'x'); setEscondido(true); };
   const proximo = feitos.indexOf(false);
   return (
     <section className="panel passos-guia" aria-label="Primeiros passos">

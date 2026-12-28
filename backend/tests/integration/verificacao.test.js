@@ -67,6 +67,8 @@ test('link vencido ou inventado não confirma', async () => {
 test('trocar de e-mail desconfirma, e o link do e-mail antigo não confirma o novo', async () => {
   const { token, usuario } = await conta('antigo@example.com');
   const linkAntigo = await verificacao.criarToken(usuario);
+  await esperarToken(usuario.id);
+  await t.db.query("UPDATE email_verificacoes SET created_at = now() - interval '2 minutes' WHERE user_id = $1", [usuario.id]);
   await t.db.query('UPDATE users SET email_verificado = true WHERE id = $1', [usuario.id]);
 
   let r = await t.api('PATCH', '/usuarios/perfil', { token, body: { email: 'novo@example.com', senha: 'senhaForte123' } });
@@ -89,4 +91,39 @@ test('reenviar o link: no máximo um por minuto', async () => {
   r = await t.api('POST', '/usuarios/verificar-email/reenviar', { token });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal((await t.api('POST', '/usuarios/verificar-email/reenviar', { token })).status, 429);
+});
+
+test('5 links por dia por conta, somando reenvio e troca de e-mail', async () => {
+  const { token, usuario } = await conta('teimosa@example.com');
+  await esperarToken(usuario.id);
+  const depois = () => t.db.query("UPDATE email_verificacoes SET created_at = now() - interval '2 minutes' WHERE user_id = $1", [usuario.id]);
+  for (let i = 0; i < 5; i += 1) {
+    await depois();
+    assert.equal((await t.api('POST', '/usuarios/verificar-email/reenviar', { token })).status, 200);
+  }
+  await depois();
+  const troca = await t.api('PATCH', '/usuarios/perfil', { token, body: { email: 'vizinha@example.com', senha: 'senhaForte123' } });
+  assert.equal(troca.status, 429);
+  assert.match(troca.data.erro, /spam/);
+  assert.equal((await t.api('GET', '/usuarios/perfil', { token })).data.usuario.email, 'teimosa@example.com', 'o e-mail não muda sem o link');
+});
+
+test('e-mail de dono só confirma com a própria conta aberta, e o link continua valendo', async () => {
+  const estranho = await conta('chefe@example.com');   // cadastrado por quem não é o chefe
+  const link = await verificacao.criarToken(estranho.usuario);
+  let r = await t.api('POST', '/auth/verificar-email', { body: { token: link } });
+  assert.deepEqual([r.status, r.data.campo], [403, 'login']);
+  const outra = await conta('qualquer@example.com');
+  assert.equal((await t.api('POST', '/auth/verificar-email', { token: outra.token, body: { token: link } })).status, 403);
+  r = await t.api('POST', '/auth/verificar-email', { token: estranho.token, body: { token: link } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+});
+
+test('nome no e-mail: só entra se parecer um nome', () => {
+  const { comNome } = require('../../src/services/email.service');
+  assert.equal(comNome('Olá', 'José da Silva'), 'Olá, José');
+  assert.equal(comNome('Olá', "  D'Ávila Souza"), "Olá, D'Ávila");
+  for (const golpe of ['Ganhe500Reais agora', 'site.com', 'https://golpe.com', '<b>oi</b>', 'x', 'a'.repeat(40), '']) {
+    assert.equal(comNome('Olá', golpe), 'Olá', golpe);
+  }
 });

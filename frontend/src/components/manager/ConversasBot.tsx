@@ -45,6 +45,8 @@ export function ConversasBot({ onConfigurar }: { onConfigurar: () => void }) {
   const [lista, setLista] = useState<Conversa[] | null>(null);
   const [erro, setErro] = useState('');
   const [filtro, setFiltro] = useState<'todas' | 'esperando'>('todas');
+  // O que ela está escrevendo em cada conversa: fica aqui para não sumir ao abrir outra
+  const [textos, setTextos] = useState<Record<string, string>>({});
 
   const atualizar = useCallback(() => {
     api.neuraflow.bot.conversas().then((l) => { setLista(l); setErro(''); }).catch(() => { /* fica a lista que já está na tela */ });
@@ -93,7 +95,8 @@ export function ConversasBot({ onConfigurar }: { onConfigurar: () => void }) {
 
       <section className="panel bot-aberta" aria-label="Conversa aberta">
         {aberta
-          ? <Aberta key={aberta} id={aberta} onMudou={atualizar} onVoltar={() => setParams({})} onConfigurar={onConfigurar} />
+          ? <Aberta key={aberta} id={aberta} texto={textos[aberta] ?? ''}
+              onTexto={(novo) => setTextos((t) => ({ ...t, [aberta]: novo(t[aberta] ?? '') }))} onMudou={atualizar} onVoltar={() => setParams({})} onConfigurar={onConfigurar} />
           : <p className="card-text">Escolha uma conversa para ler e responder.</p>}
       </section>
     </div>
@@ -106,12 +109,11 @@ function Situacao({ c }: { c: SituacaoConversa }) {
   return null;
 }
 
-function Aberta({ id, onMudou, onVoltar, onConfigurar }:
-  { id: string; onMudou: () => void; onVoltar: () => void; onConfigurar: () => void }) {
+function Aberta({ id, texto, onTexto, onMudou, onVoltar, onConfigurar }:
+  { id: string; texto: string; onTexto: (novo: (atual: string) => string) => void; onMudou: () => void; onVoltar: () => void; onConfigurar: () => void }) {
   const toast = useToast();
   const [c, setC] = useState<ConversaAberta | null>(null);
   const [erro, setErro] = useState('');
-  const [texto, setTexto] = useState('');
   const [ocupado, setOcupado] = useState<'enviar' | 'resolver' | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   const mensagens = useRef<HTMLDivElement>(null);
@@ -140,16 +142,19 @@ function Aberta({ id, onMudou, onVoltar, onConfigurar }:
 
   const agir = async (qual: 'enviar' | 'resolver', chamada: Promise<ConversaAberta>, aviso: string) => {
     setOcupado(qual);
-    try { setC(await chamada); if (qual === 'enviar') setTexto(''); toast(aviso, 'success'); onMudou(); }
-    catch (e) { toast((e as Error).message, 'error'); atualizar(); } finally { setOcupado(null); }
+    try { setC(await chamada); toast(aviso, 'success'); onMudou(); return true; }
+    catch (e) { toast((e as Error).message, 'error'); atualizar(); return false; } finally { setOcupado(null); }
   };
-  const enviar = (e?: FormEvent) => {
+  const enviar = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (texto.trim() && !ocupado) void agir('enviar', api.neuraflow.bot.responderConversa(id, texto.trim()), 'Mensagem enviada.');
+    const m = texto.trim();
+    if (!m || ocupado) return;
+    onTexto(() => '');   // na hora: ela já pode começar a próxima frase
+    if (!await agir('enviar', api.neuraflow.bot.responderConversa(id, m), 'Mensagem enviada.')) onTexto((t) => (t ? `${m}\n${t}` : m));
   };
   // No computador, Enter envia e Shift+Enter pula linha. No celular, Enter pula linha, como em todo aplicativo.
   const tecla = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); enviar(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); void enviar(); }
   };
   const externo = c.canal === 'telegram' || c.canal === 'whatsapp';
 
@@ -207,7 +212,7 @@ function Aberta({ id, onMudou, onVoltar, onConfigurar }:
         <form className="bot-responder" onSubmit={enviar}>
           <label className="sr-only" htmlFor="bot-resposta">Sua resposta para {nome(c)}</label>
           <textarea id="bot-resposta" className="textarea" rows={2} maxLength={4000} value={texto} aria-describedby="bot-resposta-dica"
-            onChange={(e) => setTexto(e.target.value)} onKeyDown={tecla} placeholder="Escreva a sua resposta" />
+            onChange={(e) => { const v = e.target.value; onTexto(() => v); }} onKeyDown={tecla} placeholder="Escreva a sua resposta" />
           <Button type="submit" loading={ocupado === 'enviar'} disabled={ocupado !== null || !texto.trim()}><Send className="icon" />Enviar</Button>
           <span id="bot-resposta-dica" className="field-hint">
             {c.status === 'humano' && c.pausado_ate
