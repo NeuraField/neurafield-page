@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom';
 import { Mail, Phone, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { ChipGroup } from '../components/ui/ChipGroup';
 import { PageHeader } from '../components/ui/PageHeader';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -356,9 +357,16 @@ function Clientes() {
   );
 }
 
+const TIPOS_CHAMADO = [
+  { value: 'todos', label: 'Todos' }, { value: 'ajuda', label: 'Ajuda' }, { value: 'sugestao', label: 'Sugestões' }, { value: 'erro', label: 'Erros' },
+] as const;
+const NOME_CHAMADO = { ajuda: 'Ajuda', sugestao: 'Sugestão', erro: 'Erro' } as const;
+
 function Chamados({ onMudou }: { onMudou: () => void }) {
   const toast = useToast();
   const [lista, setLista] = useState<Chamado[] | null>(null);
+  const [tipo, setTipo] = useState<(typeof TIPOS_CHAMADO)[number]['value']>('todos');
+  const visiveis = lista?.filter((c) => tipo === 'todos' || (c.tipo || 'ajuda') === tipo);
   const [erro, setErro] = useState('');
   const carregar = useCallback(() => { setErro(''); api.painel.chamados().then(setLista).catch((e) => setErro(e.message)); }, []);
   useEffect(() => { carregar(); }, [carregar]);
@@ -367,15 +375,16 @@ function Chamados({ onMudou }: { onMudou: () => void }) {
   };
   return (
     <div className="panel">
-      <h2>Chamados que o bot passou para a equipe</h2>
+      <h2>Ajuda, sugestões e erros</h2>
+      <ChipGroup label="Tipo de mensagem" options={[...TIPOS_CHAMADO]} value={tipo} onChange={setTipo} />
       {erro && <Falhou erro={erro} onDeNovo={carregar} />}
       {!lista && !erro && <div className="skeleton" style={{ height: 80 }} />}
-      {lista && !lista.length && <p className="card-text">Nenhum chamado. O bot está dando conta.</p>}
+      {visiveis && !visiveis.length && <p className="card-text">Nada por aqui.</p>}
       <ul style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {lista?.map((c) => (
+        {visiveis?.map((c) => (
           <li key={c.id} className="list-row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 280px', minWidth: 0 }}>
-              <div className="row" style={{ gap: 6 }}><strong>{c.email || 'sem e-mail'}</strong>
+              <div className="row" style={{ gap: 6 }}><span className="tag">{NOME_CHAMADO[c.tipo || 'ajuda']}</span><strong>{c.email || 'sem e-mail'}</strong>
                 <span className="card-text" style={{ fontSize: 12 }}>{date(c.criadoEm)}</span></div>
               <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{c.resumo}</p>
               {c.email && <a className="link" style={{ display: 'inline-flex', gap: 6, marginTop: 8 }}

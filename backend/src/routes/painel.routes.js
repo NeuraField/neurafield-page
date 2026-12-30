@@ -199,9 +199,9 @@ router.delete('/despesas/:id', fin, validar(z.object({ id: z.string().uuid() }),
 // ─── Suporte ────────────────────────────────────────────────
 router.get('/suporte', exigirPermissao('suporte'), a(async (req, res) => {
   const { rows } = await db.query(
-    `SELECT id, conversa_id, email, resumo, status, created_at, updated_at FROM support_tickets
+    `SELECT id, conversa_id, tipo, email, resumo, status, created_at, updated_at FROM support_tickets
      ORDER BY (status = 'aberto') DESC, updated_at DESC LIMIT 200`);
-  res.json(rows.map((t) => ({ id: t.id, conversaId: t.conversa_id, email: t.email, resumo: t.resumo,
+  res.json(rows.map((t) => ({ id: t.id, conversaId: t.conversa_id, tipo: t.tipo, email: t.email, resumo: t.resumo,
     status: t.status, criadoEm: t.created_at, atualizadoEm: t.updated_at })));
 }));
 

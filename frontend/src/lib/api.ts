@@ -16,7 +16,7 @@ import type {
 } from './types';
 import type { AssinaturaConta, Pedido, Previa, Renovacao } from './pagamentos';
 import type {
-  Backup, Chamado, DadosPlanilha, Despesa, Escopo, ListaFontes, ListaMemorias, ListaPlanilhas, Memoria, NeuraConfig, NovaFonte,
+  Backup, Chamado, TipoChamado, DadosPlanilha, Despesa, Escopo, ListaFontes, ListaMemorias, ListaPlanilhas, Memoria, NeuraConfig, NovaFonte,
   PainelNF, Planilha, RecursosPlano, RespostaSuporte, ResumoSeguranca, TabelaPlanos, VersaoPlanilha, Fonte,
   Equipe, Parceria, PedidoParceria, Depoimento, DepoimentoModeracao, MeuDepoimento, NovoDepoimento, Aviso, FiltroClientes, PaginaClientes,
 } from './neura';
@@ -186,7 +186,7 @@ export const api = {
 
   suporte: {
     mensagem: (d: { mensagem: string; conversaId: string; email?: string }) => request<RespostaSuporte>('POST', '/suporte/mensagem', d),
-    chamado: (d: { conversaId: string; email: string; mensagem: string }) =>
+    chamado: (d: { tipo?: TipoChamado; conversaId: string; email?: string; mensagem: string }) =>
       request<{ chamado: string; mensagem: string }>('POST', '/suporte/chamado', d),
   },
 

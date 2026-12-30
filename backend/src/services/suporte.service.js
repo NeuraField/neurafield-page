@@ -95,21 +95,21 @@ async function avisarEquipe(chamado, urgente) {
 /**
  * Abre (ou complementa) o chamado da conversa. A equipe recebe e-mail quando o chamado é novo, quando volta a abrir e
  * quando a pessoa enfim deixa o contato; mensagens seguidas no mesmo chamado não viram um e-mail cada.
- * @param {{ conversaId, usuario, email, resumo, urgente?: boolean }} chamado  urgente = tem prazo ou dinheiro: nunca é barrado
+ * @param {{ conversaId, usuario, email, resumo, tipo?: 'ajuda'|'sugestao'|'erro', urgente?: boolean }} chamado  urgente = tem prazo ou dinheiro: nunca é barrado
  */
-async function abrirChamado({ conversaId, usuario, email, resumo, urgente = false }) {
+async function abrirChamado({ conversaId, usuario, email, resumo, tipo = 'ajuda', urgente = false }) {
   const contato = email || usuario?.email || null;
   const { id, avisar } = await db.transaction(async (tx) => {
     const { rows: [antes] } = await tx.query('SELECT status, email FROM support_tickets WHERE conversa_id = $1 FOR UPDATE', [conversaId]);
     const { rows } = await tx.query(
-      `INSERT INTO support_tickets (conversa_id, user_id, email, resumo) VALUES ($1, $2, $3, $4)
+      `INSERT INTO support_tickets (conversa_id, user_id, email, resumo, tipo) VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (conversa_id) DO UPDATE SET resumo = right(support_tickets.resumo || E'\n' || EXCLUDED.resumo, 12000),
          email = COALESCE(EXCLUDED.email, support_tickets.email), status = 'aberto'
        RETURNING id`,
-      [conversaId, usuario?.id || null, contato, resumo.slice(0, 4000)]);
+      [conversaId, usuario?.id || null, contato, resumo.slice(0, 4000), tipo]);
     return { id: rows[0].id, avisar: !antes || antes.status !== 'aberto' || (!antes.email && Boolean(contato)) };
   });
-  if (avisar) await avisarEquipe({ email: contato, resumo }, urgente);
+  if (avisar) await avisarEquipe({ email: contato, resumo, tipo }, urgente);
   return id;
 }
 

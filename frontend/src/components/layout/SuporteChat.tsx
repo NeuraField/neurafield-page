@@ -1,15 +1,30 @@
 /**
  * Chat de suporte da NF: quem responde primeiro é o NeuraBot da própria NF (ou o FAQ, se a IA estiver fora).
  * Se o bot não resolver, "Falar com a equipe" abre um chamado com a conversa, e a equipe responde por e-mail.
+ * As abas Sugestões e Reportar mandam o texto direto para a equipe, sem passar pelo bot.
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Headset, Send, UserRound, X } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { ChipGroup } from '../ui/ChipGroup';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { config } from '../../lib/config';
 import { sessao } from '../../lib/guardado';
+
+type Aba = 'ajuda' | 'sugestao' | 'erro';
+type Recado = Exclude<Aba, 'ajuda'>;
+const ABAS: { value: Aba; label: string }[] = [
+  { value: 'ajuda', label: 'Ajuda' }, { value: 'sugestao', label: 'Sugestões' }, { value: 'erro', label: 'Reportar' },
+];
+const RECADO: Record<Recado, { topo: string; pergunta: string; exemplo: string; botao: string }> = {
+  sugestao: { topo: 'Sua ideia vai direto para a equipe', pergunta: 'O que você gostaria de ver na NeuraField?',
+    exemplo: 'Ex.: queria escolher a fonte das imagens do NeuraWave', botao: 'Enviar sugestão' },
+  erro: { topo: 'Algo quebrou? Conte para a equipe', pergunta: 'O que deu errado?',
+    exemplo: 'Ex.: toquei em Baixar e nada aconteceu', botao: 'Reportar erro' },
+};
+const SEM_RECADO: Record<Recado, string> = { sugestao: '', erro: '' };
 
 type Msg = { de: 'voce' | 'bot' | 'sistema'; texto: string; falhou?: boolean };
 const CHAVE = 'nf.suporte';   // começa com "nf.": some junto com os rascunhos quando a pessoa sai
@@ -24,6 +39,9 @@ export function SuporteChat() {
   const [equipe, setEquipe] = useState(false);
   const [pedido, setPedido] = useState('');
   const [email, setEmail] = useState(user?.email || '');
+  const [aba, setAba] = useState<Aba>('ajuda');
+  const [recados, setRecados] = useState(SEM_RECADO);
+  const [retorno, setRetorno] = useState<{ aba: Recado; ok: boolean; texto: string } | null>(null);
   const fim = useRef<HTMLDivElement>(null);
   const conversa = useRef('');
   const conversaId = () => {
@@ -34,12 +52,12 @@ export function SuporteChat() {
 
   // "Fale com a gente" em qualquer página abre este chat (components/ui/SupportLink.tsx)
   useEffect(() => {
-    const abrir = () => setAberto(true);
+    const abrir = () => { setAba('ajuda'); setAberto(true); };
     window.addEventListener('nf:ajuda', abrir);
     return () => window.removeEventListener('nf:ajuda', abrir);
   }, []);
 
-  useEffect(() => { fim.current?.scrollIntoView({ block: 'end' }); }, [msgs, aberto, equipe]);
+  useEffect(() => { fim.current?.scrollIntoView({ block: 'end' }); }, [msgs, aberto, equipe, aba]);
   useEffect(() => { if (user?.email) setEmail(user.email); }, [user?.email]);
 
   // Saiu da conta: num computador compartilhado, a próxima pessoa não pode ler a conversa nem ver o e-mail
@@ -49,6 +67,7 @@ export function SuporteChat() {
     if (conta.current && conta.current !== user?.id) {
       vez.current++;
       sessao.apagar(CHAVE); conversa.current = '';
+      setAba('ajuda'); setRecados(SEM_RECADO); setRetorno(null);
       setMsgs([BOAS_VINDAS]); setTexto(''); setPedido(''); setEquipe(false); setEnviando(false); setEmail(user?.email || '');
     }
     conta.current = user?.id;
@@ -99,6 +118,24 @@ export function SuporteChat() {
     } finally { if (minha === vez.current) setEnviando(false); }
   };
 
+  const enviarRecado = async (e: FormEvent) => {
+    e.preventDefault();
+    if (aba === 'ajuda') return;
+    const minha = vez.current;
+    setEnviando(true); setRetorno(null);
+    try {
+      // Só o caminho da página: o resto do endereço pode ter códigos que são só da pessoa
+      const onde = aba === 'erro' ? `\n\nPágina: ${window.location.pathname}\nNavegador: ${navigator.userAgent.slice(0, 300)}` : '';
+      const r = await api.suporte.chamado({ tipo: aba, conversaId: crypto.randomUUID(), mensagem: recados[aba].trim() + onde,
+        ...(email.trim() ? { email: email.trim() } : {}) });
+      if (minha !== vez.current) return;
+      setRecados((x) => ({ ...x, [aba]: '' }));
+      setRetorno({ aba, ok: true, texto: r.mensagem });
+    } catch (err) {
+      if (minha === vez.current) setRetorno({ aba, ok: false, texto: (err as Error).message });
+    } finally { if (minha === vez.current) setEnviando(false); }
+  };
+
   return (
     <>
       <AnimatePresence>
@@ -108,9 +145,25 @@ export function SuporteChat() {
             style={{ position: 'fixed', right: 20, bottom: 84, zIndex: 95, width: 'min(380px, calc(100vw - 40px))', maxHeight: 'min(560px, calc(100vh - 120px))',
               padding: 0, gap: 0, boxShadow: 'var(--shadow-pop)', background: 'var(--bg-elevated)', overflow: 'hidden' }}>
             <header className="row-between" style={{ flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid var(--border)' }}>
-              <div><strong>Suporte NeuraField</strong><div className="card-text" style={{ fontSize: 12 }}>Resposta na hora, a equipe entra se precisar</div></div>
+              <div><strong>Suporte NeuraField</strong><div className="card-text" style={{ fontSize: 12 }}>{aba === 'ajuda' ? 'Resposta na hora, a equipe entra se precisar' : RECADO[aba].topo}</div></div>
               <Button variant="text" size="sm" icon aria-label="Fechar suporte" onClick={() => setAberto(false)}><X className="icon" /></Button>
             </header>
+            <div style={{ padding: '10px 14px 0' }}>
+              <ChipGroup segmented label="O que você precisa" options={ABAS} value={aba} onChange={setAba} />
+            </div>
+            {aba !== 'ajuda' && (
+              <form onSubmit={enviarRecado} style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
+                <label htmlFor="sup-recado" style={{ fontSize: 14 }}>{RECADO[aba].pergunta}</label>
+                <textarea id="sup-recado" className="textarea" rows={5} required minLength={3} maxLength={2000} value={recados[aba]}
+                  onChange={(e) => { const v = e.target.value; setRecados((x) => ({ ...x, [aba]: v })); }} placeholder={RECADO[aba].exemplo} />
+                <label className="card-text" htmlFor="sup-recado-email" style={{ fontSize: 13 }}>Seu e-mail, se quiser resposta (opcional):</label>
+                <input id="sup-recado-email" className="input" type="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" />
+                {aba === 'erro' && <p className="card-text" style={{ fontSize: 12, margin: 0 }}>A página em que você está e o seu navegador vão junto. Não escreva senhas nem dados de cartão.</p>}
+                <div role="status">{retorno?.aba === aba && <p className={`notice${retorno.ok ? '' : ' notice-error'}`} style={{ margin: 0 }}>{retorno.texto}</p>}</div>
+                <Button type="submit" size="sm" loading={enviando} style={{ alignSelf: 'flex-end' }}>{RECADO[aba].botao}</Button>
+              </form>
+            )}
+            {aba === 'ajuda' && <>
             <div aria-live="polite" style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {msgs.map((m, i) => (
                 <div key={i} style={{
@@ -149,6 +202,7 @@ export function SuporteChat() {
                 </button>
               </form>
             )}
+            </>}
           </motion.section>
         )}
       </AnimatePresence>

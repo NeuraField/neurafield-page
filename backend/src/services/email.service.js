@@ -95,12 +95,18 @@ exports.enviarRecuperacaoSenha =(user, link) => enviar({
   }),
 });
 
-/** Chamado de suporte que o bot passou para a equipe (vai para ADMIN_EMAILS). */
+const TIPO_CHAMADO = {
+  ajuda: ['Suporte: novo chamado', 'O bot de suporte passou um atendimento para a equipe'],
+  sugestao: ['Sugestão para a NF', 'Alguém mandou uma sugestão'],
+  erro: ['Erro reportado no site', 'Alguém reportou um erro'],
+};
+
+/** Chamado de suporte, sugestão ou erro reportado no botão Ajuda (vai para ADMIN_EMAILS). */
 exports.enviarChamadoSuporte = (para, chamado) => enviar({
   para,
-  assunto: `Suporte: novo chamado (${chamado.email || 'visitante'})`,
+  assunto: `${(TIPO_CHAMADO[chamado.tipo] || TIPO_CHAMADO.ajuda)[0]} (${chamado.email || 'visitante'})`,
   html: modelo({
-    titulo: 'O bot de suporte passou um atendimento para a equipe',
+    titulo: (TIPO_CHAMADO[chamado.tipo] || TIPO_CHAMADO.ajuda)[1],
     paragrafos: [`De: ${escapar(chamado.email || 'visitante sem e-mail')}`, escapar(chamado.resumo),
       'Responda pelo painel da NF (Suporte) ou direto por e-mail.'],
     botao: { texto: 'Abrir o painel da NF', link: `${env.FRONTEND_URL}/nf-painel` },

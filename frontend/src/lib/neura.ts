@@ -94,7 +94,8 @@ export interface ClienteNF {
 }
 export interface PaginaClientes { total: number; pagina: number; porPagina: number; itens: ClienteNF[] }
 export interface Despesa { id: string; descricao: string; categoria: string; valor: number; mes: string; recorrente: boolean }
-export interface Chamado { id: string; conversaId: string; email: string | null; resumo: string; status: 'aberto' | 'respondido' | 'fechado'; criadoEm: string; atualizadoEm: string }
+export type TipoChamado = 'ajuda' | 'sugestao' | 'erro';
+export interface Chamado { id: string; tipo?: TipoChamado; conversaId: string; email: string | null; resumo: string; status: 'aberto' | 'respondido' | 'fechado'; criadoEm: string; atualizadoEm: string }
 
 export const NOMES_ESCOPO: Record<Escopo, string> = {
   global: 'Todas as IAs', neurabot: 'NeuraBot', neurasheet: 'NeuraSheet', neurawave: 'NeuraWave',

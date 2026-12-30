@@ -24,17 +24,24 @@ router.post('/mensagem', limite, talvezLogado, validar(mensagem), a(async (req, 
   res.json(await suporte.responder({ ...req.body, usuario: req.user, ip: req.ip }));
 }));
 
-const chamado = z.object({
-  conversaId: mensagem.shape.conversaId,
-  email: z.string().trim().toLowerCase().email('Informe um e-mail para a resposta').max(254),
-  mensagem: z.string().trim().min(3, 'Conte em poucas palavras o que aconteceu').max(3000),
-});
+const RECEBIDO = {
+  ajuda: 'Recebemos! A equipe da NeuraField responde no seu e-mail.',
+  sugestao: 'Sugestão recebida. Obrigado por ajudar a melhorar a NeuraField!',
+  erro: 'Recebemos! Obrigado por avisar. A equipe vai conferir.',
+};
 
-/** "Falar com a equipe": abre (ou complementa) o chamado da conversa. */
+const chamado = z.object({
+  tipo: z.enum(Object.keys(RECEBIDO)).default('ajuda'),
+  conversaId: mensagem.shape.conversaId,
+  email: z.string().trim().toLowerCase().email('Informe um e-mail para a resposta').max(254).optional(),
+  mensagem: z.string().trim().min(3, 'Conte em poucas palavras o que aconteceu').max(3000),
+}).refine((d) => d.tipo !== 'ajuda' || d.email, { path: ['email'], message: 'Informe um e-mail para a resposta' });
+
+/** "Falar com a equipe" e as abas Sugestões e Reportar: abre (ou complementa) o chamado da conversa. */
 router.post('/chamado', limite, talvezLogado, validar(chamado), a(async (req, res) => {
-  const id = await suporte.falarComEquipe({ conversaId: req.body.conversaId, usuario: req.user, ip: req.ip,
+  const id = await suporte.falarComEquipe({ tipo: req.body.tipo, conversaId: req.body.conversaId, usuario: req.user, ip: req.ip,
     email: req.body.email, resumo: req.body.mensagem });
-  res.status(201).json({ chamado: id, mensagem: 'Recebemos! A equipe da NeuraField responde no seu e-mail.' });
+  res.status(201).json({ chamado: id, mensagem: RECEBIDO[req.body.tipo] });
 }));
 
 module.exports = router;

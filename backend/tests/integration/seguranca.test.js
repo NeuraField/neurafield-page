@@ -246,6 +246,16 @@ test('suporte: sem o NeuraBot responde pelo FAQ e abre chamado quando pedem uma 
   assert.equal(c.status, 201);
 });
 
+test('suporte: sugestão e erro vão separados para a equipe e não exigem e-mail; pedir ajuda exige', async () => {
+  const enviar = (body) => t.api('POST', '/suporte/chamado', { body });
+  assert.equal((await enviar({ tipo: 'sugestao', conversaId: 'sugestao-1', mensagem: 'Queria um modo agenda' })).status, 201);
+  assert.equal((await enviar({ tipo: 'erro', conversaId: 'erro-abc-1', email: 'E@example.com', mensagem: 'O botão não abre' })).status, 201);
+  assert.equal((await enviar({ conversaId: 'ajuda-sem-1', mensagem: 'Preciso de ajuda' })).status, 400);
+  assert.equal((await enviar({ tipo: 'outro', conversaId: 'outro-abc-1', mensagem: 'Preciso de ajuda' })).status, 400);
+  const { rows } = await t.db.query("SELECT tipo, email FROM support_tickets WHERE conversa_id IN ('sugestao-1', 'erro-abc-1') ORDER BY tipo");
+  assert.deepEqual(rows, [{ tipo: 'erro', email: 'e@example.com' }, { tipo: 'sugestao', email: null }]);
+});
+
 test('suporte: a equipe é avisada no chamado novo e na reabertura, não a cada mensagem', async () => {
   const email = require('../../src/services/email.service');
   const original = email.enviarChamadoSuporte;
