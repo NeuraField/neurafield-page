@@ -18,8 +18,10 @@ const DADOS: [string, string, string][] = [
   ['Contas conectadas', 'Quando você conecta Instagram, TikTok ou outra conta, guardamos a autorização (token) que essa plataforma nos dá, de forma cifrada. Nunca pedimos nem guardamos a senha dessas contas.',
     'Executar o contrato, a seu pedido.'],
   ['Suporte', 'As mensagens que você manda no chat de ajuda e o e-mail, se você informar.', 'Executar o contrato e legítimo interesse em responder você.'],
-  ['Indicação', 'Se você chegou por um link de indicação, o nome de quem indicou. Fica no seu navegador por 30 dias e vai para a sua conta quando você se cadastra.',
-    'Legítimo interesse em reconhecer quem indicou.'],
+  ['Indicação', 'Se você chegou por um link de indicação, o código ou o nome de quem indicou. Fica no seu navegador por 30 dias e vai para a sua conta quando você se cadastra. Quem indicou vê quantas contas foram criadas pelo link e, da primeira compra de cada uma, o que foi comprado, o valor, a data e se ela está em conferência ou foi cancelada, sem o seu nome nem o seu e-mail.',
+    'Legítimo interesse em reconhecer e pagar quem indicou.'],
+  ['Comissão', 'Se você cria um link de indicação: o código do link, a sua porcentagem, as vendas que vieram por ele e o que já foi pago a você.',
+    'Executar o contrato (as regras da comissão, nos Termos de Uso) e cumprir obrigações fiscais.'],
   ['Pedido de parceria', 'Nome, empresa, porte, e-mail e telefone de contato, redes da empresa e as respostas do formulário do NeuraPartners.',
     'Procedimentos preliminares a um contrato, a seu pedido (avaliar e responder a parceria).'],
   ['Depoimento', 'O nome que você escolher mostrar, empresa ou atividade (opcional), a nota e o texto. Só aparece no site depois de aprovado, e você pode apagar quando quiser.',
@@ -92,7 +94,8 @@ const SECOES: Secao[] = [
         código feito a partir do seu e-mail, sem o e-mail. Ele serve só para essa conferência.</li>
       <li><b>Backups automáticos:</b> 7 dias no plano Essencial e 30 dias no Core; depois são substituídos.</li>
       <li><b>Registros de acesso:</b> pelo menos 6 meses, como exige o Marco Civil da Internet.</li>
-      <li><b>Pedidos e pagamentos:</b> pelo prazo das obrigações fiscais (em geral 5 anos).</li>
+      <li><b>Pedidos, pagamentos e comissões:</b> pelo prazo das obrigações fiscais (em geral 5 anos). Se você excluir a conta com comissão para
+        receber, guardamos o seu nome e o seu e-mail só para acertar esse pagamento e apagamos até 31 dias depois dele.</li>
       <li><b>Links de e-mail:</b> confirmação de e-mail vale 24 horas e recuperação de senha 1 hora.</li>
     </ul>,
   },

@@ -151,8 +151,9 @@ export const SOBRE = {
     titulo: 'Como virar parceiro',
     passos: ['Envie o formulário do NeuraPartners contando quem você é e a parceria que imagina.',
       'A equipe responde e marca uma conversa para entender o encaixe.',
-      'Combinada a parceria, sua empresa aparece em destaque no NeuraPartners, se você autorizar.'],
+      'Combinada a parceria, sua empresa ganha comissão pelo link de indicação e aparece em destaque no NeuraPartners, se você autorizar.'],
     beneficios: [
+      ['Comissão por venda', 'De 10% a 50% da primeira compra de cada cliente que vier pelo link da sua empresa.'],
       ['Visibilidade', 'Sua empresa na página NeuraPartners, com logo, uma frase e o link do seu site.'],
       ['Produtos da NF', 'Conforme o combinado, sua empresa usa o NeuraBot, a NeuraSheet e a NeuraWave no dia a dia.'],
       ['Canal direto', 'Contato direto com a equipe que constrói os produtos.'],

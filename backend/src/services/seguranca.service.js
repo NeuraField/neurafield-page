@@ -11,6 +11,7 @@ const users = require('../repositories/users.repo');
 const totp = require('./totp.service');
 const cifra = require('../utils/cifra');
 const neuraflow = require('./neuraflow.service');
+const indicacoes = require('./indicacoes.service');
 const tentativas = require('./tentativas.service');
 const emailService = require('./email.service');
 const AppError = require('../utils/AppError');
@@ -244,13 +245,14 @@ const PLANILHAS_NO_BACKUP_MB = 2;
 async function dadosDoSite(user) {
   const produtos = await users.productSlugs(user.id);
   const publico = users.toPublic(user, produtos);
-  const [pedidos, config] = await Promise.all([
+  const [pedidos, config, indicacao] = await Promise.all([
     db.query(`SELECT o.id, o.status, o.total_centavos, o.created_at, o.pago_em,
                      COALESCE(json_agg(json_build_object('descricao', i.descricao, 'preco', i.preco_unit_centavos))
                        FILTER (WHERE i.id IS NOT NULL), '[]') AS itens
               FROM orders o LEFT JOIN order_items i ON i.order_id = o.id
               WHERE o.user_id = $1 GROUP BY o.id ORDER BY o.created_at`, [user.id]),
     db.query('SELECT produto, ativacao, config FROM product_settings WHERE user_id = $1', [user.id]),
+    indicacoes.exportar(user),
   ]);
   // Quem já teve teste, plano ou produto também: o acesso acabou, mas o que a pessoa criou continua guardado
   const jaTeve = Boolean(user.teste_usado_em) || user.plano !== 'gratuito' || config.rows.length > 0
@@ -261,7 +263,7 @@ async function dadosDoSite(user) {
     dados: {
       formato: 'neurafield-exportacao-v1', geradoEm: new Date().toISOString(),
       conta: { ...conta, preferencias: Object.fromEntries(Object.entries(preferencias || {}).filter(([k]) => !k.startsWith('_'))) },
-      pedidos: pedidos.rows, produtos: config.rows,
+      pedidos: pedidos.rows, produtos: config.rows, indicacao,
     },
   };
 }
@@ -270,6 +272,7 @@ const faltouNeura = (err) => ({ erro: `Não foi possível incluir os dados da Ne
 /** Cópia para o backup: cabe na memória porque as planilhas têm teto. */
 exports.montarExportacao = async (user) => {
   const { dados, produtos, temProdutos } = await dadosDoSite(user);
+  delete dados.indicacao;   // o link tem o nome de quem indicou: se essa pessoa sair da NF, não pode sobrar numa cópia
   const neura = temProdutos ? await neuraflow.chamar('GET', `/v1/neura/exportar?planilhas_mb=${PLANILHAS_NO_BACKUP_MB}`,
     { user, produtos, tempo: 120_000 }).catch(faltouNeura) : null;
   return { ...dados, neuraflow: neura };

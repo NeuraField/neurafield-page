@@ -2,7 +2,9 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, BookOpen, Cpu, Handshake, Send, Server } from 'lucide-react';
+import { COMISSAO_MAXIMA, MinhasIndicacoes, RegrasComissao } from '../components/indicacao/Comissao';
 import { Button } from '../components/ui/Button';
+import { useAuth } from '../context/AuthContext';
 import { useSound } from '../context/SoundContext';
 import { useToast } from '../context/ToastContext';
 import { SOBRE } from '../lib/sobre';
@@ -26,6 +28,7 @@ const AREAS = [
 export default function Partners() {
   const toast = useToast();
   const { play } = useSound();
+  const parceiro = useAuth().user?.equipe?.cargo === 'parceiro';
   const [enviando, setEnviando] = useState(false);
   // Sem parceiros (ou com o servidor fora do ar) a seção nem aparece
   const [parceiros, setParceiros] = useState<ParceiroEmDestaque[]>([]);
@@ -61,8 +64,15 @@ export default function Partners() {
           <h1 className="pag-titulo">Crescer junto rende mais</h1>
           <p className="sec-lead">Conecte sua empresa à NeuraField e leve automação com IA a mais pequenos negócios.</p>
         </div>
-        <div className="pag-acoes"><Button onClick={irParaForm}>Quero ser parceiro <ArrowDown className="icon icon-sm" /></Button></div>
+        {!parceiro && <div className="pag-acoes"><Button onClick={irParaForm}>Quero ser parceiro <ArrowDown className="icon icon-sm" /></Button></div>}
       </header>
+
+      {parceiro && (
+        <section className="hub-sec">
+          <div className="sec-head"><h2>Suas indicações</h2></div>
+          <MinhasIndicacoes pagina="/neurapartners" />
+        </section>
+      )}
 
       {parceiros.length > 0 && (
         <section className="hub-sec">
@@ -86,8 +96,8 @@ export default function Partners() {
       <section className="porque">
         <div className="porque-texto">
           <h2>Uma parceria que entrega</h2>
-          <p className="sec-lead">O parceiro divulga, indica, reporta erros e manda ideias, como um colaborador, e ainda recebe benefícios da NF.
-            Sem contrato complicado: a gente conversa, entende o encaixe e começa pequeno.</p>
+          <p className="sec-lead">O parceiro divulga, indica, reporta erros e manda ideias, como um colaborador, com comissão maior e outros benefícios
+            da NF. Sem contrato complicado: a gente conversa, entende o encaixe e começa pequeno.</p>
         </div>
         <div className="porque-lista">
           {SOBRE.parceiro.beneficios.map(([t, d]) => (
@@ -95,6 +105,13 @@ export default function Partners() {
           ))}
         </div>
       </section>
+
+      <RegrasComissao maximo={COMISSAO_MAXIMA.parceiro}>
+        {!parceiro && <>
+          <p className="sec-lead">Ainda não é parceiro? Qualquer pessoa pode indicar como colaborador, de 10% a {COMISSAO_MAXIMA.colaborador}%.</p>
+          <div><Button variant="ghost" to="/neuracollaborators">Indicar como colaborador</Button></div>
+        </>}
+      </RegrasComissao>
 
       <section className="hub-sec">
         <div className="sec-head">

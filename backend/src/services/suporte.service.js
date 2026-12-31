@@ -25,8 +25,10 @@ const doIp = (ip) => crypto.createHash('sha256').update(String(ip)).digest('hex'
 /** Criar conta é grátis: enquanto o e-mail não é confirmado, os limites são os de um visitante. */
 const cliente = (usuario) => (usuario?.email_verificado ? usuario : null);
 
-// A primeira que combinar responde: "cancelar meu plano" precisa vir antes de "plano"
+// A primeira que combinar responde: "cancelar meu plano" precisa vir antes de "plano", e "valor da comissão" antes de "valor"
 const FAQ = [
+  { chaves: ['comissão', 'indicação', 'indicações', 'afiliad', 'indicar cliente', 'indicar uma pessoa', 'indicar pessoas', 'indicar alguém', 'indicar amigo', 'indicar um amigo'],
+    resposta: 'Quem tem conta e não é da equipe da NF pode indicar clientes e receber uma parte da primeira compra de cada um: de 10% a 30%, ou de 10% a 50% para empresas parceiras. Todos começam em 10%. Confirme seu e-mail e crie o seu link na página NeuraCollaborators, no menu. A comissão é liberada depois dos 7 dias que o cliente tem para desistir, aparece nessa mesma página, e o pagamento é combinado pelo e-mail da sua conta. Outra dúvida? Toque em "Falar com a equipe".' },
   { chaves: ['cancel', 'reembolso', 'estorno', 'desistir', 'dinheiro de volta'],
     resposta: 'Abra Conta → Pedidos e pagamentos. "Cancelar assinatura" para as próximas cobranças, e o acesso continua até o fim do período pago. Até 7 dias depois da compra, "Desistir" pede o dinheiro de volta. Se preferir, toque em "Falar com a equipe".' },
   { chaves: ['confirmar e-mail', 'confirmar email', 'link de confirmação', 'e-mail de confirmação', 'email de confirmacao', 'não recebi o e-mail', 'nao recebi o email', 'nao recebi o link', 'verificar e-mail', 'verificar email'],
@@ -51,8 +53,8 @@ const FAQ = [
     resposta: 'A verificação em duas etapas é opcional, mas recomendada. Ligue em Configurações → Privacidade e segurança. Você precisa de um app autenticador grátis no celular (Google Authenticator, Microsoft Authenticator, 2FAS ou Aegis); os links estão na própria página. Guarde os códigos de recuperação que aparecem no final.' },
   { chaves: ['neuraflow'],
     resposta: 'A NeuraFlow é o sistema de automação da NeuraField. É de onde vêm os nossos produtos: NeuraBot, NeuraSheet e NeuraWave.' },
-  { chaves: ['parceiro', 'parceria', 'trabalhar', 'vaga', 'colaborar', 'colaborador'],
-    resposta: 'Que bom! Colaborador é quem ajuda de fora: divulga, indica, reporta erros e manda ideias. É só começar, e a página NeuraCollaborators, no menu, mostra como. Parceiro é a empresa que faz isso e ainda recebe benefícios da NF: o pedido é pelo formulário da página NeuraPartners. Para fazer parte da equipe, toque em "Falar com a equipe".' },
+  { chaves: ['parceiro', 'parceria', 'trabalhar', 'vaga', 'colaborar', 'colaborador', 'indicar'],
+    resposta: 'Que bom! Colaborador é quem ajuda de fora: indica, divulga, reporta erros e manda ideias. Com a conta criada e o e-mail confirmado, pegue o seu link na página NeuraCollaborators, no menu: você recebe de 10% a 30% da primeira compra de cada cliente que vier por ele. Parceiro é a empresa que faz isso com comissão de 10% a 50% e outros benefícios da NF: o pedido é pelo formulário da página NeuraPartners. Para fazer parte da equipe, toque em "Falar com a equipe".' },
   { chaves: ['neurafield', 'quem sao', 'o que e a nf', 'empresa', 'sobre voces', 'sobre a nf'],
     resposta: 'A NeuraField (NF) cria soluções com inteligência artificial e automação para simplificar o dia a dia de pessoas e empresas. Nossos produtos (NeuraBot, NeuraSheet e NeuraWave) trabalham juntos, com uma IA que lembra do seu negócio. Tecnologia inteligente. Soluções reais. Possibilidades infinitas.' },
 ];
@@ -61,7 +63,8 @@ const normalizar = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '
 
 function respostaFaq(mensagem) {
   const m = normalizar(mensagem);
-  if (/(humano|pessoa|atendente de verdade|falar com alguem)/.test(m)) {
+  // "Se eu indicar uma pessoa..." não é um pedido para falar com a equipe
+  if (/(humano|atendente de verdade|falar com (alguem|uma pessoa))/.test(m) || (m.includes('pessoa') && !/comiss|indic/.test(m))) {
     return { resposta: 'Claro! Vou passar para a nossa equipe, que responde por e-mail.', transferir: true };
   }
   const achado = FAQ.find((f) => f.chaves.some((c) => m.includes(normalizar(c))));

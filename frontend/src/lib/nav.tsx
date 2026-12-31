@@ -11,7 +11,7 @@ export const PLATFORM: NavItem[] = [
   { to: '/neuraplace', label: 'NeuraPlace', icon: ShoppingBag, sub: 'Produtos à venda' },
   { to: '/planos', label: 'Planos', icon: CreditCard, sub: 'Compare os preços' },
   { to: '/neurapartners', label: 'NeuraPartners', icon: Link2, sub: 'Seja um parceiro' },
-  { to: '/neuracollaborators', label: 'NeuraCollaborators', icon: Users, sub: 'Ajude a NF a crescer' },
+  { to: '/neuracollaborators', label: 'NeuraCollaborators', icon: Users, sub: 'Indique e receba comissão' },
   { to: '/neuramanager', label: 'NeuraManager', icon: SlidersHorizontal, sub: 'O painel do que você usa', requiresProduct: true },
 ];
 

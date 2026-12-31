@@ -15,6 +15,7 @@ const { autenticar, exigirPermissao } = require('../middlewares/auth');
 const cargos = require('../config/cargos');
 const parcerias = require('../services/parcerias.service');
 const depoimentos = require('../services/depoimentos.service');
+const indicacoes = require('../services/indicacoes.service');
 const a = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
 
@@ -34,7 +35,7 @@ router.get('/', fin, a(async (req, res) => {
   const inicio = mesesAtras(meses - 1);
   const listaMeses = Array.from({ length: meses }, (_, i) => chaveMes(mesesAtras(meses - 1 - i)));
 
-  const [clientes, produtos, receita, despesas, tickets] = await Promise.all([
+  const [clientes, produtos, receita, despesas, tickets, comissoes] = await Promise.all([
     db.query('SELECT id, nome, email, email_verificado, cargo, plano, plano_expira_em, created_at, ativo FROM users'),
     db.query(`SELECT up.user_id, p.slug FROM user_products up JOIN products p ON p.id = up.product_id
               WHERE up.status = 'ativo' AND (up.expira_em IS NULL OR up.expira_em > now())`),
@@ -43,6 +44,7 @@ router.get('/', fin, a(async (req, res) => {
               FROM orders WHERE status = 'pago' AND pago_em >= $1 GROUP BY 1`, [inicio]),
     db.query('SELECT * FROM expenses WHERE mes <= now() ORDER BY mes DESC, created_at DESC'),
     db.query(`SELECT status, count(*)::int AS n FROM support_tickets GROUP BY status`),
+    indicacoes.comoDespesas(),
   ]);
 
   // Clientes: por nível (plano efetivo) e por produto
@@ -88,9 +90,9 @@ router.get('/', fin, a(async (req, res) => {
     iaPorMes[l.mes].custoCentavos += Math.round(usd(l.creditos) * env.COTACAO_DOLAR * 100);
   }
 
-  // Despesas lançadas (recorrentes repetem todo mês a partir do mês de início)
+  // Despesas lançadas (recorrentes repetem todo mês a partir do mês de início) e comissões pagas
   const despPorMes = Object.fromEntries(listaMeses.map((m) => [m, 0]));
-  for (const d of despesas.rows) {
+  for (const d of [...despesas.rows, ...comissoes]) {
     const m0 = chaveMes(d.mes);
     for (const m of listaMeses) if ((d.recorrente && m >= m0) || m === m0) despPorMes[m] += d.valor_centavos;
   }
@@ -240,8 +242,23 @@ router.patch('/depoimentos/:id', exigirPermissao('suporte'), validar(z.object({ 
     res.json({ ok: true });
   }));
 
-// ─── Equipe: cargos (só quem tem a permissão "equipe", ou seja, o dono) ───
+// ─── Comissões de quem indica clientes ──────────────────────
+router.get('/comissoes', fin, a(async (req, res) => { res.json(await indicacoes.painel()); }));
+
+router.patch('/comissoes', fin, validar(z.object({ ids: z.array(z.string().uuid()).min(1).max(1000), paga: z.boolean() }).strict()),
+  a(async (req, res) => {
+    await indicacoes.marcar(req.body.ids, req.body.paga, req.user.id);
+    res.json({ ok: true });
+  }));
+
+// ─── Equipe: cargos e porcentagem de comissão (só quem tem a permissão "equipe", ou seja, o dono) ───
 const equipe = exigirPermissao('equipe');
+
+router.put('/comissoes/pessoas/:id', equipe, validar(z.object({ id: z.string().uuid() }), 'params'),
+  validar(z.object({ percentual: z.number().int() }).strict()), a(async (req, res) => {
+    await indicacoes.mudarPercentual(req.params.id, req.body.percentual);
+    res.json({ ok: true });
+  }));
 
 router.get('/equipe', equipe, a(async (req, res) => {
   const { rows } = await db.query(

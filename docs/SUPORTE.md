@@ -41,10 +41,15 @@ diga que vai passar para a equipe e peça o e-mail.
 
 ### Parceiros e colaboradores
 
-- Colaborador é alguém de fora da equipe, qualquer pessoa: divulga, recomenda, indica, reporta erros e manda sugestões. Não tem
-  cadastro nem pagamento. A página NeuraCollaborators, no menu, mostra como e cria o link de indicação.
-- Parceiro é uma empresa: faz tudo o que um colaborador faz e ainda recebe benefícios da NF, conforme o combinado. O pedido é pelo
-  formulário da página NeuraPartners.
+- Colaborador é alguém de fora da equipe, qualquer pessoa: indica, divulga, reporta erros e manda sugestões. Precisa de uma conta com
+  o e-mail confirmado para criar o link de indicação, na página NeuraCollaborators, no menu. Recebe de 10% a 30% de comissão.
+- Parceiro é uma empresa: faz tudo o que um colaborador faz, com comissão de 10% a 50%, e ainda recebe outros benefícios da NF,
+  conforme o combinado. O pedido é pelo formulário da página NeuraPartners.
+- A comissão é só sobre a primeira compra de cada cliente que criou a conta pelo link (em até 30 dias depois de abrir o link pela
+  primeira vez, no mesmo navegador). Todos começam em 10%, e só o dono da NF aumenta: não prometa porcentagem maior. Renovação não
+  conta.
+- Libera depois dos 7 dias que o cliente tem para desistir. O pagamento é combinado com a equipe pelo e-mail da conta: não prometa
+  data. A pessoa acompanha as vendas e os valores na mesma página do link. Dúvida sobre valor: "Falar com a equipe".
 - Quem quer fazer parte da equipe: "Falar com a equipe", no botão Ajuda. Não prometa vaga.
 
 ## Planos

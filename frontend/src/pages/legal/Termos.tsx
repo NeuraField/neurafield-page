@@ -1,5 +1,6 @@
 /** Termos de Uso da NeuraField. Dados do responsável e versão em lib/legal.ts. */
 import { Link } from 'react-router-dom';
+import { COMISSAO_MAXIMA, COMISSAO_MINIMA } from '../../components/indicacao/Comissao';
 import { Contato, PaginaLegal, Responsavel, type Secao } from '../../components/legal/PaginaLegal';
 import { config } from '../../lib/config';
 
@@ -52,8 +53,8 @@ const SECOES: Secao[] = [
       <ul>
         <li>Os preços aparecem na página de Planos antes da compra. O pagamento é processado pelo Mercado Pago; a NeuraField não recebe nem guarda
           os dados do seu cartão.</li>
-        <li>Assinaturas mensais e anuais renovam sozinhas no fim de cada período, até você cancelar. Você pode cancelar a qualquer momento em
-          <Link className="link" to="/conta/pedidos"> Pedidos e pagamentos</Link>: o plano continua até o fim do período já pago e não renova.</li>
+        <li>Assinaturas mensais e anuais renovam sozinhas no fim de cada período, até você cancelar. Você pode cancelar a qualquer momento em{' '}
+          <Link className="link" to="/conta/pedidos">Pedidos e pagamentos</Link>: o plano continua até o fim do período já pago e não renova.</li>
         <li>Você também pode pagar só um período, com Pix, boleto ou cartão. Ele não renova sozinho, e avisamos por e-mail antes de acabar.</li>
         <li>Se um pagamento de renovação falhar, o acesso continua por mais 5 dias. Depois disso o plano pausa até o pagamento ser regularizado.
           Nada do que você criou é apagado por isso.</li>
@@ -65,8 +66,8 @@ const SECOES: Secao[] = [
     id: 'arrependimento', titulo: 'Direito de arrependimento e reembolso',
     corpo: <>
       <p>Como a compra é feita pela internet, você pode desistir em até <b>7 dias</b> depois da contratação (art. 49 do Código de Defesa do
-        Consumidor) e recebe de volta o valor pago, pelo mesmo meio de pagamento. Para pedir, toque em <b>Desistir</b> na compra, em
-        <Link className="link" to="/conta/pedidos"> Pedidos e pagamentos</Link>, ou fale com a gente em <Contato />.</p>
+        Consumidor) e recebe de volta o valor pago, pelo mesmo meio de pagamento. Para pedir, toque em <b>Desistir</b> na compra, em{' '}
+        <Link className="link" to="/conta/pedidos">Pedidos e pagamentos</Link>, ou fale com a gente em <Contato />.</p>
       <p>Depois desses 7 dias, o cancelamento interrompe as próximas cobranças, mas o período já pago não é devolvido, salvo falha nossa
         que impeça o uso do serviço ou o que a lei exigir.</p>
     </>,
@@ -78,6 +79,27 @@ const SECOES: Secao[] = [
         confirmou o e-mail. O teste não pede cartão e não vira cobrança sozinho: quando acaba, a IA dos produtos pausa e nada do que você criou
         é apagado. Durante o teste a cota de uso da IA é menor que a do plano pago.</p>
       <p>Criar várias contas para repetir o teste não é permitido e pode levar ao bloqueio dessas contas.</p>
+    </>,
+  },
+  {
+    id: 'indicacao', titulo: 'Indicação e comissão',
+    corpo: <>
+      <p>Quem tem conta na NeuraField, confirmou o e-mail e não é da nossa equipe pode criar um link de indicação em{' '}
+        <Link className="link" to="/neuracollaborators">NeuraCollaborators</Link>. Ao criar o link, você aceita estas regras:</p>
+      <ul>
+        <li>A comissão é uma parte do que cada cliente pagou na <b>primeira compra</b>, quando ele cria a conta em até 30 dias depois de abrir o
+          seu link pela primeira vez, no mesmo navegador. Se ele abriu mais de um link, vale o primeiro.</li>
+        <li>Colaboradores recebem de {COMISSAO_MINIMA}% a {COMISSAO_MAXIMA.colaborador}% e parceiros, de {COMISSAO_MINIMA}% a {COMISSAO_MAXIMA.parceiro}%. Todos começam em {COMISSAO_MINIMA}%. A sua porcentagem aparece
+          junto do link e, se mudar, vale só para as vendas seguintes.</li>
+        <li>Renovações, compras seguintes, compras pelo próprio link e clientes que já compraram antes não geram comissão.</li>
+        <li>A comissão é liberada depois dos 7 dias que o cliente tem para desistir. Se o pagamento dele for devolvido ou contestado, ela é
+          cancelada, e passa a contar a próxima compra dele, se houver.</li>
+        <li>O pagamento é combinado com a nossa equipe pelo e-mail da sua conta. Menores de 18 anos recebem por meio do responsável legal.</li>
+        <li>Divulgue com a verdade: não prometa o que os produtos não fazem, não mande spam e não se apresente como funcionário da NeuraField.
+          Vendas feitas com contas falsas ou enganando clientes não geram comissão.</li>
+      </ul>
+      <p>Indicar é opcional e não cria vínculo de emprego nem sociedade com a NeuraField. Se as regras mudarem ou a comissão acabar, avisamos
+        antes, e o que você já vendeu continua valendo.</p>
     </>,
   },
   {
@@ -121,8 +143,8 @@ const SECOES: Secao[] = [
   {
     id: 'encerramento', titulo: 'Suspensão e encerramento',
     corpo: <>
-      <p>Você pode parar de usar e excluir a sua conta quando quiser, no fim da página
-        <Link className="link" to="/conta/perfil"> Minha conta</Link>, ou falando com a gente em <Contato />.</p>
+      <p>Você pode parar de usar e excluir a sua conta quando quiser, no fim da página{' '}
+        <Link className="link" to="/conta/perfil">Minha conta</Link>, ou falando com a gente em <Contato />.</p>
       <p>Podemos suspender ou encerrar uma conta que viole estes Termos, depois de avisar e dar chance de explicação, exceto em casos graves
         (fraude, risco à segurança ou a outras pessoas, ordem judicial). Planos pagos encerrados sem culpa sua têm reembolso proporcional.</p>
     </>,

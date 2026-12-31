@@ -22,6 +22,7 @@ router.use('/suporte', require('./support.routes'));
 router.use('/nf-painel', require('./painel.routes'));
 router.use('/depoimentos', require('./depoimentos.routes'));
 router.use('/notificacoes', require('./notificacoes.routes'));
+router.use('/indicacoes', require('./indicacoes.routes'));
 router.use('/interno', require('./interno.routes'));       // só a neura-api, com a chave de serviço
 
 // Tabela pública do que cada plano libera: responde na hora, sem esperar a neura-api acordar

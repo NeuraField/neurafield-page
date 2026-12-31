@@ -156,6 +156,13 @@ ninguém. Para desligar a checagem de MX: `EMAIL_CHECK_MX=false`.
   `parcerias` → aba Parceiros do painel e e-mail para `ADMIN_EMAILS`.
 - Parceiros em destaque: `PUT /nf-painel/parceiros/:id/destaque` grava logo, frase e link; `GET /parceiros` (público) mostra só
   parceria aprovada, com autorização da empresa e no ar. Aprovar não dá os produtos de graça: isso é o cargo `parceiro`, na aba Equipe.
+- Comissão de quem indica (`services/indicacoes.service.js`, tabela `comissoes`): qualquer conta de fora da equipe cria um código
+  (`POST /indicacoes` → `users.codigo_indicacao`), que vira o link `/?de=codigo` e fica em `users.origem` de quem se cadastra. O pagamento da
+  primeira compra do cliente registra a comissão na mesma transação, com a porcentagem daquele dia. As faixas estão em `cargos.js`
+  (parceiro 10% a 50%, colaborador 10% a 30%, todos começam em 10%). A situação sai do pedido: libera depois do prazo de desistência,
+  se não houver reembolso pedido nem disputa no Mercado Pago (`gateway_status = in_mediation`), e é cancelada se o dinheiro voltar. Aí a vez
+  passa para a compra seguinte do cliente que ainda vale. O site não paga: a aba Comissões marca o que foi pago, e o valor entra nas despesas
+  do mês. Conta excluída com comissão em aberto: o contato fica num chamado `comissao-<id>` do Suporte e some 30 dias depois de tudo pago.
 - As rotas de escrita exigem `autenticar` + `autorizar('admin')`. O frontend só esconde os botões; quem protege é a API.
 - Criar gera o `slug` a partir do nome (sem acento, único, inclusive entre excluídos). Renomear **mantém** o slug,
   para não quebrar links nem pedidos.
@@ -232,6 +239,8 @@ Se o valor não bater, o pedido vai para `em_analise`. Todo o processamento é i
 | NeuraManager | `GET /manager/resumo` (exige compra) | ✅ |
 | NeuraManager | `GET/PATCH /manager/produtos/:slug/config` (conta gerenciada, personalização, acessibilidade) | ✅ |
 | Catálogo | `GET /parceiros` (em destaque) | ✅ |
+| Indicação | `GET /indicacoes` (link e vendas de quem está logado), `POST /indicacoes` (cria o link) | ✅ |
+| Painel | `GET/PATCH /nf-painel/comissoes` (`financeiro`), `PUT /nf-painel/comissoes/pessoas/:id` (`equipe`) | ✅ |
 | Catálogo | `/colaboradores` | 501 |
 | Segurança | `/seguranca/2fa/*`, `/seguranca/passkeys`, `/seguranca/sessoes`, `/seguranca/exportar-dados` | 501 |
 | API Keys | `GET/POST /api-keys`, `DELETE /api-keys/:id` | 501 |

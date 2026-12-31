@@ -18,7 +18,7 @@ import type { AssinaturaConta, Pedido, Previa, Renovacao } from './pagamentos';
 import type {
   Backup, Chamado, TipoChamado, DadosPlanilha, Despesa, Escopo, ListaFontes, ListaMemorias, ListaPlanilhas, Memoria, NeuraConfig, NovaFonte,
   PainelNF, Planilha, RecursosPlano, RespostaSuporte, ResumoSeguranca, TabelaPlanos, VersaoPlanilha, Fonte,
-  Equipe, Parceria, PedidoParceria, NovoDestaque, ParceiroEmDestaque, Depoimento, DepoimentoModeracao, MeuDepoimento, NovoDepoimento, Aviso, FiltroClientes, PaginaClientes,
+  Equipe, Parceria, PedidoParceria, NovoDestaque, ParceiroEmDestaque, Depoimento, DepoimentoModeracao, MeuDepoimento, NovoDepoimento, Aviso, FiltroClientes, PaginaClientes, Indicacoes, PainelComissoes,
 } from './neura';
 
 export class ApiError extends Error {
@@ -134,6 +134,11 @@ export const api = {
     lista: () => request<ParceiroEmDestaque[]>('GET', '/parceiros'),
     solicitar: (d: PedidoParceria) => request<{ mensagem: string }>('POST', '/parceiros/solicitacoes', d),
   },
+  /** Link de indicação e comissão de quem está logado. */
+  indicacoes: {
+    minhas: () => request<Indicacoes>('GET', '/indicacoes'),
+    criarLink: () => request<Indicacoes>('POST', '/indicacoes'),
+  },
 
   usuario: {
     /** O token novo só vem quando o atual tem mais de 1 dia. */
@@ -206,6 +211,9 @@ export const api = {
     destaqueParceria: (id: string, d: NovoDestaque) => request<Parceria>('PUT', `/nf-painel/parceiros/${id}/destaque`, d),
     depoimentos: () => request<DepoimentoModeracao[]>('GET', '/nf-painel/depoimentos'),
     statusDepoimento: (id: string, status: DepoimentoModeracao['status']) => request<{ ok: boolean }>('PATCH', `/nf-painel/depoimentos/${id}`, { status }),
+    comissoes: () => request<PainelComissoes>('GET', '/nf-painel/comissoes'),
+    marcarComissoes: (ids: string[], paga: boolean) => request<{ ok: boolean }>('PATCH', '/nf-painel/comissoes', { ids, paga }),
+    percentualComissao: (id: string, percentual: number) => request<{ ok: boolean }>('PUT', `/nf-painel/comissoes/pessoas/${id}`, { percentual }),
     equipe: () => request<Equipe>('GET', '/nf-painel/equipe'),
     darCargo: (email: string, cargo: Cargo) => request<{ ok: boolean }>('PUT', '/nf-painel/equipe', { email, cargo }),
     tirarCargo: (id: string) => request<{ ok: boolean }>('DELETE', `/nf-painel/equipe/${id}`),

@@ -9,6 +9,7 @@
  */
 const db = require('../db');
 const mp = require('./mercadopago.service');
+const indicacoes = require('./indicacoes.service');
 
 const CATEGORIAS = ['ia', 'infraestrutura', 'ferramentas', 'marketing', 'pessoas', 'impostos', 'outros'];
 
@@ -157,7 +158,7 @@ async function montar(nMeses) {
   const meses = ultimosMeses(nMeses);
   const inicio = `${meses[0]}-01`;
 
-  const [itens, cadastros, pedidos, despesas, assinaturas, logins] = await Promise.all([
+  const [itens, cadastros, pedidos, despesas, assinaturas, logins, comissoes] = await Promise.all([
     db.query(`
       SELECT o.user_id, o.pago_em, o.id AS order_id, o.total_centavos AS order_total,
              sum(oi.preco_unit_centavos * oi.quantidade) OVER (PARTITION BY o.id) AS itens_total,
@@ -185,6 +186,7 @@ async function montar(nMeses) {
     db.query(`SELECT count(*) FILTER (WHERE ultimo_login_em > now() - interval '30 days')::int AS d30,
                      count(*) FILTER (WHERE ultimo_login_em > now() - interval '7 days')::int AS d7,
                      count(*)::int AS total FROM users WHERE ativo`),
+    indicacoes.comoDespesas(),
   ]);
 
   const usuarios = calcularUsuarios(itens.rows, meses, cadastros.rows);
@@ -218,7 +220,7 @@ async function montar(nMeses) {
     },
     financeiro: {
       checkout,
-      despesasPorCategoria: despesasPorCategoria(despesas.rows, meses),
+      despesasPorCategoria: despesasPorCategoria([...despesas.rows, ...comissoes], meses),   // comissão paga entra em Marketing
       mercadoPago: await recebimentosMercadoPago(meses),
     },
   };

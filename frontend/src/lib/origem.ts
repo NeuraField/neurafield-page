@@ -1,9 +1,12 @@
 /**
- * Link de indicação: quem do time (ou qual cliente) trouxe a pessoa. Ex.: https://neurafield.com.br/?de=ana
- * O nome fica guardado neste navegador por 30 dias e vai junto no cadastro; aparece no Painel NF, em Clientes.
+ * Link de indicação: quem trouxe a pessoa. Parceiros e colaboradores usam o código da conta deles (?de=ana-7k2m), que
+ * gera comissão; o time pode usar só o nome (?de=ana). Fica guardado neste navegador por 30 dias e vai junto no
+ * cadastro; aparece no Painel da NF, em Clientes.
  */
 const CHAVE = 'nf_origem';
 const TRINTA_DIAS = 30 * 86_400_000;
+
+export const linkDeIndicacao = (codigo: string) => `https://neurafield.com.br/?de=${codigo}`;
 
 /** Guarda o `?de=` do endereço. O primeiro link vale: abrir outro depois não tira a venda de quem trouxe. */
 export function guardarOrigem() {

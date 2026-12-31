@@ -123,6 +123,27 @@ export interface MembroEquipe { id: string; nome: string; email: string; cargo: 
 export interface CargoInfo { id: Cargo; nome: string; descricao: string; permissoes: Permissao[]; atribuivel: boolean }
 export interface Equipe { membros: MembroEquipe[]; cargos: CargoInfo[]; permissoes: Record<Permissao, string> }
 
+/**
+ * Comissão de quem indica clientes. Situação: no prazo de desistência ou com reembolso em aberto (aguardando), a pagar,
+ * paga, cancelada (o cliente recebeu o dinheiro de volta) ou devolvida (idem, mas a comissão já tinha sido paga).
+ * Valores em centavos.
+ */
+export interface VendaIndicada {
+  id: string; em: string; itens: string; base: number; percentual: number; valor: number;
+  situacao: 'aguardando' | 'a_pagar' | 'paga' | 'cancelada' | 'devolvida'; liberaEm: string; pagaEm: string | null;
+}
+export interface TotaisComissao { aguardando: number; a_pagar: number; paga: number }
+export type PapelIndicacao = 'parceiro' | 'colaborador' | 'equipe';
+export interface Indicacoes {
+  papel: PapelIndicacao; percentual: number | null; codigo: string | null; cadastros: number; totais: TotaisComissao; vendas: VendaIndicada[];
+}
+/** Uma pessoa na aba Comissões do painel. `ativa: false` = excluiu a conta (sem e-mail). */
+export interface PessoaIndica extends TotaisComissao {
+  id: string; nome: string; email: string | null; emailConfirmado: boolean; ativa: boolean; papel: PapelIndicacao; codigo: string | null;
+  percentual: number | null; faixa: { min: number; max: number } | null; cadastros: number; vendas: number; idsAPagar: string[];
+}
+export interface PainelComissoes { pessoas: PessoaIndica[]; vendas: (VendaIndicada & { quem: string; cliente: string; clienteEmail: string | null })[] }
+
 /** Depoimentos de clientes (página inicial e aba do painel). */
 export interface Depoimento { id: string; nomeExibido: string; detalhe: string | null; nota: number; texto: string; em: string }
 export interface MeuDepoimento { nomeExibido: string; detalhe: string | null; nota: number; texto: string; status: 'pendente' | 'aprovado' | 'recusado'; atualizadoEm: string }

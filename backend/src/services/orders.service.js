@@ -14,6 +14,7 @@
  *   - se um aviso se perder, `conferirAssinatura` lê tudo de novo no MP (tela do checkout e cobranca.service, todo dia).
  * Compra por período (renovacao 'avulsa'): o mesmo item, pago com Pix, boleto ou cartão, sem renovar sozinho.
  * Desconto de primeira compra (DESCONTO_PRIMEIRA_COMPRA %): só para quem nunca teve um pedido pago, só na 1ª cobrança.
+ * Comissão de quem indicou (indicacoes.service): registrada junto com o pagamento da primeira compra do cliente.
  */
 const db = require('../db');
 const env = require('../config/env');
@@ -22,6 +23,7 @@ const mp = require('./mercadopago.service');
 const ativacao = require('./ativacao.service');
 const acesso = require('./acesso.service');
 const beneficios = require('./beneficios.service');
+const indicacoes = require('./indicacoes.service');
 const avisos = require('./avisosPagamento.service');
 const users = require('../repositories/users.repo');
 
@@ -310,8 +312,13 @@ async function aplicarPagamento(pagamento) {
       && pedido.gateway_payment_id && pedido.gateway_payment_id !== pagamento.id) return pedido;
     // O cartão foi trocado: a recusa do cartão antigo, repetida, não vale para o novo
     if (novoStatus === 'recusado' && pedido.gateway_payment_id === pagamento.id && /^assinatura_/.test(pedido.gateway_status)) return pedido;
-    // Um pedido já pago só muda para reembolsado
-    if (pedido.status === 'pago' && novoStatus !== 'reembolsado') return pedido;
+    // Um pedido já pago só muda para reembolsado. Disputa aberta no Mercado Pago não tira o acesso, mas fica anotada: segura a comissão
+    if (pedido.status === 'pago' && novoStatus !== 'reembolsado') {
+      if (['in_mediation', 'approved'].includes(pagamento.status) && pedido.gateway_status !== pagamento.status) {
+        await tx.query('UPDATE orders SET gateway_status = $2 WHERE id = $1', [pedido.id, pagamento.status]);
+      }
+      return pedido;
+    }
     if (pedido.status === novoStatus && (novoStatus !== 'recusado' || pedido.gateway_payment_id === pagamento.id)) return pedido;
 
     if (novoStatus === 'pago' && (pagamento.valorCentavos !== pedido.total_centavos || pagamento.moeda !== pedido.moeda)) {
@@ -346,6 +353,20 @@ const itensDoPedido = async (q, pedidoIds) => (await q.query(
      LEFT JOIN plans pl ON pl.id = oi.plan_id LEFT JOIN products pr ON pr.id = oi.product_id
    WHERE oi.order_id = ANY($1::uuid[])`, [[pedidoIds].flat()])).rows;
 
+/** Comissão de quem trouxe o cliente. Um erro aqui volta só até o SAVEPOINT: nunca desfaz o pagamento nem o reembolso. */
+async function acertarComissao(tx, pedido, acertar) {
+  await tx.query('SAVEPOINT comissao');
+  try {
+    await acertar(tx, pedido, limiteDesistencia);
+    await tx.query('RELEASE SAVEPOINT comissao');
+    return [];
+  } catch (err) {
+    await tx.query('ROLLBACK TO SAVEPOINT comissao');
+    return [() => avisos.alertarEquipe(`comissao:${pedido.status}:${pedido.id}`, 'comissão não registrada',
+      `O ${pedido.status === 'pago' ? 'pagamento' : 'reembolso'} do pedido #${pedido.id.slice(0, 8)} deu certo, mas o site não conseguiu registrar a comissão de quem indicou (${err.message}). Se o cliente veio por um link de indicação, acerte essa comissão à parte.`)];
+  }
+}
+
 /** Pedido pago: libera o que foi comprado e aposenta as assinaturas que ele substitui. Devolve o que fazer após o commit. */
 async function aoPagar(tx, pedido) {
   const itens = await itensDoPedido(tx, pedido.id);
@@ -354,11 +375,12 @@ async function aoPagar(tx, pedido) {
     // A conta informada na compra passa a ser a conta gerenciada pelo produto no NeuraManager
     if (i.ativacao) await ativacao.salvar(tx, pedido.user_id, i.slug, i.ativacao);
   }
+  const { rows: [sub] } = await tx.query('SELECT * FROM subscriptions WHERE id = $1', [pedido.subscription_id]);
+  const renovacao = Boolean(sub) && sub.pedido_inicial_id !== pedido.id;
+  const comissao = renovacao ? [] : await acertarComissao(tx, pedido, indicacoes.registrarVenda);   // antes de marcar que a pessoa já comprou
   const { rows: [conta] } = await tx.query('SELECT email, ativo FROM users WHERE id = $1', [pedido.user_id]);
   if (conta.ativo) await beneficios.registrar(conta.email, 'desconto', tx);
-
-  const { rows: [sub] } = await tx.query('SELECT * FROM subscriptions WHERE id = $1', [pedido.subscription_id]);
-  if (sub && sub.pedido_inicial_id !== pedido.id) return [];   // renovação: não troca nada nem manda comprovante de contratação
+  if (renovacao) return [];   // não troca nada nem manda comprovante de contratação
 
   // 1ª cobrança que só passou depois de a assinatura ser cancelada: soma o tempo pago, mas não derruba a que a pessoa usa
   const antigas = sub?.status === 'cancelada' ? [] : await assinaturasCobertas(tx, pedido.user_id, itens, pedido.subscription_id);
@@ -368,6 +390,7 @@ async function aoPagar(tx, pedido) {
   await tx.query(`UPDATE orders SET status = 'cancelado' WHERE id = ANY($1::uuid[]) AND pago_em IS NULL AND status IN ('pendente', 'recusado')`,
     [antigas.map((s) => s.pedido_inicial_id)]);
   return [
+    ...comissao,
     ...antigas.map((s) => () => cancelarNoGateway(s)),
     () => avisarCompra(pedido, itens, sub, antigas.filter((s) => s.pago_inicial).map((s) => semMarca(s.descricao))),
   ];
@@ -379,8 +402,10 @@ async function aoReembolsar(tx, pedido) {
     `UPDATE subscriptions SET status = 'cancelada', cancelada_em = COALESCE(cancelada_em, now()), updated_at = now()
      WHERE id = $1 RETURNING *`, [pedido.subscription_id]);
   if (pedido.pago_em) await acesso.atualizar(tx, pedido, { exato: true });
+  const comissao = await acertarComissao(tx, pedido, indicacoes.passarAdiante);
   const itens = await itensDoPedido(tx, pedido.id);
   return [
+    ...comissao,
     ...(sub && !sub.gateway_cancelada_em ? [() => cancelarNoGateway(sub)] : []),
     () => avisos.paraCliente(`reembolso:${pedido.id}`, pedido.user_id, (u) => avisos.email.enviarReembolso(u, {
       descricao: itens.map((i) => i.descricao).join(', '), valor: pedido.total_centavos, assinatura: Boolean(sub) })),

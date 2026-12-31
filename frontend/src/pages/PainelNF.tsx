@@ -1,12 +1,13 @@
 /**
  * Painel interno da NeuraField (só a equipe, por cargo; em produção exige verificação em duas etapas).
- * Abas: Visão geral (financeiro), Clientes (quem está em teste vem primeiro), Suporte, Depoimentos, Parceiros e Equipe (só o dono).
+ * Abas: Visão geral (financeiro), Clientes (quem está em teste vem primeiro), Suporte, Depoimentos, Parceiros, Comissões e Equipe (só o dono).
  * Clientes por plano e produto, receita x despesas x custo de IA mês a mês, consumo de IA, maiores consumidores,
  * despesas lançadas à mão e chamados que o bot de suporte passou para a equipe.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Mail, Phone, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
+import { PainelComissoes } from '../components/indicacao/PainelComissoes';
 import { Button } from '../components/ui/Button';
 import { ChipGroup } from '../components/ui/ChipGroup';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -30,10 +31,11 @@ const lerCentavos = (v: string) => {
 };
 const nomeMes = (m: string) => { const [a, mm] = m.split('-'); return `${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(mm) - 1]}/${a.slice(2)}`; };
 
-type Aba = 'visao' | 'clientes' | 'suporte' | 'depoimentos' | 'parceiros' | 'equipe';
+type Aba = 'visao' | 'clientes' | 'suporte' | 'depoimentos' | 'parceiros' | 'comissoes' | 'equipe';
 /** Abas do painel e a permissão que cada uma pede (o backend confere de novo em cada rota). */
 const ABAS: [Aba, string, Permissao][] = [
-  ['visao', 'Visão geral', 'financeiro'], ['clientes', 'Clientes', 'usuarios'], ['suporte', 'Suporte', 'suporte'], ['depoimentos', 'Depoimentos', 'suporte'], ['parceiros', 'Parceiros', 'parceiros'], ['equipe', 'Equipe', 'equipe'],
+  ['visao', 'Visão geral', 'financeiro'], ['clientes', 'Clientes', 'usuarios'], ['suporte', 'Suporte', 'suporte'], ['depoimentos', 'Depoimentos', 'suporte'], ['parceiros', 'Parceiros', 'parceiros'],
+  ['comissoes', 'Comissões', 'financeiro'], ['equipe', 'Equipe', 'equipe'],
 ];
 
 export default function PainelNF() {
@@ -82,6 +84,7 @@ export default function PainelNF() {
         {atual === 'suporte' && <Chamados onMudou={() => podeVisao && carregar()} />}
         {atual === 'depoimentos' && <ModerarDepoimentos />}
         {atual === 'parceiros' && <Parcerias />}
+        {atual === 'comissoes' && <PainelComissoes mudaPercentual={perms.includes('equipe')} onMudou={carregar} />}
         {atual === 'equipe' && <EquipeNF />}
       </div>
     </>
@@ -312,8 +315,8 @@ function Clientes() {
       <h2>Clientes</h2>
       <p className="card-text" style={{ margin: 0 }}>Quem está em teste aparece primeiro, começando por quem acaba antes. Escreva um a um, sobre a conta
         ou o teste da pessoa: esta lista não é para propaganda.</p>
-      <p className="card-text" style={{ margin: 0 }}><strong>Link de indicação:</strong> cada pessoa do time divulga <code>neurafield.com.br/?de=nome</code> com
-        o próprio nome (letras sem acento e números). Quem se cadastra por ele aparece aqui: busque pelo nome.</p>
+      <p className="card-text" style={{ margin: 0 }}><strong>Quem indicou:</strong> parceiros e colaboradores têm um link com código, que gera comissão (aba Comissões).
+        Quem é do time divulga <code>neurafield.com.br/?de=nome</code>, com o próprio nome sem acento: não gera comissão, mas aparece aqui.</p>
       <form className="row" style={{ alignItems: 'flex-end' }} role="search"
         onSubmit={(e) => { e.preventDefault(); setQ((x) => ({ ...x, busca: texto.trim(), pagina: 1 })); }}>
         <div className="field" style={{ flex: '2 1 220px' }}><label htmlFor="cl-busca">Nome, e-mail ou quem indicou</label>
@@ -421,7 +424,7 @@ function Parcerias() {
     <div className="panel">
       <h2>Pedidos de parceria</h2>
       <p className="card-text" style={{ margin: 0 }}>Vêm do formulário do NeuraPartners. Responda pelo e-mail ou telefone da empresa e mude o status para a equipe saber.
-        Aprovar não mostra a empresa no site nem libera os produtos: o destaque é preenchido no pedido aprovado, e os produtos vêm do cargo Parceiro, na aba Equipe.</p>
+        Aprovar não mostra a empresa no site nem libera os produtos: o destaque é preenchido no pedido aprovado, e os produtos e a comissão de parceiro vêm do cargo Parceiro, na aba Equipe.</p>
       {!lista && <div className="skeleton" style={{ height: 80 }} />}
       {lista && !lista.length && <p className="card-text">Nenhum pedido ainda.</p>}
       <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -571,7 +574,7 @@ function EquipeNF() {
     catch (err) { toast((err as Error).message, 'error'); } finally { setSalvando(false); }
   };
   const tirar = async (id: string, nome: string) => {
-    if (!confirm(`Tirar ${nome} da equipe? A conta continua existindo, mas perde o acesso ao painel e os produtos grátis.`)) return;
+    if (!confirm(`Tirar ${nome} da equipe? A conta continua existindo, mas perde o acesso ao painel, os produtos grátis e a comissão de parceiro.`)) return;
     try { await api.painel.tirarCargo(id); carregar(); } catch (err) { toast((err as Error).message, 'error'); }
   };
   const atribuiveis = e?.cargos.filter((c) => c.atribuivel) || [];
@@ -581,7 +584,7 @@ function EquipeNF() {
       <div className="panel">
         <h2>Equipe, parceiros e colaboradores</h2>
         <p className="card-text" style={{ margin: 0 }}>Equipe (admin, suporte, membro) é quem está dentro da NF. Parceiros e colaboradores são de fora.
-          Equipe e parceiros usam os três produtos de graça (nível Core); colaboradores, só a NeuraWave, para divulgar. A pessoa precisa ter criado a conta antes. Quem abre o painel precisa ligar a verificação em duas etapas.</p>
+          Equipe e parceiros usam os três produtos de graça (nível Core); colaboradores, só a NeuraWave, para divulgar. A comissão dos dois fica na aba Comissões. A pessoa precisa ter criado a conta antes. Quem abre o painel precisa ligar a verificação em duas etapas.</p>
         <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(ev: FormEvent) => { ev.preventDefault(); dar(novo.email.trim(), novo.cargo); }}>
           <div className="field" style={{ flex: '2 1 240px' }}><label htmlFor="eq-email">E-mail da conta</label>
             <input id="eq-email" className="input" type="email" required value={novo.email} onChange={(ev) => setNovo({ ...novo, email: ev.target.value })} placeholder="pessoa@email.com" /></div>
