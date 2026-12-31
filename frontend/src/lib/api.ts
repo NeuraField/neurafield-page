@@ -18,7 +18,7 @@ import type { AssinaturaConta, Pedido, Previa, Renovacao } from './pagamentos';
 import type {
   Backup, Chamado, TipoChamado, DadosPlanilha, Despesa, Escopo, ListaFontes, ListaMemorias, ListaPlanilhas, Memoria, NeuraConfig, NovaFonte,
   PainelNF, Planilha, RecursosPlano, RespostaSuporte, ResumoSeguranca, TabelaPlanos, VersaoPlanilha, Fonte,
-  Equipe, Parceria, PedidoParceria, Depoimento, DepoimentoModeracao, MeuDepoimento, NovoDepoimento, Aviso, FiltroClientes, PaginaClientes,
+  Equipe, Parceria, PedidoParceria, NovoDestaque, ParceiroEmDestaque, Depoimento, DepoimentoModeracao, MeuDepoimento, NovoDepoimento, Aviso, FiltroClientes, PaginaClientes,
 } from './neura';
 
 export class ApiError extends Error {
@@ -131,6 +131,7 @@ export const api = {
     apagar: () => request<{ removido: boolean }>('DELETE', '/depoimentos/meu'),
   },
   parceiros: {
+    lista: () => request<ParceiroEmDestaque[]>('GET', '/parceiros'),
     solicitar: (d: PedidoParceria) => request<{ mensagem: string }>('POST', '/parceiros/solicitacoes', d),
   },
 
@@ -202,6 +203,7 @@ export const api = {
     statusChamado: (id: string, status: Chamado['status']) => request<{ ok: boolean }>('PATCH', `/nf-painel/suporte/${id}`, { status }),
     parcerias: () => request<Parceria[]>('GET', '/nf-painel/parceiros'),
     statusParceria: (id: string, status: Parceria['status']) => request<{ ok: boolean }>('PATCH', `/nf-painel/parceiros/${id}`, { status }),
+    destaqueParceria: (id: string, d: NovoDestaque) => request<Parceria>('PUT', `/nf-painel/parceiros/${id}/destaque`, d),
     depoimentos: () => request<DepoimentoModeracao[]>('GET', '/nf-painel/depoimentos'),
     statusDepoimento: (id: string, status: DepoimentoModeracao['status']) => request<{ ok: boolean }>('PATCH', `/nf-painel/depoimentos/${id}`, { status }),
     equipe: () => request<Equipe>('GET', '/nf-painel/equipe'),

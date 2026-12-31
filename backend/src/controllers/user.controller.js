@@ -9,6 +9,7 @@ const tokenService = require('../services/token.service');
 const verificacao = require('../services/verificacao.service');
 const cargos = require('../config/cargos');
 const AppError = require('../utils/AppError');
+const { imagemValida } = require('../utils/imagem');
 
 const publico = async (u) => users.toPublic(u, await users.productSlugs(u.id));
 
@@ -42,14 +43,8 @@ exports.atualizarPerfil = async (req, res) => {
   res.json({ usuario: await publico(atualizado) });
 };
 
-// Confere os primeiros bytes: o texto diz "image/png", mas o conteúdo tem que ser mesmo uma imagem.
-const ASSINATURAS = { jpeg: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
-  png: (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
-  webp: (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP' };
-
 exports.salvarFoto = async (req, res) => {
-  const [, tipo, base64] = req.body.foto.match(/^data:image\/(\w+);base64,(.+)$/);
-  if (!ASSINATURAS[tipo](Buffer.from(base64.slice(0, 32), 'base64'))) throw new AppError('Este arquivo não é uma imagem válida.', 422);
+  if (!imagemValida(req.body.foto)) throw new AppError('Este arquivo não é uma imagem válida.', 422);
   res.json({ usuario: await publico(await users.updateFoto(req.user.id, req.body.foto)) });
 };
 

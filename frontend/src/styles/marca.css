@@ -288,6 +288,14 @@
 .seg-grid.seg-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1080px) { .seg-grid.seg-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .seg-grid.seg-4 { grid-template-columns: minmax(0, 1fr); } }
+/* NeuraPartners: parceiros em destaque */
+.parceiros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.parceiro { display: flex; align-items: flex-start; gap: 18px; padding: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-surface); }
+.parceiro > div { min-width: 0; overflow-wrap: anywhere; }
+.parceiro-logo { width: 72px; height: 72px; flex: none; display: grid; place-items: center; border-radius: 12px; background: #fff; color: #1b1b1f;
+  object-fit: contain; font-size: 22px; font-weight: 600; }
+.parceiro h3 { font-size: 17px; font-weight: 600; }
+.parceiro p { margin: 4px 0 8px; font-size: 14.5px; line-height: 1.55; color: var(--text-muted); }
 .pag-topo-centro { flex-direction: column; align-items: center; text-align: center; }
 .pag-topo-centro .sec-head { align-items: center; margin-inline: auto; }
 .plans { gap: 20px; }

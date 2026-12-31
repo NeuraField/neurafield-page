@@ -25,7 +25,10 @@ router.post('/planos', ...admin, validar(s.planoNovo), a(c.criarPlano));
 router.patch('/planos/:slug', ...admin, porSlug, validar(s.planoEdicao), a(c.editarPlano));
 router.delete('/planos/:slug', ...admin, porSlug, a(c.excluirPlano));
 
-router.get('/parceiros', todo('Parceiros'));
+// Parceiros em destaque no NeuraPartners (só os aprovados que autorizaram aparecer)
+router.get('/parceiros', a(async (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300').json(await parcerias.emDestaque());
+}));
 // Formulário do NeuraPartners (público, com limite de envios por IP)
 router.post('/parceiros/solicitacoes', limite.auth, validar(s.parceria), a(async (req, res) => {
   await parcerias.criar(req.body);

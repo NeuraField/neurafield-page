@@ -107,7 +107,12 @@ export interface Parceria {
   id: string; nome: string; empresa: string; porte: PortePartner; sobre: string; motivo: string; oferece: string; recebe: string;
   email: string; telefone: string; redeSocial: string | null; maisSobre: string | null;
   status: 'nova' | 'conversando' | 'aprovada' | 'recusada'; criadoEm: string; atualizadoEm: string;
+  /** O que aparece da empresa no NeuraPartners. */
+  destaque: { nome: string | null; frase: string | null; site: string | null; logo: string | null; autorizado: boolean; noAr: boolean };
 }
+/** `logo`: imagem nova, null para tirar, ausente para manter. */
+export interface NovoDestaque { nome: string; frase: string; site: string | null; logo?: string | null; autorizado: boolean; noAr: boolean }
+export interface ParceiroEmDestaque { id: string; nome: string; frase: string; site: string | null; logo: string | null }
 export interface PedidoParceria {
   nome: string; empresa: string; porte: PortePartner | ''; sobre: string; motivo: string; oferece: string; recebe: string;
   email: string; telefone: string; redeSocial?: string; maisSobre?: string; website?: string;

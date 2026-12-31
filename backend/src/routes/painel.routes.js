@@ -10,6 +10,7 @@ const users = require('../repositories/users.repo');
 const neuraflow = require('../services/neuraflow.service');
 const metricas = require('../services/metricas.service');
 const validar = require('../middlewares/validate');
+const s = require('../validators/schemas');
 const { autenticar, exigirPermissao } = require('../middlewares/auth');
 const cargos = require('../config/cargos');
 const parcerias = require('../services/parcerias.service');
@@ -220,6 +221,12 @@ router.patch('/parceiros/:id', exigirPermissao('parceiros'), validar(z.object({ 
   validar(z.object({ status: z.enum(parcerias.STATUS) })), a(async (req, res) => {
     if (!(await parcerias.mudarStatus(req.params.id, req.body.status))) throw new AppError('Pedido não encontrado.', 404);
     res.json({ ok: true });
+  }));
+
+// O que aparece da empresa no NeuraPartners (logo, frase e link) e se está no ar
+router.put('/parceiros/:id/destaque', exigirPermissao('parceiros'), validar(z.object({ id: z.string().uuid() }), 'params'),
+  validar(s.destaqueParceiro), a(async (req, res) => {
+    res.json(await parcerias.salvarDestaque(req.params.id, req.body));
   }));
 
 // ─── Depoimentos (aprovar antes de aparecer no site) ─────────

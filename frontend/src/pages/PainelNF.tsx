@@ -420,7 +420,8 @@ function Parcerias() {
   return (
     <div className="panel">
       <h2>Pedidos de parceria</h2>
-      <p className="card-text" style={{ margin: 0 }}>Vêm do formulário do NeuraPartners. Responda pelo e-mail ou telefone da empresa e mude o status para a equipe saber.</p>
+      <p className="card-text" style={{ margin: 0 }}>Vêm do formulário do NeuraPartners. Responda pelo e-mail ou telefone da empresa e mude o status para a equipe saber.
+        Aprovar não mostra a empresa no site nem libera os produtos: o destaque é preenchido no pedido aprovado, e os produtos vêm do cargo Parceiro, na aba Equipe.</p>
       {!lista && <div className="skeleton" style={{ height: 80 }} />}
       {lista && !lista.length && <p className="card-text">Nenhum pedido ainda.</p>}
       <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -440,6 +441,7 @@ function Parcerias() {
                 {campo('Sobre a empresa', x.sobre)}{campo('Por que quer ser parceira', x.motivo)}
                 {campo('O que oferece à NF', x.oferece)}{campo('O que quer receber', x.recebe)}{campo('Mais sobre a empresa', x.maisSobre)}
               </dl>
+              {x.status === 'aprovada' && <DestaqueParceiro x={x} onSalvo={carregar} />}
             </div>
             <select className="input" style={{ width: 'auto' }} value={x.status} aria-label={`Status do pedido de ${x.empresa}`}
               onChange={(e) => mudar(x, e.target.value as Parceria['status'])}>
@@ -449,6 +451,68 @@ function Parcerias() {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Logo inteiro (sem cortar) num quadrado branco de 256 px. */
+async function prepararLogo(arquivo: File): Promise<string> {
+  const img = await createImageBitmap(arquivo).catch(() => { throw new Error('Não foi possível abrir essa imagem.'); });
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Seu navegador não conseguiu preparar o logo.');
+  const escala = 232 / Math.max(img.width, img.height);
+  const [w, h] = [img.width * escala, img.height * escala];
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 256, 256);
+  ctx.drawImage(img, (256 - w) / 2, (256 - h) / 2, w, h);
+  img.close();
+  return canvas.toDataURL('image/jpeg', 0.9);
+}
+
+/** O que aparece da empresa no NeuraPartners. Só vai ao ar com a autorização dela. */
+function DestaqueParceiro({ x, onSalvo }: { x: Parceria; onSalvo: () => void }) {
+  const toast = useToast();
+  const [f, setF] = useState({ nome: x.destaque.nome || x.empresa.slice(0, 80), frase: x.destaque.frase || '', site: x.destaque.site || '',
+    autorizado: x.destaque.autorizado, noAr: x.destaque.noAr });
+  const [logo, setLogo] = useState<string | null | undefined>(undefined);   // undefined = não mexeu
+  const [salvando, setSalvando] = useState(false);
+  const atual = logo === undefined ? x.destaque.logo : logo;
+  const id = `d-${x.id}`;
+  const salvar = async (e: FormEvent) => {
+    e.preventDefault(); setSalvando(true);
+    const site = f.site.trim();
+    try {
+      await api.painel.destaqueParceria(x.id, { ...f, site: site ? (/^[a-z]+:/i.test(site) ? site.replace(/^http:/i, 'https:') : `https://${site}`) : null, logo });
+      toast(f.noAr ? 'Pronto, a empresa aparece no NeuraPartners em até 5 minutos.' : 'Salvo. A empresa não aparece no site.', 'success');
+      setLogo(undefined); onSalvo();
+    } catch (err) { toast((err as Error).message, 'error'); } finally { setSalvando(false); }
+  };
+  return (
+    <details style={{ marginTop: 14 }}>
+      <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Destaque no site: {x.destaque.noAr ? 'no ar' : 'fora do ar'}</summary>
+      <form onSubmit={salvar} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
+        <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+          {atual && <img src={atual} alt="Logo da empresa" width={64} height={64} style={{ borderRadius: 12, background: '#fff', objectFit: 'contain' }} />}
+          <label className="btn btn-ghost btn-sm" htmlFor={`${id}-logo`}>{atual ? 'Trocar logo' : 'Enviar logo'}</label>
+          <input id={`${id}-logo`} type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={(e) => {
+            const a = e.target.files?.[0]; e.target.value = '';
+            if (a) prepararLogo(a).then(setLogo).catch((err) => toast((err as Error).message, 'error'));
+          }} />
+          {atual && <Button size="sm" variant="ghost" onClick={() => setLogo(null)}>Tirar logo</Button>}
+        </div>
+        <div className="field"><label htmlFor={`${id}-nome`}>Nome no site</label>
+          <input id={`${id}-nome`} className="input" required minLength={2} maxLength={80} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></div>
+        <div className="field"><label htmlFor={`${id}-frase`}>Frase sobre a empresa</label>
+          <input id={`${id}-frase`} className="input" required minLength={10} maxLength={160} placeholder="O que ela faz e para quem" value={f.frase} onChange={(e) => setF({ ...f, frase: e.target.value })} /></div>
+        <div className="field"><label htmlFor={`${id}-site`}>Site ou Instagram <span className="card-text">(opcional)</span></label>
+          <input id={`${id}-site`} className="input" maxLength={290} placeholder="empresa.com.br" value={f.site} onChange={(e) => setF({ ...f, site: e.target.value })} /></div>
+        <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={f.autorizado}
+          onChange={(e) => setF({ ...f, autorizado: e.target.checked, noAr: e.target.checked && f.noAr })} />A empresa autorizou mostrar o nome e o logo</label>
+        <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={f.noAr} disabled={!f.autorizado}
+          onChange={(e) => setF({ ...f, noAr: e.target.checked })} />Mostrar no NeuraPartners</label>
+        <div><Button type="submit" size="sm" loading={salvando}>Salvar destaque</Button></div>
+      </form>
+    </details>
   );
 }
 

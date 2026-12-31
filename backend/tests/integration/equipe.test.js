@@ -146,6 +146,37 @@ test('pedido de parceria: valida, grava e aparece no painel para quem tem a perm
   assert.equal((await t.api('PATCH', `/nf-painel/parceiros/${p.id}`, { token: dono.token, body: { status: 'sumiu' } })).status, 400);
 });
 
+test('parceiro em destaque: só aprovado e com autorização, sem vazar o contato', async () => {
+  const logo = `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]).toString('base64')}`;
+  const ficha = { nome: 'Loja Exemplo', frase: 'Roupas para o dia a dia, na loja e online.', site: 'https://loja.example.com', logo, autorizado: true, noAr: true };
+  const noSite = async () => (await t.api('GET', '/parceiros')).data;
+  const { id } = (await t.api('GET', '/nf-painel/parceiros', { token: dono.token })).data.find((x) => x.empresa === 'Loja Exemplo');
+  const salvar = (body, token = dono.token) => t.api('PUT', `/nf-painel/parceiros/${id}/destaque`, { token, body });
+  const status = (st) => t.api('PATCH', `/nf-painel/parceiros/${id}`, { token: dono.token, body: { status: st } });
+
+  assert.deepEqual(await noSite(), []);
+  assert.equal((await salvar(ficha)).status, 409, 'ainda não foi aprovada');
+  assert.equal((await status('aprovada')).status, 200);
+  assert.deepEqual(await noSite(), [], 'aprovar não põe no site sozinho');
+
+  assert.equal((await salvar({ ...ficha, autorizado: false })).status, 400, 'sem autorização não vai ao ar');
+  assert.equal((await salvar({ ...ficha, site: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await salvar({ ...ficha, logo: 'data:image/png;base64,PHN2Zz4=' })).status, 422, 'não é PNG de verdade');
+  const comum = await conta('curioso@example.com');
+  assert.equal((await salvar(ficha, comum.token)).status, 403);
+
+  let r = await salvar(ficha);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(await noSite(), [{ id, nome: ficha.nome, frase: ficha.frase, site: ficha.site, logo }], 'nem e-mail nem telefone');
+
+  r = await salvar({ ...ficha, logo: undefined, frase: 'Outra frase sobre a loja.' });
+  assert.equal(r.data.destaque.logo, logo, 'sem mandar logo, o atual fica');
+  await status('recusada');
+  assert.deepEqual(await noSite(), [], 'deixou de ser parceira, sai do site');
+  assert.equal((await status('aprovada')).status, 200);
+  assert.deepEqual(await noSite(), [], 'e não volta sozinha');
+});
+
 test('parceiro: três produtos de graça sem painel; colaborador: só a NeuraWave (Essencial)', async () => {
   const par = await conta('parceiro@example.com');
   await darCargo('parceiro@example.com', 'parceiro');

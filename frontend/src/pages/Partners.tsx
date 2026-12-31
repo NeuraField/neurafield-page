@@ -1,5 +1,5 @@
 /** NeuraPartners: o que a parceria oferece, como funciona e o formulário. Mesmo estilo da NeuraHub. */
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, BookOpen, Cpu, Handshake, Send, Server } from 'lucide-react';
 import { Button } from '../components/ui/Button';
@@ -8,7 +8,8 @@ import { useSound } from '../context/SoundContext';
 import { useToast } from '../context/ToastContext';
 import { SOBRE } from '../lib/sobre';
 import { api } from '../lib/api';
-import type { PedidoParceria } from '../lib/neura';
+import { initials } from '../lib/format';
+import type { ParceiroEmDestaque, PedidoParceria } from '../lib/neura';
 
 const PORTES = [['mei', 'MEI'], ['micro', 'Microempresa'], ['pequena', 'Pequena empresa'], ['media', 'Média empresa'], ['grande', 'Grande empresa']] as const;
 const VAZIO: PedidoParceria = {
@@ -27,6 +28,9 @@ export default function Partners() {
   const toast = useToast();
   const { play } = useSound();
   const [enviando, setEnviando] = useState(false);
+  // Sem parceiros (ou com o servidor fora do ar) a seção nem aparece
+  const [parceiros, setParceiros] = useState<ParceiroEmDestaque[]>([]);
+  useEffect(() => { api.parceiros.lista().then(setParceiros).catch(() => {}); }, []);
 
   const [f, setF] = useState<PedidoParceria>(VAZIO);
   const [erro, setErro] = useState('');
@@ -60,6 +64,25 @@ export default function Partners() {
         </Reveal>
         <div className="pag-acoes"><Button onClick={irParaForm}>Quero ser parceiro <ArrowDown className="icon icon-sm" /></Button></div>
       </header>
+
+      {parceiros.length > 0 && (
+        <section className="hub-sec">
+          <div className="sec-head"><h2>Quem já é parceiro.</h2></div>
+          <ul className="parceiros">
+            {parceiros.map((x) => (
+              <li key={x.id} className="parceiro">
+                {x.logo ? <img className="parceiro-logo" src={x.logo} alt="" width={72} height={72} />
+                  : <span className="parceiro-logo" aria-hidden>{initials(x.nome)}</span>}
+                <div>
+                  <h3>{x.nome}</h3>
+                  <p>{x.frase}</p>
+                  {x.site && <a className="link" href={x.site} target="_blank" rel="noopener noreferrer" aria-label={`Visitar o site: ${x.nome} (abre em outra aba)`}>Visitar o site</a>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="porque">
         <Reveal className="porque-texto">

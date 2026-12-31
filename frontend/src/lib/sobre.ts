@@ -161,10 +161,10 @@ export const SOBRE = {
     titulo: 'Como virar parceiro',
     passos: ['Envie o formulário do NeuraPartners contando quem você é e a parceria que imagina.',
       'A equipe responde e marca uma conversa para entender o encaixe.',
-      'Combinada a parceria, sua empresa aparece na rede de parceiros e recebe acesso à integração.'],
+      'Combinada a parceria, sua empresa aparece em destaque no NeuraPartners, se você autorizar.'],
     beneficios: [
-      ['Visibilidade', 'Sua empresa na página NeuraPartners, vista por quem usa a plataforma.'],
-      ['Integração', 'API Keys para conectar seu sistema aos produtos da NF, e conexões de dados da NeuraSheet.'],
+      ['Visibilidade', 'Sua empresa na página NeuraPartners, com logo, uma frase e o link do seu site.'],
+      ['Produtos da NF', 'Conforme o combinado, sua empresa usa o NeuraBot, a NeuraSheet e a NeuraWave no dia a dia.'],
       ['Canal direto', 'Contato direto com a equipe que constrói os produtos.'],
       ['Acesso antecipado', 'Conhecer e testar produtos novos, como o NeuraBan, antes do lançamento.'],
     ] as [string, string][],

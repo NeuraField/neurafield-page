@@ -215,3 +215,14 @@ exports.parceria = z.object({
   // Campo escondido do formulário: pessoas não preenchem, robôs sim
   website: z.string().max(0, 'Pedido inválido').optional(),
 });
+
+/** O que aparece do parceiro no site (painel da NF). `logo`: imagem nova, null para tirar, ausente para manter a atual. */
+exports.destaqueParceiro = z.object({
+  nome: z.string({ error: 'Diga o nome que vai aparecer' }).trim().min(2, 'Nome muito curto').max(80, 'Nome muito longo'),
+  frase: z.string({ error: 'Escreva uma frase sobre a empresa' }).trim().min(10, 'Escreva uma frase um pouco maior').max(160, 'Use no máximo 160 caracteres'),
+  site: z.string().trim().max(300).url('Link inválido').regex(/^https:\/\//i, 'O link precisa começar com https://').nullish(),
+  logo: z.string().max(150_000, 'O logo ficou grande demais. Tente outra imagem.')
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/, 'Envie uma imagem JPG, PNG ou WebP.').nullish(),
+  autorizado: z.boolean(),
+  noAr: z.boolean(),
+}).strict().refine((d) => !d.noAr || d.autorizado, { path: ['autorizado'], message: 'Só dá para mostrar com a autorização da empresa.' });

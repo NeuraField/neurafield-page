@@ -145,6 +145,8 @@ ninguém. Para desligar a checagem de MX: `EMAIL_CHECK_MX=false`.
   nível Core, colaborador só a NeuraWave (Essencial); IA sem limite só para `OWNER_EMAILS`. `role` ("admin"/"user") continua só por compatibilidade.
 - Pedidos de parceria: `POST /parceiros/solicitacoes` (público, com limite e campo escondido contra robôs) → tabela
   `parcerias` → aba Parceiros do painel e e-mail para `ADMIN_EMAILS`.
+- Parceiros em destaque: `PUT /nf-painel/parceiros/:id/destaque` grava logo, frase e link; `GET /parceiros` (público) mostra só
+  parceria aprovada, com autorização da empresa e no ar. Aprovar não dá os produtos de graça: isso é o cargo `parceiro`, na aba Equipe.
 - As rotas de escrita exigem `autenticar` + `autorizar('admin')`. O frontend só esconde os botões; quem protege é a API.
 - Criar gera o `slug` a partir do nome (sem acento, único, inclusive entre excluídos). Renomear **mantém** o slug,
   para não quebrar links nem pedidos.
@@ -220,7 +222,8 @@ Se o valor não bater, o pedido vai para `em_analise`. Todo o processamento é i
 | Pagamentos | `POST /pagamentos/webhook` (Mercado Pago), `GET /pagamentos/config` (chave pública) | ✅ |
 | NeuraManager | `GET /manager/resumo` (exige compra) | ✅ |
 | NeuraManager | `GET/PATCH /manager/produtos/:slug/config` (conta gerenciada, personalização, acessibilidade) | ✅ |
-| Catálogo | `/parceiros`, `/colaboradores` | 501 |
+| Catálogo | `GET /parceiros` (em destaque) | ✅ |
+| Catálogo | `/colaboradores` | 501 |
 | Segurança | `/seguranca/2fa/*`, `/seguranca/passkeys`, `/seguranca/sessoes`, `/seguranca/exportar-dados` | 501 |
 | API Keys | `GET/POST /api-keys`, `DELETE /api-keys/:id` | 501 |
 | Plugins | `GET /plugins`, `PUT /plugins/:id` | 501 |
@@ -234,4 +237,4 @@ Rotas 501 respondem "em desenvolvimento". Enquanto isso, as telas de API Keys e 
 3. Enviar de verdade os avisos escolhidos em "Personalizar" (e-mail, resumo semanal, alerta de limite): a escolha já fica salva.
 4. Upload de foto de perfil (ex.: Cloudinary ou S3).
 5. Confirmação de e-mail por link (o campo `email_verificado` já existe).
-6. Parceiros e colaboradores vindos do banco.
+6. Colaboradores vindos do banco.
