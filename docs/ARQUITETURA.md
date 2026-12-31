@@ -45,6 +45,7 @@ de contato do NeuraPartners (`/neurapartners#parceiro`). O `AppShell` rola até 
 
 **Design tokens** em `src/styles/tokens.css`. Temas escuro, claro e alto contraste são variações dos tokens,
 ligadas por `data-theme` no `<html>`. O `index.html` aplica as preferências salvas antes da primeira pintura.
+A ordem das abas do menu também é uma preferência (`menuOrdem`): vazia, vale a de `lib/nav.tsx`.
 
 **Linguagem visual** (humana e calma; camada `styles/marca.css`, carregada por último em `main.tsx`):
 - a ideia é parecer um produto feito por gente, para gente leiga: grafite levemente quente, nada de neon;

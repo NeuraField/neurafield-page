@@ -70,6 +70,7 @@ exports.preferencias = z.object({
   reduceMotion: z.boolean().optional(),
   underlineLinks: z.boolean().optional(),
   sounds: z.boolean().optional(),
+  menuOrdem: z.array(z.string().regex(/^\/[a-z-]{0,30}$/, 'Aba inválida')).max(12).optional(),
 }).strict();
 
 const slug = z.string().trim().min(1).max(60).regex(/^[a-z0-9-]+$/, 'Item inválido');

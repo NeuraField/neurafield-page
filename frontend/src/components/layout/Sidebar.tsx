@@ -1,11 +1,14 @@
+import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ChevronLeft, Lock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { usePrefs } from '../../context/PrefsContext';
 import { asset } from '../../lib/config';
 import { capitalize } from '../../lib/format';
-import { INTERNO, PLATFORM, SETTINGS, type NavItem } from '../../lib/nav';
+import { INTERNO, SETTINGS, abasNaOrdem, type NavItem } from '../../lib/nav';
 import { Button } from '../ui/Button';
+import { OrganizarAbas } from './OrganizarAbas';
 
 function Brand() {
   return (
@@ -38,7 +41,11 @@ function Item({ item, locked, comTexto }: { item: NavItem; locked: boolean; comT
 
 export function Sidebar({ section, open, apiOnline }: { section: 'platform' | 'settings'; open: boolean; apiOnline: boolean | null }) {
   const { user } = useAuth();
+  const { prefs } = usePrefs();
+  const [organizando, setOrganizando] = useState(false);
   const hasProduct = Boolean(user?.temAcessoManager);
+  const abas = abasNaOrdem(prefs.menuOrdem);
+  useEffect(() => setOrganizando(false), [open, section]);   // fechou o menu do celular ou mudou de área: termina
 
   return (
     <aside className={`sidebar${open ? ' is-open' : ''}`} id="nf-sidebar">
@@ -51,8 +58,12 @@ export function Sidebar({ section, open, apiOnline }: { section: 'platform' | 's
         </nav>
       ) : (
         <nav className="nav" aria-label="Módulos da plataforma">
-          <div className="nav-label">Plataforma</div>
-          {PLATFORM.map((i) => <Item key={i.to} item={i} comTexto locked={Boolean(i.requiresProduct && !hasProduct)} />)}
+          <div className="nav-label nav-label-acao">
+            <span>Plataforma</span>
+            <button type="button" className="nav-organizar" onClick={() => setOrganizando((o) => !o)}>{organizando ? 'Pronto' : 'Organizar abas'}</button>
+          </div>
+          {organizando ? <OrganizarAbas abas={abas} />
+            : abas.map((i) => <Item key={i.to} item={i} comTexto locked={Boolean(i.requiresProduct && !hasProduct)} />)}
           {Boolean(user?.equipe?.permissoes.length) && <>
             <div className="nav-label" style={{ marginTop: 16 }}>Equipe NF</div>
             {INTERNO.map((i) => <Item key={i.to} item={i} locked={false} />)}

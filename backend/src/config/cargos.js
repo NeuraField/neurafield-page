@@ -5,8 +5,8 @@
  *   Só vale com o e-mail CONFIRMADO: senão, quem se cadastrasse primeiro com o e-mail de um dono viraria dono.
  * - Os outros ficam em users.cargo e o dono define na aba Equipe do painel:
  *     equipe da NF:  admin, suporte, membro       → os três produtos de graça (nível Core)
- *     de fora:       parceiro                     → os três produtos de graça (nível Core), sem painel
- *                    colaborador                  → só a NeuraWave de graça (nível Essencial), para divulgar a NF
+ *     de fora:       colaborador                  → divulga, indica, reporta erros e sugere; só a NeuraWave de graça (nível Essencial)
+ *                    parceiro (empresa)           → faz o mesmo e recebe os três produtos de graça (nível Core), sem painel
  * - IA sem limite fica só para as contas de OWNER_EMAILS (as contas da própria NF).
  * - Em produção, qualquer acesso ao painel exige a verificação em duas etapas ligada.
  */
@@ -33,9 +33,9 @@ const CARGOS = {
     permissoes: ['suporte', 'parceiros'], produtos: TODOS_PRODUTOS, nivel: 'core' },
   membro: { nome: 'Membro', descricao: 'Da equipe, usa os produtos de graça, sem acesso ao painel.', equipe: true,
     permissoes: [], produtos: TODOS_PRODUTOS, nivel: 'core' },
-  parceiro: { nome: 'Parceiro', descricao: 'Empresa parceira: os três produtos de graça, sem acesso ao painel.', equipe: false,
+  parceiro: { nome: 'Parceiro', descricao: 'Empresa de fora: faz o que o colaborador faz e recebe os três produtos de graça. Sem acesso ao painel.', equipe: false,
     permissoes: [], produtos: TODOS_PRODUTOS, nivel: 'core' },
-  colaborador: { nome: 'Colaborador', descricao: 'Divulga a NF: só a NeuraWave de graça, sem acesso ao painel.', equipe: false,
+  colaborador: { nome: 'Colaborador', descricao: 'De fora da equipe: divulga, indica, reporta erros e dá sugestões. Só a NeuraWave de graça, sem acesso ao painel.', equipe: false,
     permissoes: [], produtos: ['neurawave'], nivel: 'essencial' },
 };
 

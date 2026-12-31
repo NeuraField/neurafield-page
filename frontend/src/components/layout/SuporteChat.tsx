@@ -8,14 +8,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Headset, Send, UserRound, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { ChipGroup } from '../ui/ChipGroup';
+import type { AbaAjuda } from '../ui/SupportLink';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { config } from '../../lib/config';
 import { sessao } from '../../lib/guardado';
 
-type Aba = 'ajuda' | 'sugestao' | 'erro';
-type Recado = Exclude<Aba, 'ajuda'>;
-const ABAS: { value: Aba; label: string }[] = [
+type Recado = Exclude<AbaAjuda, 'ajuda'>;
+const ABAS: { value: AbaAjuda; label: string }[] = [
   { value: 'ajuda', label: 'Ajuda' }, { value: 'sugestao', label: 'Sugestões' }, { value: 'erro', label: 'Reportar' },
 ];
 const RECADO: Record<Recado, { topo: string; pergunta: string; exemplo: string; botao: string }> = {
@@ -39,7 +39,7 @@ export function SuporteChat() {
   const [equipe, setEquipe] = useState(false);
   const [pedido, setPedido] = useState('');
   const [email, setEmail] = useState(user?.email || '');
-  const [aba, setAba] = useState<Aba>('ajuda');
+  const [aba, setAba] = useState<AbaAjuda>('ajuda');
   const [recados, setRecados] = useState(SEM_RECADO);
   const [retorno, setRetorno] = useState<{ aba: Recado; ok: boolean; texto: string } | null>(null);
   const fim = useRef<HTMLDivElement>(null);
@@ -52,7 +52,7 @@ export function SuporteChat() {
 
   // "Fale com a gente" em qualquer página abre este chat (components/ui/SupportLink.tsx)
   useEffect(() => {
-    const abrir = () => { setAba('ajuda'); setAberto(true); };
+    const abrir = (e: Event) => { setAba((e as CustomEvent<AbaAjuda | null>).detail || 'ajuda'); setAberto(true); };
     window.addEventListener('nf:ajuda', abrir);
     return () => window.removeEventListener('nf:ajuda', abrir);
   }, []);

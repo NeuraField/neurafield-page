@@ -10,10 +10,16 @@ export const PLATFORM: NavItem[] = [
   { to: '/', label: 'NeuraHub', icon: LayoutGrid, sub: 'Início' },
   { to: '/neuraplace', label: 'NeuraPlace', icon: ShoppingBag, sub: 'Produtos à venda' },
   { to: '/planos', label: 'Planos', icon: CreditCard, sub: 'Compare os preços' },
-  { to: '/neuramanager', label: 'NeuraManager', icon: SlidersHorizontal, sub: 'O painel do que você usa', requiresProduct: true },
   { to: '/neurapartners', label: 'NeuraPartners', icon: Link2, sub: 'Seja um parceiro' },
-  { to: '/neuracollaborators', label: 'NeuraCollaborators', icon: Users, sub: 'Trabalhe com a gente' },
+  { to: '/neuracollaborators', label: 'NeuraCollaborators', icon: Users, sub: 'Ajude a NF a crescer' },
+  { to: '/neuramanager', label: 'NeuraManager', icon: SlidersHorizontal, sub: 'O painel do que você usa', requiresProduct: true },
 ];
+
+/** As abas na ordem que a pessoa escolheu. Aba que ela ainda não ordenou (ou que não existe mais) não atrapalha: segue o padrão. */
+export function abasNaOrdem(ordem: string[]): NavItem[] {
+  const escolhidas = (Array.isArray(ordem) ? ordem : []).flatMap((to) => PLATFORM.find((i) => i.to === to) ?? []);
+  return [...new Set([...escolhidas, ...PLATFORM])];
+}
 
 /** Só aparece para administradores (role "admin"). */
 export const INTERNO: NavItem[] = [

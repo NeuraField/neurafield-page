@@ -103,6 +103,13 @@ test('preferências são mescladas e validadas', async () => {
   assert.deepEqual(r.data.preferencias, { theme: 'light', fontSize: 18 });
   r = await t.api('PUT', '/usuarios/preferencias', { token, body: { theme: 'neon' } });
   assert.equal(r.status, 400);
+  // Ordem das abas do menu: a lista nova troca a antiga inteira, e só endereços do site entram
+  await t.api('PUT', '/usuarios/preferencias', { token, body: { menuOrdem: ['/planos', '/', '/neuraplace'] } });
+  r = await t.api('PUT', '/usuarios/preferencias', { token, body: { menuOrdem: ['/neuramanager', '/'] } });
+  assert.deepEqual(r.data.preferencias.menuOrdem, ['/neuramanager', '/']);
+  for (const menuOrdem of [['https://golpe.com'], ['/planos?x=1'], Array(13).fill('/')]) {
+    assert.equal((await t.api('PUT', '/usuarios/preferencias', { token, body: { menuOrdem } })).status, 400);
+  }
 });
 
 test('troca de senha confere a senha atual', async () => {

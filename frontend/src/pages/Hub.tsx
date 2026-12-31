@@ -196,11 +196,11 @@ export default function Hub() {
         <section className="hub-sec eco-faixa">
           <Reveal className="eco-faixa-texto">
             <h2>Conheça a NeuraField.</h2>
-            <p className="sec-lead">Quem somos, no que acreditamos e para onde vamos. E como trabalhar com a gente, como parceiro ou como parte da equipe.</p>
+            <p className="sec-lead">Quem somos, no que acreditamos e para onde vamos. E como ajudar a NF a crescer, como parceiro ou como colaborador.</p>
             <div className="hero-actions">
               <Button variant="ghost" to="/sobre">Sobre a NF</Button>
               <Button variant="ghost" to="/neurapartners">Parceiros</Button>
-              <Button variant="ghost" to="/neuracollaborators">Equipe</Button>
+              <Button variant="ghost" to="/neuracollaborators">Colaboradores</Button>
             </div>
           </Reveal>
           <Orbit />

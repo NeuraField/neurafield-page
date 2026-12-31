@@ -87,7 +87,8 @@ export default function Partners() {
       <section className="porque">
         <Reveal className="porque-texto">
           <h2>Uma parceria que entrega.</h2>
-          <p className="sec-lead">Sem contrato complicado: a gente conversa, entende o encaixe e começa pequeno.</p>
+          <p className="sec-lead">O parceiro divulga, indica, reporta erros e manda ideias, como um colaborador, e ainda recebe benefícios da NF.
+            Sem contrato complicado: a gente conversa, entende o encaixe e começa pequeno.</p>
         </Reveal>
         <Stagger className="porque-lista">
           {SOBRE.parceiro.beneficios.map(([t, d]) => (

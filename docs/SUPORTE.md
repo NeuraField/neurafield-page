@@ -41,8 +41,11 @@ diga que vai passar para a equipe e peça o e-mail.
 
 ### Parceiros e colaboradores
 
-- Empresas e criadores que querem fazer parceria: página "Seja parceiro" no rodapé do site.
-- Quem quer trabalhar ou colaborar com a NF: página "Trabalhe com a gente" no rodapé.
+- Colaborador é alguém de fora da equipe, qualquer pessoa: divulga, recomenda, indica, reporta erros e manda sugestões. Não tem
+  cadastro nem pagamento. A página NeuraCollaborators, no menu, mostra como e cria o link de indicação.
+- Parceiro é uma empresa: faz tudo o que um colaborador faz e ainda recebe benefícios da NF, conforme o combinado. O pedido é pelo
+  formulário da página NeuraPartners.
+- Quem quer fazer parte da equipe: "Falar com a equipe", no botão Ajuda. Não prometa vaga.
 
 ## Planos
 

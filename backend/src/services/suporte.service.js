@@ -52,7 +52,7 @@ const FAQ = [
   { chaves: ['neuraflow'],
     resposta: 'A NeuraFlow é o sistema de automação da NeuraField. É de onde vêm os nossos produtos: NeuraBot, NeuraSheet e NeuraWave.' },
   { chaves: ['parceiro', 'parceria', 'trabalhar', 'vaga', 'colaborar', 'colaborador'],
-    resposta: 'Que bom! Para parcerias, use "Seja parceiro" no rodapé do site. Para trabalhar ou colaborar com a NF, use "Trabalhe com a gente".' },
+    resposta: 'Que bom! Colaborador é quem ajuda de fora: divulga, indica, reporta erros e manda ideias. É só começar, e a página NeuraCollaborators, no menu, mostra como. Parceiro é a empresa que faz isso e ainda recebe benefícios da NF: o pedido é pelo formulário da página NeuraPartners. Para fazer parte da equipe, toque em "Falar com a equipe".' },
   { chaves: ['neurafield', 'quem sao', 'o que e a nf', 'empresa', 'sobre voces', 'sobre a nf'],
     resposta: 'A NeuraField (NF) cria soluções com inteligência artificial e automação para simplificar o dia a dia de pessoas e empresas. Nossos produtos (NeuraBot, NeuraSheet e NeuraWave) trabalham juntos, com uma IA que lembra do seu negócio. Tecnologia inteligente. Soluções reais. Possibilidades infinitas.' },
 ];

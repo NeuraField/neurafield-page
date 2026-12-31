@@ -1,8 +1,8 @@
 /**
- * Textos "Sobre a NeuraField" (NeuraHub, NeuraPartners e NeuraCollaborators).
+ * Textos "Sobre a NeuraField" (NeuraHub e NeuraPartners).
  * Tudo num arquivo só para a equipe revisar e editar sem mexer no layout.
  * Fonte dos fatos: neuraflow/README.md e infrastructure/docs/roadmap.md.
- * REVISAR: benefícios de parceiros e colaboradores (não estavam documentados; escritos a partir do que a plataforma já oferece).
+ * REVISAR: benefícios de parceiros (não estavam documentados; escritos a partir do que a plataforma já oferece).
  */
 /**
  * Texto institucional da NeuraField (o "roteiro da NF"), mostrado na NeuraHub.
@@ -98,9 +98,10 @@ export const NF = {
   colaboradores: {
     textos: [
       'A NeuraField é construída por pessoas que compartilham o interesse por tecnologia, inovação, criatividade e desenvolvimento.',
-      'Nossa equipe reúne colaboradores envolvidos em diferentes áreas, incluindo programação, desenvolvimento de produtos, design, organização, '
+      'Nossa equipe reúne pessoas de diferentes áreas, incluindo programação, desenvolvimento de produtos, design, organização, '
         + 'comunicação, pesquisa e planejamento. Acreditamos que grandes projetos não dependem de uma única pessoa, mas da capacidade de '
         + 'diferentes talentos trabalharem em direção a um objetivo comum.',
+      'E quem está de fora também participa: nossos colaboradores divulgam, indicam, reportam erros e mandam ideias.',
     ],
     valores: ['Iniciativa', 'Responsabilidade', 'Aprendizado contínuo', 'Colaboração', 'Comprometimento'],
     fecho: 'Na NeuraField, cada contribuição representa uma oportunidade de transformar ideias em soluções concretas.',
@@ -119,17 +120,6 @@ export const SOBRE = {
     titulo: 'O que a NeuraField faz',
     texto: 'Automação com inteligência artificial para pequenos negócios e varejo. Atendimento, análise de dados e divulgação '
       + 'nas redes, feitos pela Neura, a IA da NF, e gerenciados num painel só, sem precisar configurar chave de API nem contratar um time técnico.',
-  },
-  hoje: {
-    titulo: 'Como a NF se desenvolve hoje',
-    texto: 'O foco até 31 de março de 2027 é a NeuraFlow: os três produtos abaixo, feitos e testados um de cada vez. '
-      + 'A equipe trabalha com código revisado em pull request (nada vai direto para produção), tarefas organizadas no Trello '
-      + 'e uma reunião semanal para decidir os próximos passos.',
-    produtos: [
-      ['NeuraBot', 'Agente de IA que atende seus clientes no seu site e no Telegram, com as informações do seu negócio.'],
-      ['NeuraSheet', 'Analisa dados, cria e organiza planilhas e gera relatórios automáticos. Recebe dados direto do seu site.'],
-      ['NeuraWave', 'Planeja, escreve e agenda posts para Instagram e TikTok, e aprende com o que deu certo.'],
-    ] as [string, string][],
   },
   objetivo: {
     titulo: 'Objetivo e onde queremos chegar',
@@ -167,18 +157,6 @@ export const SOBRE = {
       ['Produtos da NF', 'Conforme o combinado, sua empresa usa o NeuraBot, a NeuraSheet e a NeuraWave no dia a dia.'],
       ['Canal direto', 'Contato direto com a equipe que constrói os produtos.'],
       ['Acesso antecipado', 'Conhecer e testar produtos novos, como o NeuraBan, antes do lançamento.'],
-    ] as [string, string][],
-  },
-  colaborador: {
-    titulo: 'Como virar colaborador',
-    passos: ['Mande uma mensagem pelo suporte (botão "Ajuda") dizendo sua área e o que você quer construir.',
-      'Uma conversa com a equipe para conhecer você e apresentar o projeto.',
-      'Você entra no GitHub e no Trello da NF e começa por uma tarefa pequena, com revisão.'],
-    beneficios: [
-      ['Produto real', 'Trabalhar em IA aplicada que pessoas usam de verdade: atendimento, dados e marketing.'],
-      ['Aprender com revisão', 'Todo código passa por pull request e revisão, um jeito profissional de trabalhar desde o começo.'],
-      ['Portfólio', 'Seu nome e seu trabalho no NeuraCollaborators.'],
-      ['Participar das decisões', 'Reunião semanal onde a equipe decide os próximos passos juntos.'],
     ] as [string, string][],
   },
 };

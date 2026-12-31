@@ -10,6 +10,8 @@ export interface Preferences {
   reduceMotion: boolean;
   underlineLinks: boolean;
   sounds: boolean;
+  /** Endereços das abas do menu na ordem que a pessoa escolheu (vazio = a ordem padrão, de lib/nav.tsx). */
+  menuOrdem: string[];
 }
 
 export type Cargo = 'dono' | 'admin' | 'suporte' | 'membro' | 'parceiro' | 'colaborador';

@@ -580,8 +580,8 @@ function EquipeNF() {
     <>
       <div className="panel">
         <h2>Equipe, parceiros e colaboradores</h2>
-        <p className="card-text" style={{ margin: 0 }}>Equipe (admin, suporte, membro) e parceiros usam os três produtos de graça (nível Core); colaboradores,
-          só a NeuraWave. A pessoa precisa ter criado a conta antes. Quem abre o painel precisa ligar a verificação em duas etapas.</p>
+        <p className="card-text" style={{ margin: 0 }}>Equipe (admin, suporte, membro) é quem está dentro da NF. Parceiros e colaboradores são de fora.
+          Equipe e parceiros usam os três produtos de graça (nível Core); colaboradores, só a NeuraWave, para divulgar. A pessoa precisa ter criado a conta antes. Quem abre o painel precisa ligar a verificação em duas etapas.</p>
         <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(ev: FormEvent) => { ev.preventDefault(); dar(novo.email.trim(), novo.cargo); }}>
           <div className="field" style={{ flex: '2 1 240px' }}><label htmlFor="eq-email">E-mail da conta</label>
             <input id="eq-email" className="input" type="email" required value={novo.email} onChange={(ev) => setNovo({ ...novo, email: ev.target.value })} placeholder="pessoa@email.com" /></div>
