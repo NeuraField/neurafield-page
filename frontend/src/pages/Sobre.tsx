@@ -5,7 +5,6 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { PageHeader } from '../components/ui/PageHeader';
-import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { NF } from '../lib/sobre';
 
 /** Ícones na mesma ordem dos textos de lib/sobre.ts. */
@@ -19,55 +18,55 @@ export default function Sobre() {
       <PageHeader eyebrow="Sobre" title="Neura" highlight="Field" subtitle={NF.slogan} />
       <div className="content hub">
         <section className="hub-sec porque" id="sobre">
-          <Reveal className="porque-texto">
+          <div className="porque-texto">
             <h2>Tecnologia inteligente. Soluções reais.</h2>
-          </Reveal>
-          <Reveal className="nf-textos">
+          </div>
+          <div className="nf-textos">
             {NF.oQueE.map((t) => <p key={t}>{t}</p>)}
             <blockquote className="nf-destaque">{NF.crenca}</blockquote>
-          </Reveal>
+          </div>
         </section>
 
         <section className="hub-sec">
-          <Reveal className="sec-head">
+          <div className="sec-head">
             <h2>O que fazemos</h2>
             <p className="sec-lead">{NF.oQueFazemos.intro}</p>
-          </Reveal>
-          <Stagger className="atuacao">
+          </div>
+          <div className="atuacao">
             {NF.oQueFazemos.itens.map((t, i) => {
               const Icone = ICONES_ATUACAO[i];
-              return <StaggerItem key={t} className="atuacao-item"><Icone className="icon" aria-hidden /><span>{t}</span></StaggerItem>;
+              return <div key={t} className="atuacao-item"><Icone className="icon" aria-hidden /><span>{t}</span></div>;
             })}
-          </Stagger>
-          <Reveal><p className="sec-lead">{NF.oQueFazemos.fecho}</p></Reveal>
+          </div>
+          <div><p className="sec-lead">{NF.oQueFazemos.fecho}</p></div>
         </section>
 
         <section className="hub-sec porque">
-          <Reveal className="porque-texto">
+          <div className="porque-texto">
             <h2>Menos tempo no operacional. Mais tempo para crescer.</h2>
             {NF.problema.textos.map((t) => <p key={t} className="sec-lead">{t}</p>)}
-          </Reveal>
+          </div>
           <div className="nf-textos">
             <p className="nf-rotulo">A NeuraField busca enfrentar esses desafios por meio de soluções que:</p>
-            <Stagger className="porque-lista">
+            <div className="porque-lista">
               {NF.problema.solucoes.map((t) => (
-                <StaggerItem key={t} className="porque-item nf-solucao"><Check className="icon" aria-hidden /><p>{t}</p></StaggerItem>
+                <div key={t} className="porque-item nf-solucao"><Check className="icon" aria-hidden /><p>{t}</p></div>
               ))}
-            </Stagger>
+            </div>
             <blockquote className="nf-destaque">{NF.problema.proposito}</blockquote>
           </div>
         </section>
 
         <section className="hub-sec">
-          <Reveal className="sec-head">
+          <div className="sec-head">
             <h2>Produtos independentes. Um ecossistema integrado.</h2>
             <p className="sec-lead">{NF.ecossistema.intro}</p>
-          </Reveal>
-          <Stagger className="prod-grid">
+          </div>
+          <div className="prod-grid">
             {NF.ecossistema.pecas.map(([nome, titulo, texto, status], i) => {
               const Icone = ICONES_ECOSSISTEMA[i];
               return (
-                <StaggerItem key={nome} className="prod-card eco-card">
+                <div key={nome} className="prod-card eco-card">
                   <div className="eco-topo">
                     <Icone className="prod-icon" aria-hidden />
                     <span className={`tag ${status === 'Disponível' ? 'tag-green' : 'tag-muted'}`}>{status}</span>
@@ -75,31 +74,31 @@ export default function Sobre() {
                   <h3 className="eco-nome">{nome}</h3>
                   <p className="prod-titulo">{titulo}</p>
                   <p className="prod-texto">{texto}</p>
-                </StaggerItem>
+                </div>
               );
             })}
-          </Stagger>
+          </div>
         </section>
 
         <section className="hub-sec">
-          <Reveal className="sec-head">
+          <div className="sec-head">
             <h2>Útil sozinho. Melhor em conjunto.</h2>
             <p className="sec-lead">{NF.diferencial.intro}</p>
-          </Reveal>
-          <Stagger className="seg-grid">
+          </div>
+          <div className="seg-grid">
             {NF.diferencial.pilares.map(([titulo, texto], i) => {
               const Icone = ICONES_PILARES[i];
               return (
-                <StaggerItem key={titulo} className="seg-item">
+                <div key={titulo} className="seg-item">
                   <Icone className="icon" aria-hidden /><h3>{titulo}</h3><p>{texto}</p>
-                </StaggerItem>
+                </div>
               );
             })}
-          </Stagger>
+          </div>
         </section>
 
         <section className="hub-sec duo">
-          <Reveal className="duo-card">
+          <div className="duo-card">
             <h3>Inovação se constrói em conjunto.</h3>
             {NF.parceiros.textos.map((t) => <p key={t}>{t}</p>)}
             <ul className="duo-lista">
@@ -107,8 +106,8 @@ export default function Sobre() {
             </ul>
             <p className="duo-fecho">{NF.parceiros.fecho}</p>
             <Button variant="ghost" to="/neurapartners#parceiro">Seja parceiro <ArrowRight className="icon icon-sm" /></Button>
-          </Reveal>
-          <Reveal className="duo-card">
+          </div>
+          <div className="duo-card">
             <h3>Feita por pessoas, para pessoas.</h3>
             {NF.colaboradores.textos.map((t) => <p key={t}>{t}</p>)}
             <ul className="duo-valores" aria-label="O que valorizamos">
@@ -116,17 +115,17 @@ export default function Sobre() {
             </ul>
             <p className="duo-fecho">{NF.colaboradores.fecho}</p>
             <Button variant="ghost" to="/neuracollaborators">Seja colaborador <ArrowRight className="icon icon-sm" /></Button>
-          </Reveal>
+          </div>
         </section>
 
         <section className="hub-sec visao">
-          <Reveal className="sec-head visao-head">
+          <div className="sec-head visao-head">
             <h2>Estamos apenas começando.</h2>
-          </Reveal>
-          <Reveal className="visao-textos">
+          </div>
+          <div className="visao-textos">
             {NF.visao.map((t) => <p key={t}>{t}</p>)}
             <p className="visao-assinatura">{NF.assinatura}</p>
-          </Reveal>
+          </div>
         </section>
       </div>
     </>

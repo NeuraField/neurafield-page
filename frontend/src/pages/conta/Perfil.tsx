@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { BotaoReenviar } from '../../components/layout/AvisoEmail';
 import { PasswordField } from '../../components/ui/PasswordField';
-import { Reveal } from '../../components/ui/Reveal';
 import { useAuth } from '../../context/AuthContext';
 import { useSound } from '../../context/SoundContext';
 import { useToast } from '../../context/ToastContext';
@@ -85,10 +84,10 @@ export default function Perfil() {
 
   return (
     <div className="content narrow">
-      <Reveal><h1 className="h1-settings">Minha conta</h1>
-        <p className="card-text" style={{ fontSize: 15, marginTop: 6 }}>Gerencie sua foto, seus dados de acesso e sua senha.</p></Reveal>
+      <div><h1 className="h1-settings">Minha conta</h1>
+        <p className="card-text" style={{ fontSize: 15, marginTop: 6 }}>Gerencie sua foto, seus dados de acesso e sua senha.</p></div>
 
-      <Reveal className="panel" delay={0.05}><div className="profile-row">
+      <div className="panel"><div className="profile-row">
         <span className="avatar avatar-xl" style={foto ? { backgroundImage: `url("${foto}")` } : undefined}>{!foto && initials(user?.nome)}</span>
         <div style={{ flex: '1 1 240px' }}><h2>Foto de perfil</h2><p className="card-text">JPG, PNG ou WebP. A gente recorta no meio e reduz para 256 × 256 px.</p></div>
         <div className="row">
@@ -99,9 +98,9 @@ export default function Perfil() {
           }} />
           {foto && <Button variant="ghost" disabled={enviandoFoto} onClick={removerFoto}>Remover</Button>}
         </div>
-      </div></Reveal>
+      </div></div>
 
-      <Reveal delay={0.1}><form className="panel" onSubmit={salvarDados}>
+      <div><form className="panel" onSubmit={salvarDados}>
         <h2>Dados pessoais</h2>
         <div className="form-grid">
           <div className="field"><label htmlFor="nome">Nome</label>
@@ -127,9 +126,9 @@ export default function Perfil() {
           )}
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" loading={salvando === 'dados'}>Salvar alterações</Button></div>
-      </form></Reveal>
+      </form></div>
 
-      <Reveal delay={0.15}><form className="panel" onSubmit={salvarSenha}>
+      <div><form className="panel" onSubmit={salvarSenha}>
         <div><h2>Trocar senha</h2><p className="card-text">Use pelo menos 8 caracteres, com letras, números e, de preferência, símbolos.
           Os outros aparelhos conectados saem da conta; você continua aqui.</p></div>
         <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
@@ -141,9 +140,9 @@ export default function Perfil() {
           <Link className="link" to="/recuperar-senha">Esqueci minha senha</Link>
           <Button type="submit" loading={salvando === 'senha'}>Atualizar senha</Button>
         </div>
-      </form></Reveal>
+      </form></div>
 
-      <Reveal delay={0.2}><ExcluirConta /></Reveal>
+      <div><ExcluirConta /></div>
     </div>
   );
 }

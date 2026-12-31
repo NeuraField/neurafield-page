@@ -97,7 +97,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   try { return (await res.json()) as T; } catch { return {} as T; }
 }
 
-/** Baixa um arquivo gerado pela API (ex.: relatório .xlsx do NeuraSheet). Sem corpo = GET. */
+/** Baixa um arquivo gerado pela API (ex.: relatório .xlsx da NeuraSheet). Sem corpo = GET. */
 async function baixar(path: string, body?: FormData): Promise<{ blob: Blob; nome: string }> {
   const res = await enviar(body ? 'POST' : 'GET', path, body);
   const nome = /filename="?([^"]+)"?/.exec(res.headers.get('content-disposition') || '')?.[1] || 'arquivo';

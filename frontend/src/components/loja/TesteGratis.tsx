@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Gift, Hourglass } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Reveal } from '../ui/Reveal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api, ApiError } from '../../lib/api';
@@ -70,12 +69,12 @@ export function FaixaTeste() {
   if (user?.teste) return <AvisoTeste />;
   if (!pode) return null;
   return (
-    <Reveal className="loja-desconto">
+    <div className="loja-desconto">
       <Gift className="icon" aria-hidden />
       <p><b>Teste o Core grátis por {config.TESTE_DIAS} dias.</b> Os três produtos e a memória integrada, sem cartão.
         Depois, se não assinar, a IA pausa e nada do que você criou é apagado.</p>
       <BotaoTeste size="sm" />
-    </Reveal>
+    </div>
   );
 }
 

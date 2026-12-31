@@ -26,7 +26,7 @@ const PASSOS = (nome: string): Passo[] => [
   { alvo: 'menu', lado: 'baixo', titulo: 'O menu fica aqui',
     texto: 'Toque neste botão para ver todas as áreas da NeuraField: loja, parceiros e o seu painel.' },
   { alvo: 'nav:/neuraplace', lado: 'direita', titulo: 'Aqui você escolhe as ferramentas',
-    texto: 'No NeuraPlace estão o NeuraBot (atende seus clientes), o NeuraSheet (cuida das planilhas) e o NeuraWave (posta nas redes sociais).' },
+    texto: 'No NeuraPlace estão o NeuraBot (atende seus clientes), a NeuraSheet (cuida das planilhas) e a NeuraWave (cria os posts das redes sociais).' },
   { alvo: 'nav:/neuramanager', lado: 'direita', titulo: 'Seu painel de controle',
     texto: 'O cadeado some com o teste grátis ou depois da compra. É aqui que você configura e acompanha tudo.' },
   { alvo: 'busca', lado: 'baixo', titulo: 'Não achou algo? Pesquise',

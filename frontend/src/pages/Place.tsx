@@ -5,11 +5,10 @@
  */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Layers, Package, Plus, Receipt, RefreshCw, Sparkles, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Check, Clock, Layers, Package, Plus, Receipt, RefreshCw, Sparkles, TriangleAlert } from 'lucide-react';
 import { useIsAdmin, usePlanAdmin, useProductAdmin } from '../components/admin/CatalogAdmin';
 import { ChipGroup } from '../components/ui/ChipGroup';
 import { Button } from '../components/ui/Button';
-import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { useAuth } from '../context/AuthContext';
 import { usePlans, useProducts } from '../hooks/useCatalog';
 import { useCheckout } from '../hooks/useCheckout';
@@ -64,11 +63,11 @@ export default function Place() {
   return (
     <div className="content hub pag">
       <header className="pag-topo">
-        <Reveal className="sec-head">
-          <h1 className="pag-titulo">Escolha o que o seu negócio precisa agora.</h1>
+        <div className="sec-head">
+          <h1 className="pag-titulo">Escolha o que o seu negócio precisa agora</h1>
           <p className="sec-lead">Leve os três produtos num pacote só ou assine apenas o que precisa. Use na hora pelo
             NeuraManager e cancele quando quiser, sem multa.</p>
-        </Reveal>
+        </div>
         <div className="pag-acoes">
           {isAdmin && <Button variant="outline" onClick={adm.novo}><Plus className="icon" />Novo produto</Button>}
           {isAdmin && <Button variant="outline" onClick={admPlano.novo}><Plus className="icon" />Novo pacote</Button>}
@@ -86,21 +85,21 @@ export default function Place() {
       {/* ─── Pacotes completos (planos Essencial e Core) ─── */}
       <section className="hub-sec">
         <div className="pac-cab">
-          <Reveal className="sec-head">
-            <h2>Os três produtos num pacote só.</h2>
+          <div className="sec-head">
+            <h2>Os três produtos num pacote só</h2>
             <p className="sec-lead">NeuraBot, NeuraSheet e NeuraWave juntos, por menos do que assinar cada um.
               A diferença entre os pacotes está no limite de IA, na memória e nas automações.</p>
-          </Reveal>
+          </div>
           <ChipGroup segmented label="Forma de cobrança" value={ciclo} onChange={setCiclo}
             options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: `Anual · economize ${config.DESCONTO_ANUAL}%` }]} />
         </div>
-        <Stagger className="plano-grid">
+        <div className="plano-grid">
           {(planos.data || []).map((p) => {
             const preco = ciclo === 'anual' ? p.precoAnual : p.precoMensal;
             const sufixo = ciclo === 'anual' ? '/ano' : '/mês';
             const atual = user?.plano === p.slug;
             return (
-              <StaggerItem key={p.slug} className={`prod-card plano-card${p.destaque ? ' is-destaque' : ''}`}>
+              <div key={p.slug} className={`prod-card plano-card${p.destaque ? ' is-destaque' : ''}`}>
                 <div className="prod-topo">
                   {p.destaque ? <Sparkles className="prod-icon" aria-hidden /> : <Layers className="prod-icon" aria-hidden />}
                   {p.destaque && <span className="plano-selo">Recomendado para o dia a dia</span>}
@@ -123,28 +122,28 @@ export default function Place() {
                     onClick={() => comprar([{ tipo: 'plano', slug: p.slug, ciclo }], `${p.slug}-${ciclo}`)}>
                     {atual ? 'Renovar' : 'Assinar'}</Button>
                 </div>
-              </StaggerItem>
+              </div>
             );
           })}
-        </Stagger>
+        </div>
         <p className="loja-nota"><Link to="/planos">Comparar os pacotes em detalhes</Link></p>
       </section>
 
       {/* ─── Produtos individuais (assinatura) ─── */}
       <section className="hub-sec">
-        <Reveal className="sec-head">
-          <h2>Só precisa de um? Assine separado.</h2>
+        <div className="sec-head">
+          <h2>Só precisa de um? Assine separado</h2>
           <p className="sec-lead">Cada produto também pode ser assinado sozinho. Você paga uma vez no cartão e a renovação
             acontece sozinha todo mês; o acesso continua até o fim do período mesmo se cancelar.</p>
-        </Reveal>
-        <Stagger className="prod-grid">
+        </div>
+        <div className="prod-grid">
           {lista.map((p) => {
             const v = vitrine(p.slug);
             const info = infoProduto(p.slug);
             const Icone = v?.icon || Package;
             const ja = tem(p.slug);
             return (
-              <StaggerItem key={p.slug} className="prod-card">
+              <div key={p.slug} className="prod-card">
                 <div className="prod-topo">
                   <Icone className="prod-icon" aria-hidden />
                   {isAdmin && adm.menu(p)}
@@ -152,7 +151,7 @@ export default function Place() {
                 <h3 className="prod-nome"><NomeProduto p={p} /></h3>
                 <p className="prod-titulo">{v?.titulo || p.descricao}</p>
                 <p className="prod-texto">{v?.texto || info?.descricao || ''}</p>
-                {v?.aviso && <p className="prod-aviso">{v.aviso}</p>}
+                {v?.aviso && <p className="prod-aviso"><Clock className="icon" aria-hidden />{v.aviso}</p>}
                 {info && (
                   <ul className="prod-lista">
                     {info.faz.map((f) => <li key={f}><Check className="icon icon-sm" aria-hidden />{f}</li>)}
@@ -167,10 +166,10 @@ export default function Place() {
                     : <Button size="sm" disabled={offline} loading={loadingKey === p.slug}
                         onClick={() => comprar([{ tipo: 'produto', slug: p.slug }], p.slug)}>Assinar</Button>}
                 </div>
-              </StaggerItem>
+              </div>
             );
           })}
-        </Stagger>
+        </div>
         <p className="loja-nota"><RefreshCw className="icon icon-sm" aria-hidden />
           Assinaturas são cobradas no cartão de crédito. Gerencie ou cancele em <Link to="/conta/pedidos">Pedidos e assinaturas</Link>.</p>
       </section>
@@ -179,28 +178,28 @@ export default function Place() {
 
       {/* ─── Como funciona ─── */}
       <section className="hub-sec">
-        <Reveal className="sec-head">
-          <h2>Da compra ao uso em minutos.</h2>
-        </Reveal>
-        <Stagger className="passos">
+        <div className="sec-head">
+          <h2>Da compra ao uso em minutos</h2>
+        </div>
+        <div className="passos">
           {PASSOS.map((p, i) => (
-            <StaggerItem key={p.titulo} className="passo">
+            <div key={p.titulo} className="passo">
               <span className="passo-n">{i + 1}</span>
               <h3>{p.titulo}</h3>
               <p>{p.texto}</p>
-            </StaggerItem>
+            </div>
           ))}
-        </Stagger>
+        </div>
       </section>
 
-      <Reveal className="cta-final">
-        <h2>{podeTestar ? 'Experimente antes de pagar.' : 'Compare antes de escolher.'}</h2>
+      <div className="cta-final">
+        <h2>{podeTestar ? 'Experimente antes de pagar' : 'Compare antes de escolher'}</h2>
         <p>{podeTestar ? `${config.TESTE_DIAS} dias do Core com os três produtos, sem cartão.` : 'Veja lado a lado o que o Essencial e o Core liberam.'}</p>
         <div className="hero-actions">
           {podeTestar && <BotaoTeste size="lg" />}
           <Button size="lg" variant={podeTestar ? 'ghost' : 'primary'} to="/planos">Comparar os planos</Button>
         </div>
-      </Reveal>
+      </div>
     </div>
   );
 }

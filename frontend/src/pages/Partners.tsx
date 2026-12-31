@@ -3,7 +3,6 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, BookOpen, Cpu, Handshake, Send, Server } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { useSound } from '../context/SoundContext';
 import { useToast } from '../context/ToastContext';
 import { SOBRE } from '../lib/sobre';
@@ -58,16 +57,16 @@ export default function Partners() {
   return (
     <div className="content hub pag">
       <header className="pag-topo">
-        <Reveal className="sec-head">
-          <h1 className="pag-titulo">Crescer junto rende mais.</h1>
+        <div className="sec-head">
+          <h1 className="pag-titulo">Crescer junto rende mais</h1>
           <p className="sec-lead">Conecte sua empresa à NeuraField e leve automação com IA a mais pequenos negócios.</p>
-        </Reveal>
+        </div>
         <div className="pag-acoes"><Button onClick={irParaForm}>Quero ser parceiro <ArrowDown className="icon icon-sm" /></Button></div>
       </header>
 
       {parceiros.length > 0 && (
         <section className="hub-sec">
-          <div className="sec-head"><h2>Quem já é parceiro.</h2></div>
+          <div className="sec-head"><h2>Quem já é parceiro</h2></div>
           <ul className="parceiros">
             {parceiros.map((x) => (
               <li key={x.id} className="parceiro">
@@ -85,45 +84,45 @@ export default function Partners() {
       )}
 
       <section className="porque">
-        <Reveal className="porque-texto">
-          <h2>Uma parceria que entrega.</h2>
+        <div className="porque-texto">
+          <h2>Uma parceria que entrega</h2>
           <p className="sec-lead">O parceiro divulga, indica, reporta erros e manda ideias, como um colaborador, e ainda recebe benefícios da NF.
             Sem contrato complicado: a gente conversa, entende o encaixe e começa pequeno.</p>
-        </Reveal>
-        <Stagger className="porque-lista">
+        </div>
+        <div className="porque-lista">
           {SOBRE.parceiro.beneficios.map(([t, d]) => (
-            <StaggerItem key={t} className="porque-item"><h3>{t}</h3><p>{d}</p></StaggerItem>
+            <div key={t} className="porque-item"><h3>{t}</h3><p>{d}</p></div>
           ))}
-        </Stagger>
+        </div>
       </section>
 
       <section className="hub-sec">
-        <Reveal className="sec-head">
-          <h2>Quatro caminhos para somar.</h2>
+        <div className="sec-head">
+          <h2>Quatro caminhos para somar</h2>
           <p className="sec-lead">A rede de parceiros está começando agora. Quem entra primeiro ajuda a definir como ela vai funcionar.</p>
-        </Reveal>
-        <Stagger className="seg-grid seg-4">
+        </div>
+        <div className="seg-grid seg-4">
           {AREAS.map(([Icone, t, d]) => (
-            <StaggerItem key={t} className="seg-item"><Icone className="icon" aria-hidden /><h3>{t}</h3><p>{d}</p></StaggerItem>
+            <div key={t} className="seg-item"><Icone className="icon" aria-hidden /><h3>{t}</h3><p>{d}</p></div>
           ))}
-        </Stagger>
+        </div>
       </section>
 
       <section className="hub-sec">
-        <Reveal className="sec-head">
-          <h2>Três passos até a parceria.</h2>
-        </Reveal>
-        <Stagger className="passos">
+        <div className="sec-head">
+          <h2>Três passos até a parceria</h2>
+        </div>
+        <div className="passos">
           {SOBRE.parceiro.passos.map((p, i) => (
-            <StaggerItem key={p} className="passo"><span className="passo-n">{i + 1}</span><p>{p}</p></StaggerItem>
+            <div key={p} className="passo"><span className="passo-n">{i + 1}</span><p>{p}</p></div>
           ))}
-        </Stagger>
+        </div>
       </section>
 
-      <Reveal>
+      <div>
         <section className="pag-form" id="parceiro" style={{ scrollMarginTop: 'calc(var(--topbar-h) + 24px)' }}>
           <div className="sec-head">
-            <h2>Seja um parceiro NeuraField.</h2>
+            <h2>Seja um parceiro NeuraField</h2>
             <p className="sec-lead">Conte quem é a sua empresa e qual troca você imagina: o que vocês oferecem à NF e o que querem em troca. A equipe responde pelo contato informado.</p>
           </div>
           {erro && <div className="notice notice-error" role="alert"><p>{erro}</p></div>}
@@ -162,7 +161,7 @@ export default function Partners() {
             <Button type="submit" size="lg" loading={enviando}><Send className="icon" />Enviar pedido de parceria</Button>
           </form>
         </section>
-      </Reveal>
+      </div>
     </div>
   );
 }

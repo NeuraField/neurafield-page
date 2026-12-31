@@ -5,7 +5,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { MessageSquareQuote, Star, Trash2 } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Reveal, Stagger, StaggerItem } from '../ui/Reveal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../lib/api';
@@ -76,17 +75,17 @@ export function Depoimentos() {
   if (!user && !lista?.length) return null;
 
   return (
-    <section className="hub-sec" id="depoimentos">
-      <Reveal className="sec-head">
-        <h2>Quem usa, conta.</h2>
-        <p className="sec-lead">Opiniões de clientes de verdade. Todo depoimento passa pela equipe da NF antes de aparecer aqui.</p>
-      </Reveal>
+    <section className="ini-sec ini-depo" id="depoimentos">
+      <header className="ini-cab">
+        <h2>O que dizem os clientes</h2>
+        <p>Só entra depoimento de quem tem conta na NF, e a equipe confere cada um antes de publicar.</p>
+      </header>
 
       {!lista && <div className="skeleton" style={{ height: 160 }} />}
       {lista && lista.length > 0 && lista.length < CARROSSEL_MIN && (
-        <Stagger className="depo-grid">
-          {lista.map((d) => <StaggerItem key={d.id} className="depo-card"><Cartao d={d} /></StaggerItem>)}
-        </Stagger>
+        <div className="depo-grid">
+          {lista.map((d) => <div key={d.id} className="depo-card"><Cartao d={d} /></div>)}
+        </div>
       )}
       {lista && lista.length >= CARROSSEL_MIN && (
         // A lista vai duas vezes na faixa: quando a primeira metade sai pela esquerda, a segunda está no mesmo lugar e o loop não "pula".

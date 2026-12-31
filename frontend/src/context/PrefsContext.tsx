@@ -10,7 +10,7 @@ import type { Preferences } from '../lib/types';
 export const DEFAULT_PREFS: Preferences = {
   fontSize: 15,
   theme: 'dark',
-  accent: '#8b5cf6',
+  accent: '#3d41b8',
   font: 'dm',
   readAloud: false,
   reduceMotion: false,
@@ -22,13 +22,19 @@ export const DEFAULT_PREFS: Preferences = {
 /** Tamanho em que o site foi desenhado: a preferência aumenta ou diminui a partir dele. */
 export const FONTE_PADRAO = 15;
 
-// No tema claro usamos tons mais escuros da mesma cor, para manter o contraste com o fundo branco
-const LIGHT_ACCENT: Record<string, string> = {
-  '#8b5cf6': '#6d28d9', '#5b8cff': '#2f5fd0', '#22d3ee': '#0e7490', '#34d399': '#047857', '#f472b6': '#be185d',
-};
-// No tema escuro, o preenchimento (texto branco por cima) e o texto na cor de destaque pedem tons diferentes do violeta
-const PREENCHE: Record<string, string> = { '#8b5cf6': '#7c3aed' };
-const TEXTO: Record<string, string> = { '#8b5cf6': '#b9a2ff' };
+/**
+ * Cores de destaque que a pessoa pode escolher. `claro` é o tom usado no tema claro (contraste com o branco); no
+ * escuro vale a própria cor, com `preenche` (botões) e `texto` (links) quando pedem tons diferentes. O anil é a cor
+ * de fábrica: os tons dele moram em styles/tokens.css.
+ */
+export const CORES: { cor: string; nome: string; claro?: string; preenche?: string; texto?: string }[] = [
+  { cor: DEFAULT_PREFS.accent, nome: 'Anil NeuraField' },
+  { cor: '#8b5cf6', nome: 'Violeta', claro: '#6d28d9', preenche: '#7c3aed', texto: '#b9a2ff' },
+  { cor: '#5b8cff', nome: 'Azul', claro: '#2f5fd0' },
+  { cor: '#22d3ee', nome: 'Ciano', claro: '#0e7490' },
+  { cor: '#34d399', nome: 'Verde', claro: '#047857' },
+  { cor: '#f472b6', nome: 'Rosa', claro: '#be185d' },
+];
 // Paletas antigas: quem tinha uma cor salva passa para a equivalente da paleta atual (cores da logo).
 const COR_ANTIGA: Record<string, string> = {
   '#38bdf8': '#22d3ee', '#818cf8': '#8b5cf6', '#22d3a7': '#34d399', '#f59e0b': '#8b5cf6',
@@ -46,11 +52,12 @@ function load(): Preferences {
 function apply(p: Preferences) {
   const r = document.documentElement;
   r.style.setProperty('--fs-k', String(p.fontSize / FONTE_PADRAO));
-  if (p.theme === 'contrast') { r.style.removeProperty('--accent'); r.style.removeProperty('--accent-text'); }
+  if (p.theme === 'contrast' || p.accent === DEFAULT_PREFS.accent) { r.style.removeProperty('--accent'); r.style.removeProperty('--accent-text'); }
   else {
-    const claro = p.theme === 'light' ? LIGHT_ACCENT[p.accent] || p.accent : null;
-    r.style.setProperty('--accent', claro ?? PREENCHE[p.accent] ?? p.accent);
-    r.style.setProperty('--accent-text', claro ?? TEXTO[p.accent] ?? p.accent);
+    const c = CORES.find((x) => x.cor === p.accent);
+    const claro = p.theme === 'light' ? c?.claro ?? p.accent : null;
+    r.style.setProperty('--accent', claro ?? c?.preenche ?? p.accent);
+    r.style.setProperty('--accent-text', claro ?? c?.texto ?? p.accent);
   }
   if (p.theme === 'dark' && CORES_CLARAS.has(p.accent)) r.style.setProperty('--accent-ink', '#04121f');
   else r.style.removeProperty('--accent-ink');
@@ -58,7 +65,7 @@ function apply(p: Preferences) {
   r.dataset.font = p.font;
   r.dataset.motion = p.reduceMotion ? 'reduced' : 'full';
   r.dataset.links = p.underlineLinks ? 'underline' : 'normal';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.theme === 'light' ? '#ffffff' : '#1b1524');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', { light: '#ffffff', dark: '#10122a', contrast: '#000000' }[p.theme]);
 }
 
 interface PrefsValue {

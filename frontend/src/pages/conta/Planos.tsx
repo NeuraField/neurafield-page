@@ -5,7 +5,6 @@ import { Link } from 'react-router-dom';
 import { useIsAdmin, usePlanAdmin, useProductAdmin } from '../../components/admin/CatalogAdmin';
 import { Button } from '../../components/ui/Button';
 import { ChipGroup } from '../../components/ui/ChipGroup';
-import { Reveal, Stagger, StaggerItem } from '../../components/ui/Reveal';
 import { useAuth } from '../../context/AuthContext';
 import { usePackages, usePlans, useProducts } from '../../hooks/useCatalog';
 import { useCheckout } from '../../hooks/useCheckout';
@@ -62,12 +61,12 @@ export default function Planos() {
   }, [user?.id, isDemo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="content wide hub pag">
+    <div className="content hub pag">
       <header className="pag-topo pag-topo-centro">
-        <Reveal className="sec-head">
-          <h1 className="pag-titulo">Os três produtos. Um preço só.</h1>
+        <div className="sec-head">
+          <h1 className="pag-titulo">Planos com os três produtos</h1>
           <p className="sec-lead">Os dois planos incluem NeuraBot, NeuraSheet e NeuraWave. A diferença está no limite de IA, na memória e nas automações.</p>
-        </Reveal>
+        </div>
         <ChipGroup segmented label="Forma de cobrança" value={ciclo} onChange={setCiclo}
           options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: `Anual · economize ${config.DESCONTO_ANUAL}%` }]} />
       </header>
@@ -88,7 +87,7 @@ export default function Planos() {
       {offline && <div className="notice notice-warn"><TriangleAlert className="icon" />
         <p>Servidor indisponível no momento: os preços abaixo são uma prévia e a compra fica liberada quando a API voltar.</p></div>}
 
-      <Stagger key={planos.loading ? "carregando" : "pronto"} className="plans">
+      <div key={planos.loading ? "carregando" : "pronto"} className="plans">
         {(planos.data || []).map((p) => {
           const preco = ciclo === 'anual' ? p.precoAnual : p.precoMensal;
           const anual = ciclo === 'anual';
@@ -98,7 +97,7 @@ export default function Planos() {
           const outroCiclo = assinaturas.some((a) => a.plano === p.slug && a.ciclo !== ciclo && a.status === 'ativa');
           const separados = p.slug === 'essencial' && avulsos ? avulsos * (anual ? 12 : 1) : 0;
           return (
-            <StaggerItem key={p.slug} className={`plan${p.destaque ? ' is-featured' : ''}`}>
+            <div key={p.slug} className={`plan${p.destaque ? ' is-featured' : ''}`}>
               {p.destaque && <span className="plan-badge"><Sparkles className="icon" style={{ width: 13, height: 13 }} />Recomendado para o dia a dia</span>}
               <div className="card-title-row">
                 <div><h2>{p.nome}</h2><p className="card-text">{p.descricao}</p></div>
@@ -128,11 +127,11 @@ export default function Planos() {
                   {outroCiclo ? `Mudar para o ${ciclo}` : atual ? `Somar mais ${anual ? '1 ano' : '1 mês'}` : p.destaque ? `Assinar o ${p.nome}` : `Escolher ${p.nome}`}
                 </Button>
               )}
-            </StaggerItem>
+            </div>
           );
         })}
         {planos.loading && [0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 460, borderRadius: 24 }} />)}
-      </Stagger>
+      </div>
 
       <p className="loja-nota"><RefreshCw className="icon icon-sm" aria-hidden />
         No cartão, renova sozinho até você cancelar em <Link to="/conta/pedidos">Pedidos e pagamentos</Link>. Ou pague só um período com Pix,
@@ -141,13 +140,13 @@ export default function Planos() {
       <ComparativoPlanos />
 
       {Boolean(pacotes.data?.length) && <section className="hub-sec">
-        <Reveal className="sec-head">
-          <h2>Precisa de um extra? Compre só uma vez.</h2>
+        <div className="sec-head">
+          <h2>Precisa de um extra? Compre só uma vez</h2>
           <p className="sec-lead">Pagamento único, com Pix, cartão ou boleto. Soma ao que o seu plano já tem.</p>
-        </Reveal>
-        <Stagger key={pacotes.loading ? "carregando" : "pronto"} className="pac-grid">
+        </div>
+        <div key={pacotes.loading ? "carregando" : "pronto"} className="pac-grid">
           {(pacotes.data || []).map((p) => (
-            <StaggerItem key={p.slug} className="pac-card">
+            <div key={p.slug} className="pac-card">
               <div className="prod-topo"><Package className="prod-icon" aria-hidden />{isAdmin && admPacote.menu(p)}</div>
               <h3 className="pac-nome">{p.nome}</h3>
               <p className="prod-texto">{p.descricao}</p>
@@ -156,22 +155,22 @@ export default function Planos() {
                 <Button variant="outline" size="sm" disabled={offline} loading={loadingKey === p.slug}
                   onClick={() => comprar([{ tipo: 'produto', slug: p.slug }], p.slug)}>Comprar</Button>
               </div>
-            </StaggerItem>
+            </div>
           ))}
-        </Stagger>
+        </div>
       </section>}
 
       {isAdmin && <>{admPlano.dialogs}{admPacote.dialogs}</>}
 
       <section className="faq-sec">
-        <Reveal className="sec-head">
-          <h2>Perguntas frequentes.</h2>
-        </Reveal>
-        <Reveal className="faq">
+        <div className="sec-head">
+          <h2>Perguntas frequentes</h2>
+        </div>
+        <div className="faq">
           {FAQ.map(([q, a]) => (
             <details key={q}><summary>{q}<Plus className="icon" /></summary><p>{a}</p></details>
           ))}
-        </Reveal>
+        </div>
       </section>
     </div>
   );

@@ -1,11 +1,12 @@
 /* ═══════════════════════════════════════════════════════════
-   NeuraField — Base, fundo animado e layout (sidebar, topbar)
+   NeuraField — Base e layout (menu lateral, barra de cima)
    ═══════════════════════════════════════════════════════════ */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { font-size: var(--fs-base); scroll-behavior: smooth; color-scheme: dark; }
-:root[data-theme="light"] { color-scheme: light; }
+/* scroll-padding: o que recebe o foco ou o link de uma seção não para atrás da barra de cima */
+html { font-size: var(--fs-base); scroll-behavior: smooth; scroll-padding-block: calc(var(--topbar-h) + 16px) 16px; color-scheme: light; }
+:root[data-theme="dark"], :root[data-theme="contrast"] { color-scheme: dark; }
 
 body {
   min-height: 100vh;
@@ -14,7 +15,6 @@ body {
   font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.55;
-  font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -47,25 +47,6 @@ ul, ol { list-style: none; }
 }
 .skip-link:focus { top: 16px; }
 
-/* ─── Fundo: grade discreta só no topo ───────────────────── */
-.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.backdrop::after {
-  content: ''; position: absolute; inset: 0 0 auto 0; height: 520px;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: linear-gradient(180deg, #000, transparent);
-}
-[data-theme="contrast"] .backdrop { display: none; }
-
-.grid-bg {
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 44px 44px;
-}
-
 /* ─── Layout ─────────────────────────────────────────────── */
 .app { display: flex; min-height: 100vh; }
 
@@ -74,25 +55,29 @@ ul, ol { list-style: none; }
   position: sticky; top: 0; height: 100vh; overflow-y: auto;
   display: flex; flex-direction: column; gap: 28px;
   padding: 20px 14px;
-  background: var(--bg-deep);
   border-right: 1px solid var(--border);
   z-index: 50;
+}
+/* Blocos de tinta (menu, painel do login, chamada final, rodapé): em qualquer tema as cores trocam só lá dentro.
+   O alto contraste fica de fora: já é preto e amarelo. */
+.tinta { background: var(--bloco); color: var(--text); }
+:root:not([data-theme="contrast"]) .tinta {
+  --text: #fff; --text-2: #e4e6f7; --text-muted: #b6bbdc; --text-faint: #a0a6cd;
+  --border: #2a2e5e; --border-strong: #474c85;
+  --bg-surface: #1d2150; --bg-card: #252a5c; --bg-elevated: #252a5c; --track-off: #5a608f;
+  --accent: #fff; --accent-ink: #171a3c; --accent-text: #b0b6ff;
+  --success: #45c088; --warning: #eab04f;
+  color-scheme: dark;
 }
 
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px; }
 .brand img { width: 34px; height: 34px; object-fit: contain; }
-.brand-name { display: block; font-family: var(--font-brand); font-weight: 700; font-size: 16px;
-  letter-spacing: 1.6px; text-transform: uppercase; line-height: 1.1; }
-.brand-name span { color: var(--accent-text); }
-.brand-tag { display: block; margin-top: 3px; font-size: 9.5px; letter-spacing: 1.4px; white-space: nowrap;
-  text-transform: uppercase; color: var(--text-faint); }
+.brand-name { font-family: var(--font-brand); font-weight: 700; font-size: 20px; line-height: 1.1; }
 
 .nav { display: flex; flex-direction: column; gap: 2px; }
-.nav-label { padding: 0 10px 8px; font-size: 11px; font-weight: 600;
-  letter-spacing: .6px; text-transform: uppercase; color: var(--text-faint); }
+.nav-label { padding: 0 10px 8px; font-size: 13px; color: var(--text-faint); }
 .nav-label-acao { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.nav-organizar { padding: 4px 6px; margin: -4px -6px; border-radius: var(--radius-xs); font-size: 12px; font-weight: 500; letter-spacing: 0;
-  text-transform: none; color: var(--text-muted); }
+.nav-organizar { padding: 4px 6px; margin: -4px -6px; border-radius: var(--radius-xs); font-size: 12.5px; color: var(--text-muted); }
 .nav-organizar:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .nav-back { display: flex; align-items: center; gap: 10px; padding: 8px 12px 16px;
   font-size: 13px; color: var(--text-muted); transition: color var(--transition); }
@@ -101,21 +86,22 @@ ul, ol { list-style: none; }
   position: relative; isolation: isolate;
   display: flex; align-items: center; gap: 12px;
   padding: 8px 10px; border-radius: var(--radius-sm);
-  font-size: 14px; font-weight: 500; color: var(--text-muted);
+  font-size: 14.5px; font-weight: 500; color: var(--text-2);
   transition: color var(--transition);
 }
+.nav-link > .icon { color: var(--text-faint); transition: color var(--transition); }
 .nav-link:hover { color: var(--text); }
 .nav-link:hover::before { opacity: 1; }
 .nav-link::before { content: ''; position: absolute; inset: 0; z-index: -2; border-radius: inherit;
   background: var(--bg-card); opacity: 0; transition: opacity var(--transition); }
 .nav-link[aria-current="page"] { color: var(--text); }
-.nav-link[aria-current="page"] .icon { color: var(--accent-text); }
+.nav-link[aria-current="page"] > .icon { color: var(--accent-text); }
 .nav-active {
   position: absolute; inset: 0; z-index: -1; border-radius: inherit;
   background: var(--bg-card);
-  border: 1px solid var(--border);
 }
-.nav-link.is-locked { color: var(--text-faint); }
+:root[data-theme="contrast"] .nav-active { border: 1px solid var(--accent); }
+.nav-link.is-locked { color: var(--text-muted); }
 /* Embaixo do nome da área, o que ela é em palavras comuns */
 .nav-texto { min-width: 0; }
 .nav-texto small { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; line-height: 1.3; color: var(--text-faint); }
@@ -136,7 +122,7 @@ ul, ol { list-style: none; }
 
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 16px; }
 .plan-box { padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-surface); }
-.plan-box small { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--text-faint); }
+.plan-box small { font-size: 12.5px; color: var(--text-faint); }
 .plan-box strong { display: block; margin: 2px 0 12px; font-size: 15px; font-weight: 600; }
 .status { display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 12px; color: var(--text-faint); }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success);
@@ -155,7 +141,10 @@ ul, ol { list-style: none; }
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
-.btn.menu-toggle { display: none; }
+/* Com o menu do celular aberto, o botão de ajuda não fica por cima dele */
+[inert] .suporte-fab { visibility: hidden; }
+/* No celular a barra mostra a marca; no computador ela já está no menu, e aqui fica o nome da página */
+.btn.menu-toggle, .btn.menu-fechar, .topbar .brand { display: none; }
 .crumbs { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
 .crumbs [aria-current] { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 600; }
 .topbar-actions { flex: none; margin-left: auto; display: flex; align-items: center; gap: 10px; }
@@ -168,42 +157,37 @@ ul, ol { list-style: none; }
 .search-trigger:hover { border-color: var(--border-strong); color: var(--text-muted); }
 .search-trigger span { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .search-trigger .kbd { flex: none; }
-.kbd { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: var(--radius-xs); font-family: var(--font-mono);
-  font-size: 11px; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border-strong); }
+.kbd { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: var(--radius-xs);
+  font-size: 11.5px; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border-strong); }
 
 .page { flex: 1; display: flex; flex-direction: column; }
 .page:focus { outline: none; }
 /* Preferência "Tamanho da fonte": aumenta o conteúdo inteiro (texto, botões e espaços), como o zoom do navegador */
 .page, .rodape, .auth-card, .sidebar .nav, .aviso-email { zoom: var(--fs-k, 1); }
-.content { width: 100%; max-width: 1320px; padding: 32px var(--gutter) 72px; display: flex; flex-direction: column; gap: 32px; }
-.content.narrow { max-width: 980px; }
-.content.wide { max-width: 1240px; }
-
-.footer {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 16px; padding: 22px var(--gutter); border-top: 1px solid var(--border);
-  font-size: 13px; color: var(--text-faint);
-}
-.footer nav { display: flex; gap: 22px; }
-.footer a { transition: color var(--transition); }
-.footer a:hover { color: var(--accent-text); }
+.content { width: 100%; padding: 32px var(--margem) 72px; display: flex; flex-direction: column; gap: 32px; }
+.content.narrow > * { max-width: 900px; }
 
 /* ─── Responsivo ─────────────────────────────────────────── */
 @media (max-width: 1080px) {
   :root { --gutter: 24px; }
   /* Fechado, o menu sai também do teclado e do leitor de tela (visibility), só depois de deslizar */
   .sidebar { position: fixed; left: 0; translate: -100% 0; visibility: hidden; transition: translate .35s var(--ease), visibility 0s .35s;
-    box-shadow: var(--shadow-pop); background: var(--bg-deep); }
+    box-shadow: var(--shadow-pop); }
   .sidebar.is-open { translate: 0 0; visibility: visible; transition: translate .35s var(--ease), visibility 0s; }
   .btn.menu-toggle { display: inline-flex; }
+  .btn.menu-fechar { display: inline-flex; position: absolute; top: 22px; right: 12px; width: 36px; height: 36px; color: var(--text-muted); }
+  .topbar .brand { display: flex; gap: 8px; padding: 0; }
+  .topbar .brand img { width: 28px; height: 28px; }
+  .topbar .brand-name { font-size: 17px; }
   .search-trigger { flex: 1 1 auto; margin-left: 4px; }
   .search-trigger span, .search-trigger .kbd { display: none; }
   .search-trigger { flex: 0 0 36px; justify-content: center; padding: 0; }
-  .crumbs > span:first-child, .crumbs > span:nth-child(2) { display: none; }
+  .crumbs { display: none; }
 }
 @media (max-width: 640px) {
   :root { --gutter: 16px; }
   .topbar { gap: 8px; }
+  @media (max-width: 350px) { .topbar .brand-name { display: none; } }
   .topbar-actions { gap: 6px; }
   .topbar-actions .btn-label, .topbar-actions .hide-sm { display: none; }
   /* No celular o botão de ajuda fica redondo: com texto ele cobria o conteúdo */

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Receipt, RefreshCw } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { Reveal } from '../../components/ui/Reveal';
 import { StatusTag } from '../../components/ui/StatusTag';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -118,12 +117,12 @@ export default function Pedidos() {
   useEffect(carregar, [carregar]);
 
   return (
-    <div className="content" style={{ maxWidth: 1080 }}>
-      <Reveal className="row-between" style={{ alignItems: 'flex-end' }}>
+    <div className="content">
+      <div className="row-between" style={{ alignItems: 'flex-end' }}>
         <div><h1 className="h1-settings">Pedidos e pagamentos</h1>
           <p className="card-text" style={{ fontSize: 15, marginTop: 6 }}>Acompanhe suas compras, assinaturas e o status de cada pagamento.</p></div>
         <Button to="/neuraplace">Comprar produtos</Button>
-      </Reveal>
+      </div>
       {(erro || erroAssinaturas) && (
         <div className="notice notice-error" role="alert"><div>
           <p>Não conseguimos carregar {erro ? 'seus pedidos' : 'suas assinaturas'}. {erro || erroAssinaturas}</p>
@@ -131,7 +130,7 @@ export default function Pedidos() {
       )}
 
       {assinaturas.length > 0 && (
-        <Reveal className="panel">
+        <div className="panel">
           <h2 className="card-title"><RefreshCw className="icon" /> Assinaturas</h2>
           <p className="card-text">O cartão é cobrado sozinho a cada mês ou ano. Ao cancelar, as próximas cobranças param e o acesso
             continua até o fim do período já pago.</p>
@@ -141,10 +140,10 @@ export default function Pedidos() {
                 onCancelada={(n) => (n ? setAssinaturas((l) => l.map((x) => (x.id === n.id ? n : x))) : carregar())} />
             ))}
           </div>
-        </Reveal>
+        </div>
       )}
 
-      <Reveal className="table-wrap">
+      <div className="table-wrap">
         <table className="table">
           <thead><tr><th scope="col">Pedido</th><th scope="col">Itens</th><th scope="col">Data</th><th scope="col">Total</th>
             <th scope="col">Status</th><th scope="col" style={{ textAlign: 'right' }}>Ações</th></tr></thead>
@@ -174,7 +173,7 @@ export default function Pedidos() {
           <div className="empty"><span className="icon-tile"><Receipt className="icon icon-lg" /></span>
             <strong>Nenhum pedido ainda</strong><p>Quando você comprar um produto ou plano, ele aparece aqui.</p></div>
         )}
-      </Reveal>
+      </div>
       {pedidos?.some((p) => p.desistirAte) && (
         <p className="field-hint">Mudou de ideia? Você tem 7 dias depois do pagamento para desistir e receber o dinheiro de volta.</p>
       )}

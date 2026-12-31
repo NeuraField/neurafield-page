@@ -10,7 +10,7 @@
 .bot-conversa-topo strong { min-width: 0; font-size: 14.5px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .bot-conversa-topo .tag { align-self: center; }
 .bot-conversa-texto { font-size: 13.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bot-aberta h2 { overflow-wrap: anywhere; scroll-margin-top: calc(var(--topbar-h) + 60px); }
+.bot-aberta h2 { overflow-wrap: anywhere; scroll-margin-top: 44px; }
 .bot-aberta h2:focus { outline: none; }
 .bot-aberta .notice { overflow-wrap: anywhere; }
 .bot-voltar { display: none; align-self: flex-start; }

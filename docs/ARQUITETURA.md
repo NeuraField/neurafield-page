@@ -47,31 +47,39 @@ de contato do NeuraPartners (`/neurapartners#parceiro`). O `AppShell` rola até 
 ligadas por `data-theme` no `<html>`. O `index.html` aplica as preferências salvas antes da primeira pintura.
 A ordem das abas do menu também é uma preferência (`menuOrdem`): vazia, vale a de `lib/nav.tsx`.
 
-**Linguagem visual** (humana e calma; camada `styles/marca.css`, carregada por último em `main.tsx`):
-- a ideia é parecer um produto feito por gente, para gente leiga: grafite levemente quente, nada de neon;
-- títulos em **Bricolage Grotesque**, texto em Inter; Exo 2 só no logotipo;
-- cor só onde ajuda (botões, links, item ativo). As palavras de destaque dos títulos (`.gradient-text`) e o fim
-  dos nomes (Neura**Place**, Neura**Bot**...) usam o degradê roxo → azul da marca (`--brand-grad`);
-- a NeuraHub segue a estrutura de site de empresa: topo com a frase "Seu negócio no automático. Você no controle."
-  e a órbita; depois Produtos (preço vindo do catálogo), Como funciona, NeuraManager, Por que a NeuraField,
-  Segurança, Perguntas frequentes (mesmas respostas do suporte), Sobre e a chamada final;
-- as outras abas usam as mesmas peças (`.pag-topo` + `.sec-head`, `.prod-card`, `.passos`, `.porque`, `.seg-grid`,
-  `.faq-sec`, `.cta-final`): **NeuraPlace** (primeiro os pacotes completos Essencial e Core, com os três produtos juntos e
-  opção mensal/anual; depois os três produtos individuais; faixa de desconto de primeira compra e preço riscado;
-  os pacotes extras de pagamento único ficam em Planos), **Planos**, **NeuraPartners** e **NeuraCollaborators** (sem nomes de exemplo: só o que é real).
-  Os textos dos três produtos ficam em `lib/vitrine.ts`; preço com desconto e a faixa em `components/loja/Preco.tsx`;
-- sem "pílulas" e selos espalhados: a novidade do topo é uma linha de texto;
-- cards lisos que sobem 2px no hover; botão principal violeta (`--accent: #8b5cf6`) sólido;
-- paleta de destaque em Acessibilidade: Violeta NeuraField, Azul, Ciano, Verde e Rosa (cores antigas salvas
-  migram sozinhas em `PrefsContext`);
-- logo: `public/assets/imgs/nflogo.png` (fundo transparente) e favicon `nf-favicon.png`;
-- animações curtas de entrada (até 12px de deslocamento);
-- a exceção é a **órbita** da página inicial (`components/home/Orbit.tsx`): os módulos giram em volta do logo,
-  todos no mesmo ritmo (para os nomes nunca se encostarem), e cada órbita tem uma bolinha azul com velocidade própria. Passar o mouse num nome para as órbitas, abre a descrição e transforma o
-  logo no ícone do módulo; passar o mouse no logo afasta as órbitas e faz os nomes balançarem.
-  Tudo fica parado com "Reduzir animações";
-- a página inicial mostra uma prévia ilustrativa do NeuraManager e só promete o que o sistema já faz
-  (senhas com bcrypt, pagamento pelo Mercado Pago, PostgreSQL com SSL, e-mail verificado).
+**Linguagem visual** (empresa séria, direta e fácil de ler):
+- fundo azul-tinta e **uma cor de ação só**, o anil, em botões, links e item ativo. O **tema escuro é o de fábrica**;
+  claro e alto contraste ficam em Acessibilidade. Nada de degradê, brilho, vidro ou fundo quadriculado;
+- **Archivo** em tudo (um pouco larga nos títulos, peso 600, inteiros numa cor só); Exo 2 só no nome da marca;
+  JetBrains Mono só em código;
+- o colorido fica no **átomo** da página inicial e nos três produtos, com as cores do logo: violeta no NeuraBot
+  (`--cor-bot`), azul no NeuraSheet (`--cor-sheet`) e ciano no NeuraWave (`--cor-wave`);
+- `.tinta` marca os blocos que são sempre azul-tinta com texto claro, em qualquer tema: menu lateral, lado do login,
+  chamada final da página inicial e rodapé. No alto contraste a classe não faz nada;
+- toda página usa a mesma margem (`--margem`): o conteúdo fica no meio, com até 1200px, na mesma linha do rodapé;
+- linha fina no lugar de caixa sempre que der; aviso tem a cor do estado no fundo e na borda inteira (`.notice`);
+- nada entra na tela com animação ao rolar. O movimento fica no átomo e no que responde a um clique;
+- textos dizem o que a coisa faz, em frase comum: sem slogan em dupla, rótulo em maiúsculas ou seta nos botões;
+- paleta de destaque em Acessibilidade: tabela `CORES` do `PrefsContext`, com os tons de cada tema. Os tons do anil
+  moram em `tokens.css`;
+- logo: `public/assets/imgs/nflogo.webp` e favicon `nf-favicon.png`. A imagem de compartilhamento (`og.jpg`) usa o átomo.
+
+**Página inicial** (`pages/Hub.tsx` + `styles/home.css`): o que os produtos fazem, o NeuraManager, como começar, quanto
+custa, as condições (pagamento, cancelamento, reembolso, dados) e as perguntas. Só entra o que o sistema já faz; o que
+depende da Meta e do TikTok aparece com o relógio (`aviso`, em `lib/vitrine.ts`).
+- **Átomo** (`components/home/Orbit.tsx`): os produtos na órbita de dentro, as áreas na de fora e um elétron com rastro
+  em cada órbita. Os nomes giram todos no mesmo ritmo, para nunca se encostarem. Passar o mouse num nome para tudo e
+  transforma o logo no ícone dele; passar no logo afasta as órbitas. Parado com "Reduzir animações".
+  O botão do canto pausa o giro; com "Reduzir animações" ligado ele já nasce parado;
+- **cenas dos produtos** (`components/home/Demonstracao.tsx`): uma padaria fictícia, com a cor dela, e a página diz que é
+  exemplo. As mesmas cenas abrem as páginas dos produtos;
+- **foto do NeuraManager** (`public/assets/imgs/neuramanager-*.webp`): tela de verdade com uma conta de exemplo, no tema
+  da pessoa (escuro ou claro) e com um corte próprio para o celular. Mudou a tela? Tire outra.
+
+**Outras páginas do site**: usam as peças de `styles/marca.css` (`.pag-topo` + `.sec-head`, `.prod-card`, `.passos`,
+`.porque`, `.seg-grid`, `.faq-sec`, `.cta-final`). No **NeuraPlace** vêm primeiro os pacotes Essencial e Core e depois os
+três produtos separados. Os textos dos produtos ficam em `lib/vitrine.ts`; o preço com desconto e a faixa, em
+`components/loja/Preco.tsx`.
 
 **API** — toda chamada passa por `src/lib/api.ts`, que envia o token e trata a sessão expirada.
 Se a API estiver fora do ar, o catálogo usa os dados de `lib/catalog-fallback.ts`.

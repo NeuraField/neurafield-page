@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#1b1524">
+  <meta name="theme-color" content="#10122a">
   <!-- Título e descrição de cada página ficam em src/lib/paginas.json (scripts/paginas.mjs gera um HTML para cada uma) -->
   <title>NeuraField: atendimento, planilhas e posts com IA para pequenos negócios</title>
   <meta name="description" content="Responda clientes, organize planilhas e escreva posts com IA. Teste 7 dias grátis, sem cartão.">
@@ -29,12 +29,18 @@
   <link rel="apple-touch-icon" href="%BASE_URL%assets/imgs/favicon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Exo+2:wght@700&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..700&family=Exo+2:wght@700&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
   <!-- Aplica tema e fonte salvos ANTES do React carregar (evita a tela "piscar") -->
   <script>
     (function () {
       try {
         var p = JSON.parse(localStorage.getItem('nf_prefs') || '{}'), r = document.documentElement;
+        // Visual de 2027: quem estava com uma cor de fábrica antiga passa para a nova, uma vez só
+        if (!localStorage.getItem('nf_visual')) {
+          if (['#8b5cf6', '#7ab8e0', '#38bdf8'].includes(p.accent)) delete p.accent;
+          localStorage.setItem('nf_prefs', JSON.stringify(p));
+          localStorage.setItem('nf_visual', '2027');
+        }
         // Só tema e tamanho (o que faria a tela "pular"); a cor de destaque quem aplica é o PrefsContext
         if (p.fontSize) r.style.setProperty('--fs-k', p.fontSize / 15);
         r.dataset.theme = p.theme || 'dark';

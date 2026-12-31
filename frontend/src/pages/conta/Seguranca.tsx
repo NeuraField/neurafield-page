@@ -7,7 +7,6 @@ import QRCode from 'qrcode';
 import { Archive, Download, ExternalLink, Fingerprint, History, KeyRound, Lock, LogOut, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { PasswordField } from '../../components/ui/PasswordField';
-import { Reveal } from '../../components/ui/Reveal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../lib/api';
@@ -86,19 +85,19 @@ export default function Seguranca() {
 
   return (
     <div className="content narrow">
-      <Reveal><h1 className="h1-settings">Privacidade e segurança</h1>
-        <p className="card-text" style={{ fontSize: 15, marginTop: 6 }}>Proteja sua conta e tenha sempre uma cópia dos seus dados.</p></Reveal>
+      <div><h1 className="h1-settings">Privacidade e segurança</h1>
+        <p className="card-text" style={{ fontSize: 15, marginTop: 6 }}>Proteja sua conta e tenha sempre uma cópia dos seus dados.</p></div>
 
-      <Reveal className="cta-band" style={{ padding: '24px 28px', justifyContent: 'flex-start' }}>
+      <div className="cta-band" style={{ padding: '24px 28px', justifyContent: 'flex-start' }}>
         <div className="score-ring" style={{ ['--deg' as string]: `${pontos * 90}deg` }}><b>{pontos}/4</b></div>
         <div style={{ flex: '1 1 260px' }}><h2 className="card-title">Proteção: {nivel}</h2>
           <p className="card-text">Senha, verificação em duas etapas, códigos de recuperação guardados e uma passkey: com os quatro,
             mesmo quem descobrir sua senha não entra.</p></div>
-      </Reveal>
+      </div>
 
       <DuasEtapas resumo={resumo} onMudou={() => { carregar(); refresh(); }} />
 
-      <Reveal className="panel">
+      <div className="panel">
         <div className="row-between"><h2><Fingerprint className="icon" /> Passkeys</h2>
           {!novaPasskey && <Button size="sm" onClick={() => setNovaPasskey({ senha: '', codigo: '', nome: aparelho(navigator.userAgent) })}>
             Criar passkey</Button>}</div>
@@ -137,9 +136,9 @@ export default function Seguranca() {
             ))}
           </ul>
         )}
-      </Reveal>
+      </div>
 
-      <Reveal className="panel">
+      <div className="panel">
         <div className="row-between"><h2><LogOut className="icon" /> Sessões</h2>
           <Button variant="danger" size="sm" loading={ocupado === 'sair'} onClick={() => acao('sair', async () => {
             if (!window.confirm('Desconectar todos os outros aparelhos? Você continua conectado aqui.')) return;
@@ -150,9 +149,9 @@ export default function Seguranca() {
           })}>Sair de todos os outros aparelhos</Button></div>
         <p className="card-text">Use se perdeu um aparelho ou entrou num computador que não é seu. Trocar a senha também
           desconecta os outros aparelhos.</p>
-      </Reveal>
+      </div>
 
-      <Reveal className="panel">
+      <div className="panel">
         <div className="row-between"><h2><Archive className="icon" /> Backups e seus dados</h2>
           <div className="row" style={{ gap: 8 }}>
             <Button variant="ghost" size="sm" loading={ocupado === 'exportar'} onClick={() => acao('exportar', async () => {
@@ -167,7 +166,7 @@ export default function Seguranca() {
             })}>Fazer backup agora</Button>
           </div></div>
         <p className="card-text">O backup guarda sua conta, pedidos, configurações e o que está na NeuraFlow: prompts, memórias da Neura e
-          planilhas (na versão atual, até 2 MB no total; as maiores ficam só na NeuraSheet). {user?.nivel ? `Com seu plano, fazemos um backup automático por dia e guardamos por ${resumo.backupDias} dias.`
+          planilhas (na versão atual, até 2 MB no total; as maiores ficam só na NeuraSheet). {user && user.plano !== 'gratuito' ? `Com seu plano, fazemos um backup automático por dia e guardamos por ${resumo.backupDias} dias.`
             : `Backups ficam guardados por ${resumo.backupDias} dias.`} Cada planilha também guarda as versões anteriores a cada mudança.</p>
         {backups.length > 0 && (
           <ul style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -187,9 +186,9 @@ export default function Seguranca() {
             ))}
           </ul>
         )}
-      </Reveal>
+      </div>
 
-      <Reveal className="panel">
+      <div className="panel">
         <h2><History className="icon" /> Atividade recente</h2>
         {resumo.eventos.length === 0 ? <p className="muted">Nada registrado ainda.</p> : (
           <div className="table-wrap"><table className="table">
@@ -200,7 +199,7 @@ export default function Seguranca() {
             ))}</tbody>
           </table></div>
         )}
-      </Reveal>
+      </div>
     </div>
   );
 }
@@ -280,7 +279,7 @@ function DuasEtapas({ resumo, onMudou }: { resumo: ResumoSeguranca; onMudou: () 
   ], { type: 'text/plain' }), 'neurafield-codigos-de-recuperacao.txt');
 
   return (
-    <Reveal className="panel">
+    <div className="panel">
       <div className="row-between">
         <h2><Lock className="icon" /> Verificação em duas etapas{' '}
           <span className={`tag ${resumo.twoFactorAtivo ? 'tag-green' : 'tag-warn'}`}>{resumo.twoFactorAtivo ? 'Ligada' : 'Desligada'}</span></h2>
@@ -353,6 +352,6 @@ function DuasEtapas({ resumo, onMudou }: { resumo: ResumoSeguranca; onMudou: () 
           </div>
         </div>
       )}
-    </Reveal>
+    </div>
   );
 }

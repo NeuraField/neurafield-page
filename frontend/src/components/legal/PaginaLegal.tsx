@@ -1,7 +1,6 @@
 /** Layout dos textos legais (Termos de Uso e Política de Privacidade): título, versão, sumário e seções. */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Reveal } from '../ui/Reveal';
 import { SupportLink } from '../ui/SupportLink';
 import { LEGAL, versaoBR } from '../../lib/legal';
 
@@ -25,11 +24,11 @@ export function PaginaLegal({ titulo, resumo, secoes, outra }: {
 }) {
   return (
     <div className="content narrow legal">
-      <Reveal>
+      <div>
         <h1 className="h1-settings">{titulo}</h1>
         <p className="card-text" style={{ fontSize: 14, marginTop: 6 }}>Versão de {versaoBR()}. Veja também: <Link className="link" to={outra.to}>{outra.nome}</Link>.</p>
-      </Reveal>
-      <Reveal className="panel legal-resumo">{resumo}</Reveal>
+      </div>
+      <div className="panel legal-resumo">{resumo}</div>
       <nav className="panel legal-sumario" aria-label="Sumário">
         <h2>Sumário</h2>
         <ol>{secoes.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.titulo}</a></li>)}</ol>

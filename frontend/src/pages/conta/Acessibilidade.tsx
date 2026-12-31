@@ -1,20 +1,18 @@
 import { Accessibility as A11y, Link2, Music, PauseCircle, RotateCcw, Volume2 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { Reveal } from '../../components/ui/Reveal';
 import { Switch } from '../../components/ui/Switch';
-import { usePrefs } from '../../context/PrefsContext';
+import { CORES, usePrefs } from '../../context/PrefsContext';
 import { useToast } from '../../context/ToastContext';
 import type { Preferences } from '../../lib/types';
 
 const TAMANHOS: [Preferences['fontSize'], string, number][] = [[14, 'Pequena', 14], [15, 'Padrão', 16], [18, 'Grande', 18], [21, 'Muito grande', 21]];
 const TEMAS: [Preferences['theme'], string, React.CSSProperties][] = [
-  ['dark', 'Escuro', { background: '#111317', border: '1px solid #363d4a' }],
-  ['light', 'Claro', { background: '#f6f7f9', border: '1px solid #cfd4dc' }],
+  ['dark', 'Escuro', { background: '#10122a', border: '1px solid #454b80' }],
+  ['light', 'Claro', { background: '#fff', border: '1px solid #c3c8da' }],
   ['contrast', 'Alto contraste', { background: '#000', border: '2px solid #ffff00' }],
 ];
-const CORES: [string, string][] = [['#8b5cf6', 'Violeta NeuraField'], ['#5b8cff', 'Azul'], ['#22d3ee', 'Ciano'], ['#34d399', 'Verde'], ['#f472b6', 'Rosa']];
 const FONTES: [Preferences['font'], string, string, string][] = [
-  ['dm', 'Inter', 'Padrão da NeuraField', "'Inter'"],
+  ['dm', 'Archivo', 'Padrão da NeuraField', "'Archivo'"],
   ['atkinson', 'Atkinson Hyperlegible', 'Leitura facilitada', "'Atkinson Hyperlegible'"],
   ['lexend', 'Lexend', 'Para dislexia', "'Lexend'"],
 ];
@@ -32,45 +30,45 @@ export default function Acessibilidade() {
   return (
     <div className="content"><div className="two-col">
       <div className="col-main">
-        <Reveal><h1 className="h1-settings">Acessibilidade e aparência</h1>
+        <div><h1 className="h1-settings">Acessibilidade e aparência</h1>
           <p className="card-text" style={{ fontSize: 15, marginTop: 6 }}>Deixe a NeuraField do jeito mais confortável para você.
-            As mudanças são aplicadas na hora e ficam salvas — na sua conta, se você estiver logado.</p></Reveal>
+            As mudanças são aplicadas na hora e ficam salvas — na sua conta, se você estiver logado.</p></div>
 
-        <Reveal className="panel"><h2>Tamanho da fonte</h2>
+        <div className="panel"><h2>Tamanho da fonte</h2>
           <div className="chips" role="group" aria-label="Tamanho da fonte">
             {TAMANHOS.map(([v, l, px]) => (
               <button key={v} type="button" className="option" aria-pressed={prefs.fontSize === v} onClick={() => setPrefs({ fontSize: v })}
                 style={{ fontSize: px, fontWeight: 600 }}>{l}</button>
             ))}
-          </div></Reveal>
+          </div></div>
 
-        <Reveal className="panel"><h2>Tema do site</h2>
+        <div className="panel"><h2>Tema do site</h2>
           <div className="option-grid" role="group" aria-label="Tema">
             {TEMAS.map(([v, l, st]) => (
               <button key={v} type="button" className="option" aria-pressed={prefs.theme === v} onClick={() => setPrefs({ theme: v })}>
                 <span style={{ display: 'block', width: '100%', height: 56, borderRadius: 10, ...st }} />{l}</button>
             ))}
-          </div></Reveal>
+          </div></div>
 
-        <Reveal className="panel"><div><h2>Cor de destaque</h2><p className="card-text">Usada em botões, links e itens selecionados.</p></div>
+        <div className="panel"><div><h2>Cor de destaque</h2><p className="card-text">Usada em botões, links e itens selecionados.</p></div>
           <div className="chips" role="group" aria-label="Cor de destaque" style={{ gap: 14 }}>
-            {CORES.map(([c, l]) => (
-              <button key={c} type="button" className="swatch" aria-label={l} aria-pressed={prefs.accent === c} title={l}
-                onClick={() => setPrefs({ accent: c })} style={{ background: c, ['--sw' as string]: c }} />
+            {CORES.map(({ cor, nome }) => (
+              <button key={cor} type="button" className="swatch" aria-label={nome} aria-pressed={prefs.accent === cor} title={nome}
+                onClick={() => setPrefs({ accent: cor })} style={{ background: cor, ['--sw' as string]: cor }} />
             ))}
           </div>
           {prefs.theme === 'contrast' && <p className="field-hint">No alto contraste a cor de destaque é sempre amarela.</p>}
-        </Reveal>
+        </div>
 
-        <Reveal className="panel"><h2>Estilo da fonte</h2>
+        <div className="panel"><h2>Estilo da fonte</h2>
           <div className="option-grid" role="group" aria-label="Estilo da fonte">
             {FONTES.map(([v, nome, desc, fam]) => (
               <button key={v} type="button" className="option" aria-pressed={prefs.font === v} onClick={() => setPrefs({ font: v })}>
                 <span style={{ fontFamily: fam, fontSize: 28, fontWeight: 600 }}>Aa</span><strong>{nome}</strong><span className="card-text">{desc}</span></button>
             ))}
-          </div></Reveal>
+          </div></div>
 
-        <Reveal className="panel" style={{ gap: 0, paddingTop: 10, paddingBottom: 10 }}>
+        <div className="panel" style={{ gap: 0, paddingTop: 10, paddingBottom: 10 }}>
           {SWITCHES.map(([k, t, d, Icon]) => (
             <div key={k} className="setting-row">
               <span className="icon-tile" style={{ width: 42, height: 42 }}><Icon className="icon" /></span>
@@ -78,7 +76,7 @@ export default function Acessibilidade() {
               <Switch label={t} checked={Boolean(prefs[k])} onChange={(v) => setPrefs({ [k]: v } as Partial<Preferences>)} />
             </div>
           ))}
-        </Reveal>
+        </div>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Button variant="ghost" onClick={() => { reset(); toast('Preferências restauradas.', 'success'); }}><RotateCcw className="icon" />Restaurar padrão</Button>

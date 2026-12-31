@@ -2,96 +2,30 @@
    NeuraField — Estilos específicos de página
    ═══════════════════════════════════════════════════════════ */
 
-/* ─── NeuraHub: hero ─────────────────────────────────────── */
+/* ─── Topo das páginas de produto ─────────────────────────────────────── */
 .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 56px;
-  max-width: 1320px; padding: 72px var(--gutter) 64px; }
+  padding: 72px var(--margem) 64px; }
 .hero-copy { display: flex; flex-direction: column; gap: 22px; max-width: 600px; }
-.hero-badge { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px;
-  font-size: 13px; color: var(--text-2); background: var(--bg-surface); border: 1px solid var(--border-strong); transition: border-color var(--transition); }
-.hero-badge:hover { border-color: color-mix(in srgb, var(--text) 25%, var(--border-strong)); }
-.hero-badge b { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-  color: var(--accent-text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .hero h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(36px, 4.4vw, 56px); line-height: 1.05; letter-spacing: -1.8px; }
 .hero p.lead { font-size: 17px; line-height: 1.65; color: var(--text-muted); max-width: 540px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.trust { display: flex; flex-wrap: wrap; gap: 10px 22px; padding-top: 20px; border-top: 1px solid var(--border); }
-.trust li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
-.trust .icon { color: var(--success-ink); }
 
-/* Prévia do produto (janela do NeuraManager) */
-.preview { border-radius: var(--radius-xl); border: 1px solid var(--border-strong); background: var(--bg-surface);
-  box-shadow: var(--shadow-pop); overflow: hidden; }
-.preview-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--bg-card); }
-.preview-dots { display: flex; gap: 6px; }
-.preview-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); }
-.preview-url { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-mono);
-  font-size: 12px; color: var(--text-faint); }
-.preview-url .icon { width: 12px; height: 12px; color: var(--success-ink); }
-.preview-body { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
-.preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.preview-head strong { font-size: 15px; font-weight: 600; }
-.preview-head small { display: block; font-size: 12px; color: var(--text-faint); }
-.preview-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.preview-kpi { padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-card); }
-.preview-kpi small { display: block; font-size: 11.5px; color: var(--text-faint); }
-.preview-kpi b { display: block; margin-top: 4px; font-size: 18px; font-weight: 600; letter-spacing: -.3px; }
-.preview-chart { display: flex; align-items: flex-end; gap: 6px; height: 84px; padding: 12px; border-radius: var(--radius);
-  border: 1px solid var(--border); background: var(--bg-card); }
-.preview-chart i { flex: 1; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--accent) 35%, var(--bg-elevated)); }
-.preview-chart i:last-child { background: var(--accent); }
-.preview-rows { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-.preview-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 13px; }
-.preview-row + .preview-row { border-top: 1px solid var(--border); }
-.preview-row .icon { width: 16px; height: 16px; color: var(--text-muted); }
-.preview-row > span:not(.tag) { flex: 1; }
-.preview-row .tag { align-self: center; }
-
-/* Faixa de confiança (segurança e infraestrutura) */
-.assurance { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border: 1px solid var(--border);
-  border-radius: var(--radius-lg); background: var(--bg-surface); overflow: hidden; }
-.assurance-item { display: flex; gap: 12px; padding: 18px 20px; box-shadow: -1px 0 0 var(--border), 0 -1px 0 var(--border); }
-.assurance-item > .icon { margin-top: 2px; color: var(--accent-text); }
-.assurance-item strong { display: block; font-size: 14px; font-weight: 600; }
-.assurance-item span { display: block; margin-top: 2px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
-
-.step-num { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--accent-text);
-  padding: 2px 8px; border-radius: var(--radius-xs); align-self: flex-start;
-  background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
 .cta-band { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;
   padding: 32px 36px; border-radius: var(--radius-xl); border: 1px solid var(--border-strong); background: var(--bg-surface); }
-.cta-band::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 60%, transparent), transparent); }
-.cta-band > * { position: relative; }
 .cta-band h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(20px, 2.2vw, 26px); line-height: 1.25; letter-spacing: -.5px; }
 
 /* ─── NeuraPlace: produtos ───────────────────────────────── */
-.product { padding: 0; gap: 0; }
-.product-media { position: relative; height: 120px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; display: flex; align-items: center; justify-content: center;
-  color: var(--text-2); border-bottom: 1px solid var(--border); overflow: hidden; background-color: var(--bg-card);
-  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 20px 20px; }
-.product-media .tag { position: absolute; top: 12px; left: 12px; z-index: 1; }
-.product-media .badge-star { position: absolute; top: 12px; left: auto; right: 12px; z-index: 1; }
-.product-media > .icon { position: relative; z-index: 1; width: 40px; height: 40px; stroke-width: 1.4; color: var(--accent-text); }
-.product-body { display: flex; flex-direction: column; gap: 10px; padding: 18px; flex: 1; }
 .price { display: flex; align-items: baseline; gap: 6px; }
 .price b { font-family: var(--font-display); font-weight: 600; font-size: 22px; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
 .price span { font-size: 12.5px; color: var(--text-faint); }
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 
 /* ─── Parceiros e colaboradores ──────────────────────────── */
 /* Quadrado com ícone (cards do Manager e da NeuraSheet) */
 .icone-quadro { width: 48px; height: 48px; flex: none; border-radius: var(--radius); display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 17px; color: var(--text); background: var(--bg-card); border: 1px solid var(--border-strong); }
-.person { align-items: center; text-align: center; padding: 28px 20px 22px; }
-.person .avatar { width: 72px; height: 72px; font-size: 22px; }
 .split { display: flex; flex-wrap: wrap; gap: 40px; padding: 36px; border-radius: var(--radius-xl); background: var(--bg-surface);
   border: 1px solid var(--border-strong); }
 .split > * { flex: 1 1 320px; }
-.checklist { display: flex; flex-direction: column; gap: 10px; }
-.checklist li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--text-2); }
-.checklist li .check { width: 20px; height: 20px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  color: var(--success-ink); background: color-mix(in srgb, var(--success) 14%, transparent); }
 
 /* ─── NeuraManager ───────────────────────────────────────── */
 .two-col { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
@@ -113,7 +47,7 @@ a.list-row:hover { border-color: var(--border-strong); }
 .locked-steps li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius);
   background: var(--bg-card); border: 1px solid var(--border); counter-increment: s; font-size: 14px; }
 .locked-steps li::before { content: counter(s); width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  font-family: var(--font-mono); font-size: 12px; color: var(--text); background: var(--bg-elevated); border: 1px solid var(--border-strong); }
+  font-size: 12px; font-weight: 600; color: var(--text); background: var(--bg-elevated); border: 1px solid var(--border-strong); }
 .lock-orb { width: 56px; height: 56px; border-radius: var(--radius-lg); display: grid; place-items: center; color: var(--accent-text);
   background: var(--bg-card); border: 1px solid var(--border-strong); }
 
@@ -145,20 +79,11 @@ a.list-row:hover { border-color: var(--border-strong); }
 .plan li .icon { color: var(--success-ink); margin-top: 2px; width: 16px; height: 16px; }
 .plan .price b { font-size: 34px; letter-spacing: -1.2px; }
 .plan .save { font-size: 12.5px; color: var(--success-ink); font-weight: 500; }
-.faq { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-surface); overflow: hidden; }
-.faq details { padding: 0 20px; }
-.faq details + details { border-top: 1px solid var(--border); }
-.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; font-weight: 500; cursor: pointer; list-style: none; }
-.faq summary::-webkit-details-marker { display: none; }
-.faq summary .icon { transition: rotate .25s var(--ease); color: var(--text-faint); }
-.faq details[open] summary .icon { rotate: 45deg; }
-.faq details p { padding: 0 0 16px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
 
 /* ─── Autenticação ───────────────────────────────────────── */
 .auth { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .auth-aside { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
-  padding: 44px clamp(32px, 5vw, 64px); border-right: 1px solid var(--border); background: var(--bg-deep); }
-.auth-aside .grid-bg { position: absolute; inset: 0; mask-image: linear-gradient(180deg, #000, transparent 70%); }
+  padding: 44px clamp(32px, 5vw, 64px); border-right: 1px solid var(--border); }
 .auth-aside > * { position: relative; }
 .auth-aside h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 3vw, 38px); line-height: 1.12; letter-spacing: -1px; max-width: 500px; }
 .auth-aside p { color: var(--text-muted); font-size: 16px; max-width: 460px; margin-top: 14px; line-height: 1.65; }
@@ -191,78 +116,15 @@ a.list-row:hover { border-color: var(--border-strong); }
 
 /* ─── 404 ────────────────────────────────────────────────── */
 .not-found { flex: 1; display: grid; place-items: center; text-align: center; padding: 64px 24px; }
-.not-found b { display: block; font-family: var(--font-mono); font-size: clamp(72px, 11vw, 128px); line-height: 1; font-weight: 500; letter-spacing: -4px; }
+.not-found b { display: block; font-family: var(--font-display); font-size: clamp(72px, 11vw, 128px); line-height: 1; font-weight: 600; letter-spacing: -.04em; }
 
 /* ─── Responsivo das páginas ─────────────────────────────── */
 @media (max-width: 1080px) {
   .hero { grid-template-columns: minmax(0, 1fr); padding-top: 48px; }
 }
 @media (max-width: 640px) {
-  .preview-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .preview-kpi:last-child { display: none; }
   .cta-band { padding: 24px; }
 }
-
-/* ─── NeuraHub: órbita interativa ────────────────────────── */
-.orbit { position: relative; width: calc(100% - 48px); max-width: 480px; aspect-ratio: 1; margin: 0 auto; }
-.orbit::before { content: ''; position: absolute; inset: 14%; border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 10%, transparent), transparent 65%); }
-.orbit-ring { position: absolute; top: 50%; left: 50%; translate: -50% -50%; border-radius: 50%; z-index: 2; pointer-events: none;
-  border: 1px dashed var(--border-strong); animation: spin var(--dur) linear infinite;
-  transition: scale .6s var(--ease), border-color .4s; }
-.orbit-track { position: absolute; inset: 0; border-radius: 50%; animation: spin var(--dur) linear infinite; pointer-events: none; }
-.orbit-ring.is-reverse .orbit-track { animation-direction: reverse; }
-.orbit-dot { position: absolute; top: -4px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
-  background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 12px var(--accent); }
-.orbit-item { position: absolute; translate: -50% -50%; z-index: 4; pointer-events: auto; animation: spin var(--dur) linear infinite reverse; }
-/* O anel do nome em foco fica por cima de tudo (inclusive do logo e dos outros anéis) */
-.orbit-ring:has(.orbit-pill.is-active) { z-index: 5; }
-/* Com um módulo em foco, as órbitas param para facilitar o clique */
-.orbit.has-ativo .orbit-ring, .orbit.has-ativo .orbit-item { animation-play-state: paused; }
-.orbit.has-ativo .orbit-ring { border-color: color-mix(in srgb, var(--accent) 30%, var(--border-strong)); }
-
-.orbit-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; white-space: nowrap;
-  font-size: 12.5px; font-weight: 600; color: var(--text-2); background: var(--bg-elevated); border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow); transition: scale .35s var(--ease), border-color .25s, color .25s, background .25s, box-shadow .25s; }
-.orbit-pill .icon { width: 15px; height: 15px; color: var(--accent-text); transition: rotate .5s var(--ease); }
-.orbit-pill-txt { display: flex; flex-direction: column; }
-.orbit-pill-txt small { display: block; max-height: 0; max-width: 0; opacity: 0; overflow: hidden; font-size: 11px; font-weight: 500; color: var(--text-muted);
-  white-space: nowrap; transition: max-height .35s var(--ease), max-width .35s var(--ease), opacity .25s; }
-.orbit-pill.is-active { scale: 1.12; color: var(--text); border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent), var(--shadow-pop); }
-.orbit-pill.is-active .icon { rotate: 360deg; }
-.orbit-pill.is-active small { max-height: 16px; max-width: 220px; opacity: 1; }
-.orbit.has-ativo .orbit-pill:not(.is-active) { opacity: .55; }
-
-/* Logo no centro */
-.orbit-core { position: absolute; top: 50%; left: 50%; z-index: 1; width: 23%; aspect-ratio: 1; translate: -50% -50%;
-  display: grid; place-items: center; border-radius: 50%; perspective: 600px;
-  background: radial-gradient(circle, var(--bg-elevated) 55%, transparent 72%); }
-.orbit-logo { width: 78%; height: 78%; object-fit: contain; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent) 45%, transparent)); }
-.orbit-core-icon { width: 64%; height: 64%; display: grid; place-items: center; border-radius: 50%; color: var(--accent-ink);
-  background: var(--accent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 16%, transparent), 0 0 40px -6px var(--accent); }
-.orbit-core-icon .icon { width: 44%; height: 44%; }
-.orbit-wave { position: absolute; inset: 6%; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; pointer-events: none;
-  animation: orbit-wave .9s var(--ease); }
-@keyframes orbit-wave { 0% { opacity: .8; scale: .7; } 100% { opacity: 0; scale: 1.7; } }
-
-/* Passar o mouse no logo: as órbitas "respiram" para fora e os nomes balançam */
-.orbit.is-agitado .orbit-ring { scale: 1.07; border-color: color-mix(in srgb, var(--accent) 40%, var(--border-strong)); }
-.orbit.is-agitado .orbit-pill { animation: wiggle .5s var(--ease) 2; }
-@keyframes wiggle { 25% { rotate: -6deg; } 75% { rotate: 6deg; } }
-
-@media (max-width: 640px) {
-  .orbit { max-width: 296px; }
-  .orbit-pill { padding: 5px 9px; font-size: 11px; }
-  .orbit-pill .icon { display: none; }
-}
-
-/* Seção "por dentro do NeuraManager" */
-.showcase { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 48px; padding: 12px 0; }
-.showcase-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-.showcase-copy h2 { font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; line-height: 1.2; letter-spacing: -.6px; }
-@media (max-width: 1080px) { .showcase { grid-template-columns: minmax(0, 1fr); } }
 
 /* Ligar a verificação em duas etapas: QR à esquerda, passos à direita (empilha no celular) */
 .tfa-config { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 16px;

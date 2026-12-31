@@ -1,137 +1,40 @@
 /* ═══════════════════════════════════════════════════════════
-   NeuraField — visual da marca (dezembro de 2026)
-   Ideia: a loja do bairro à noite, com a luz acesa. O dono foi dormir e o atendimento continua.
-   - fundo ameixa e texto cor de papel (nem preto, nem neon, nem azul de site de tecnologia);
-   - o toldo listrado no topo da demonstração (home.css) é a marca do site: aparece só ali;
-   - títulos em Bricolage Grotesque, inteiros numa cor só; texto em Inter;
-   - roxo para o que se clica, lilás para links e ícones, amarelo-lâmpada só na placa da loja;
-   - cores chapadas: sem degradê e sem brilho em volta das coisas.
-   Fica por cima de tokens.css e soft.css. Para voltar ao visual anterior, remova o import em main.tsx.
+   NeuraField — tipografia, botões, cartões e seções das páginas do site (Place, Planos, Partners, Sobre…)
+   Archivo um pouco larga nos títulos, inteiros numa cor só; linhas finas no lugar de caixas; sem degradê e sem brilho.
+   As cores moram em tokens.css. A página inicial tem o próprio arquivo: home.css.
    ═══════════════════════════════════════════════════════════ */
 
-:root {
-  --font-display:  'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
-
-  --accent:        #7c3aed;   /* Violeta NeuraField, para preencher (texto branco por cima: contraste 5,7) */
-  --accent-text:   #b9a2ff;   /* A mesma cor em texto, link, ícone e contorno sobre fundo escuro */
-  --accent-ink:    #ffffff;
-  --brand-violet:  #b9a2ff;
-  --brand-cyan:    #5fd4e8;
-  --purple:        #b9a2ff;
-  --lampada:       #ffcf5c;   /* Luz da loja: só na placa da demonstração */
-  --bloco:         #6d28d9;   /* Bloco cheio da chamada final (texto branco: contraste 7,1) */
-
-  --bg-void:       #1b1524;
-  --bg-deep:       #1e1829;
-  --bg-surface:    #241d30;
-  --bg-card:       #2a2238;
-  --bg-elevated:   #2f263f;
-  --border:        #372d48;
-  --border-strong: #54466c;
-  --track-off:     #54466c;
-  --glass:         rgba(30, 24, 41, .9);
-  --glass-border:  #372d48;
-
-  --text:          #f6f2ea;
-  --text-2:        #ddd6e2;
-  --text-muted:    #b7acc4;
-  --text-faint:    #9f93ae;
-
-  --radius-xs:     6px;
-  --radius-sm:     8px;
-  --radius:        12px;
-  --radius-lg:     16px;
-  --radius-xl:     20px;
-
-  --shadow-sm:     0 1px 2px rgba(0, 0, 0, .25);
-  --shadow:        0 6px 20px -12px rgba(0, 0, 0, .6);
-  --shadow-pop:    0 18px 48px -20px rgba(0, 0, 0, .7);
-}
-
-:root[data-theme="contrast"] { --accent-text: var(--accent); }
-:root[data-theme="light"] {
-  --accent-text:   #6d28d9;
-  --brand-violet:  #6d28d9;
-  --brand-cyan:    #0e8fa6;
-  --bg-void:       #f6f3fb;
-  --bg-deep:       #ffffff;
-  --bg-surface:    #ffffff;
-  --bg-card:       #f1ecf8;
-  --bg-elevated:   #ffffff;
-  --border:        #e4dcef;
-  --border-strong: #c9bcdb;
-  --track-off:     #b3a5c8;
-  --glass:         rgba(255, 255, 255, .92);
-  --glass-border:  #e4dcef;
-  --text:          #221a2e;
-  --text-2:        #3f3550;
-  --text-muted:    #5f5470;
-  --text-faint:    #6d617f;
-  --shadow:        0 6px 20px -12px rgba(44, 26, 74, .2);
-  --shadow-pop:    0 18px 48px -20px rgba(44, 26, 74, .28);
-}
-
-/* ─── Fundo: chapado ─────────────────────────────────────── */
-.backdrop::before { content: none; }
-.backdrop::after { background-image: none !important; }
-
 /* ─── Tipografia ─────────────────────────────────────────── */
-.hero h1, .page-title, .showcase-copy h2, .cta-band h2, .auth-aside h2, .auth-card h1, .result-card h1,
+.hero h1, .page-title, .cta-band h2, .auth-aside h2, .auth-card h1, .result-card h1,
 .locked-card h1, .h1-settings, .section-title, .checkout-title, .tour-titulo {
-  font-family: var(--font-display); letter-spacing: -.02em;
+  font-family: var(--font-display); font-weight: 600; font-stretch: 108%; letter-spacing: -.02em;
 }
-.hero h1 { font-weight: 700; font-size: clamp(38px, 4.6vw, 60px); line-height: 1.04; letter-spacing: -.03em; text-wrap: balance; }
-.page-title { font-weight: 700; }
-.eyebrow { color: var(--text-muted); font-weight: 500; }
+.hero h1 { font-size: clamp(34px, 3.7vw, 54px); line-height: 1.07; text-wrap: balance; }
 
-/* O fim do nome dos produtos (Neura + Bot) na cor da marca. Os outros títulos ficam numa cor só. */
-.marca-fim, .page-title span { color: var(--accent-text); }
+/* ─── Botões ─────────────────────────────────────────────── */
+.btn { font-weight: 600; }
+.btn-lg { min-height: 50px; padding: 0 24px; font-size: 16px; border-radius: var(--radius-sm); }
 
-/* ─── Botões: sólidos, sem brilho ────────────────────────── */
-.btn { border-radius: 10px; }
-.btn-primary, .btn-primary:hover:not(:disabled) { box-shadow: none; }
-.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
-
-/* ─── Cards: lisos, sobem um pouquinho no hover ──────────── */
+/* ─── Cards: lisos, só a borda responde ao mouse ─────────── */
 .card, .panel { box-shadow: none; }
-.card-link, .place-card { transition: border-color var(--transition), translate .25s var(--ease); }
-.card-link:hover, .place-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow); translate: 0 -2px; }
-.place-icon, .assurance-item .icon-box { border-radius: 10px; }
+.card-link:hover { border-color: var(--border-strong); }
 
-/* ─── Hero: "novidade" vira uma linha de texto, não um selo ─ */
-.hero-badge { padding: 0; border: 0; background: none; border-radius: 0; font-size: 14px; color: var(--text-muted); }
-.hero-badge:hover { color: var(--text); }
-.hero-badge b { padding: 0; background: none; border-radius: 0; color: var(--accent-text); font-size: 14px; font-weight: 600; }
-.hero-badge b::after { content: ' ·'; color: var(--text-faint); font-weight: 400; }
-.trust { border-top: 0; padding-top: 4px; }
-
-/* ─── Órbita (pages.css): sem brilho em volta ─── */
-.orbit::before { background: none; }
-.orbit-dot { background: var(--accent-text); box-shadow: none; }
-.orbit-logo { filter: none; }
-.orbit-core-icon { box-shadow: none; }
-
-/* Os anéis girando ocupam mais espaço na diagonal: corta a sobra para a página não ganhar rolagem lateral */
-.hero { overflow-x: clip; }
-
-/* ═══ NeuraHub: seções abaixo do topo (pages/Hub.tsx) ═══════ */
+/* ═══ Seções das páginas do site (Place, Planos, Partners, Sobre, produtos) ═══ */
 .hub { gap: 112px; padding-top: 56px; padding-bottom: 96px; }
 .hub-sec { display: flex; flex-direction: column; gap: 40px; }
-.hub .showcase { display: grid; gap: 64px; padding: 0; }
 .sec-head { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
-.sec-head h2, .porque h2, .showcase-copy h2, .cta-final h2 {
-  font-family: var(--font-display); font-size: clamp(28px, 3.3vw, 42px); font-weight: 700; line-height: 1.12;
-  letter-spacing: -.025em; text-wrap: balance;
+.sec-head h2, .porque h2, .cta-final h2 {
+  font-family: var(--font-display); font-size: clamp(27px, 2.7vw, 38px); font-weight: 600; font-stretch: 108%; line-height: 1.14;
+  letter-spacing: -.02em; text-wrap: balance;
 }
 .sec-lead { font-size: 17px; line-height: 1.65; color: var(--text-muted); max-width: 640px; }
 
 /* Produtos */
 .prod-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .prod-card { display: flex; flex-direction: column; gap: 10px; padding: 32px; border-radius: 16px;
-  background: var(--bg-surface); border: 1px solid var(--border); transition: border-color var(--transition), translate .25s var(--ease); }
-.prod-card:hover { border-color: var(--border-strong); translate: 0 -3px; }
+  background: var(--bg-surface); border: 1px solid var(--border); }
 .prod-icon { width: 28px; height: 28px; color: var(--accent-text); stroke-width: 1.6; margin-bottom: 10px; }
-.prod-nome { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+.prod-nome { font-family: var(--font-display); font-size: 25px; font-weight: 600; font-stretch: 108%; letter-spacing: -.02em; }
 .prod-titulo { font-size: 17px; font-weight: 600; color: var(--text); }
 .prod-texto { flex: 1; font-size: 15px; line-height: 1.6; color: var(--text-muted); }
 .prod-pe { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 20px;
@@ -142,7 +45,7 @@
 /* Como funciona: três passos em ordem */
 .passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 .passo { display: flex; flex-direction: column; gap: 8px; }
-.passo-n { font-family: var(--font-display); font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--accent-text); }
+.passo-n { width: 38px; height: 38px; display: grid; place-items: center; margin-bottom: 10px; border: 2px solid var(--accent-text); border-radius: 50%; font-weight: 600; color: var(--accent-text); }
 .passo h3 { font-size: 19px; font-weight: 600; }
 .passo p { font-size: 15px; line-height: 1.6; color: var(--text-muted); }
 
@@ -175,27 +78,10 @@
 .faq details[open] summary .icon { rotate: 45deg; }
 .faq details p { padding: 0 40px 22px 0; font-size: 15.5px; line-height: 1.65; color: var(--text-muted); }
 
-/* Sobre: linha do tempo */
-.linha-tempo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.marco { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 4px 20px; border-left: 2px solid var(--border-strong); }
-.marco:first-child { border-left-color: var(--accent-text); }
-.marco span { font-size: 13px; font-weight: 600; color: var(--accent-text); }
-.marco p { font-size: 15px; line-height: 1.6; color: var(--text-2); }
-.sobre-links { display: flex; flex-wrap: wrap; gap: 10px; }
-
-/* Chamada final */
-.cta-final { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 72px 32px; text-align: center;
-  border-radius: 24px; background: var(--bloco); color: #fff; }
-.cta-final h2 { color: #fff; }
-.cta-final p { font-size: 17px; color: #ece3ff; }
-.cta-final .hero-actions { justify-content: center; margin-top: 10px; }
-.cta-final .btn-primary, .cta-final .btn-primary:hover:not(:disabled) { background: #fff; border-color: #fff; color: #4c1d95; }
-.cta-final .btn-primary:hover:not(:disabled) { background: #ece3ff; }
-.cta-final .btn-ghost, .cta-final .btn-ghost:hover:not(:disabled) { background: transparent; border-color: rgba(255, 255, 255, .55); color: #fff; }
-.cta-final .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
-.cta-final .btn-text { color: #ece3ff; }
-.cta-final :focus-visible { outline-color: #fff; }
-:root[data-theme="contrast"] .cta-final { background: #000; border: 1px solid #fff; }
+/* Chamada no fim da página */
+.cta-final { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 48px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--bg-card); }
+.cta-final p { font-size: 17px; color: var(--text-muted); }
+.cta-final .hero-actions { margin-top: 10px; }
 
 @media (max-width: 1080px) {
   .prod-grid, .passos { grid-template-columns: minmax(0, 1fr); }
@@ -206,9 +92,9 @@
 }
 @media (max-width: 640px) {
   .hub { gap: 80px; padding-top: 32px; }
-  .seg-grid, .linha-tempo { grid-template-columns: minmax(0, 1fr); }
+  .seg-grid { grid-template-columns: minmax(0, 1fr); }
   .prod-card { padding: 24px; }
-  .cta-final { padding: 48px 20px; }
+  .cta-final { padding: 32px 20px; }
 }
 
 /* ═══ Abas no estilo da NeuraHub (Place, Partners, Collaborators, Planos) ═══ */
@@ -219,8 +105,8 @@
 @media (max-width: 1080px) { .pag-form { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 28px; } }
 
 .pag-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-.pag-titulo { font-family: var(--font-display); font-size: clamp(34px, 4.4vw, 56px); font-weight: 700; line-height: 1.06;
-  letter-spacing: -.03em; text-wrap: balance; }
+.pag-titulo { font-family: var(--font-display); font-size: clamp(32px, 3.6vw, 50px); font-weight: 600; font-stretch: 108%; line-height: 1.08;
+  letter-spacing: -.02em; text-wrap: balance; }
 .pag-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
 .loja-desconto { display: flex; align-items: center; gap: 14px; margin-top: -56px; padding: 18px 22px; border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface)); }
@@ -238,8 +124,7 @@
 .prod-depois { flex-basis: 100%; font-size: 12.5px !important; }
 .pac-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .pac-card { display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: 16px; background: var(--bg-surface);
-  border: 1px solid var(--border); transition: border-color var(--transition), translate .25s var(--ease); }
-.pac-card:hover { border-color: var(--border-strong); translate: 0 -3px; }
+  border: 1px solid var(--border); }
 .pac-card .prod-icon { width: 24px; height: 24px; margin-bottom: 6px; }
 .pac-nome { font-size: 19px; font-weight: 600; }
 @media (max-width: 1080px) { .pac-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -267,7 +152,6 @@
 .tour-balao { position: fixed; display: flex; flex-direction: column; gap: 8px; padding: 18px 18px 14px;
   border-radius: 14px; background: var(--bg-elevated); border: 1px solid var(--border-strong); box-shadow: var(--shadow-pop);
   outline: none; transition: left .35s var(--ease), top .35s var(--ease); animation: tour-entra .3s var(--ease); }
-:root[data-theme="light"] .tour-balao { background: #fff; }
 @keyframes tour-entra { from { opacity: 0; translate: 0 6px; } }
 .tour-balao[data-seta]::before { content: ''; position: absolute; width: 12px; height: 12px; background: inherit;
   border: 1px solid var(--border-strong); rotate: 45deg; }
@@ -275,7 +159,7 @@
 .tour-balao[data-seta="cima"]::before { bottom: -7px; left: var(--seta-x); margin-left: -6px; border-left: 0; border-top: 0; }
 .tour-balao[data-seta="direita"]::before { left: -7px; top: var(--seta-y); margin-top: -6px; border-right: 0; border-top: 0; }
 .tour-passo { font-size: 12px; font-weight: 600; color: var(--accent-text); }
-.tour-titulo { font-size: 18px; font-weight: 700; line-height: 1.25; }
+.tour-titulo { font-size: 18px; line-height: 1.25; }
 .tour-texto { font-size: 14px; line-height: 1.6; color: var(--text-muted); }
 .tour-acoes { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .tour-espaco { flex: 1; }

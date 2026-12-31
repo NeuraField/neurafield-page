@@ -1,6 +1,5 @@
 /** Peças da loja usadas no NeuraPlace e em Planos: preço com desconto e o aviso de primeira compra. */
 import { Sparkles } from 'lucide-react';
-import { Reveal } from '../ui/Reveal';
 import { useAuth } from '../../context/AuthContext';
 import { money } from '../../lib/format';
 
@@ -20,10 +19,10 @@ export function DescontoBanner({ pct }: { pct: number }) {
   const { user, isDemo } = useAuth();
   if (pct <= 0) return null;
   return (
-    <Reveal className="loja-desconto">
+    <div className="loja-desconto">
       <Sparkles className="icon" aria-hidden />
       <p><b>{pct}% de desconto na primeira compra.</b> Vale para produtos e planos, aplicado sozinho no pagamento.
         {!user || isDemo ? ' Crie sua conta para usar.' : ''}</p>
-    </Reveal>
+    </div>
   );
 }

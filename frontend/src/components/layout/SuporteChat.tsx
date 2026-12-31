@@ -20,7 +20,7 @@ const ABAS: { value: AbaAjuda; label: string }[] = [
 ];
 const RECADO: Record<Recado, { topo: string; pergunta: string; exemplo: string; botao: string }> = {
   sugestao: { topo: 'Sua ideia vai direto para a equipe', pergunta: 'O que você gostaria de ver na NeuraField?',
-    exemplo: 'Ex.: queria escolher a fonte das imagens do NeuraWave', botao: 'Enviar sugestão' },
+    exemplo: 'Ex.: queria escolher a fonte das imagens da NeuraWave', botao: 'Enviar sugestão' },
   erro: { topo: 'Algo quebrou? Conte para a equipe', pergunta: 'O que deu errado?',
     exemplo: 'Ex.: toquei em Baixar e nada aconteceu', botao: 'Reportar erro' },
 };

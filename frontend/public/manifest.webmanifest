@@ -6,8 +6,8 @@
   "start_url": "/neuramanager",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#1b1524",
-  "theme_color": "#1b1524",
+  "background_color": "#10122a",
+  "theme_color": "#10122a",
   "icons": [
     {
       "src": "/assets/imgs/app-192.png",

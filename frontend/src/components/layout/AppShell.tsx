@@ -1,6 +1,6 @@
 /**
  * "Casca" comum das páginas da plataforma e das configurações:
- * fundo animado, menu lateral, barra superior, rodapé e transição entre páginas.
+ * menu lateral, barra superior, rodapé e transição entre páginas.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
@@ -13,21 +13,13 @@ import { Button } from '../ui/Button';
 import { AccountMenu } from './AccountMenu';
 import { CommandPalette } from './CommandPalette';
 import { ReadAloud } from './ReadAloud';
-import { Sidebar } from './Sidebar';
+import { Brand, Sidebar } from './Sidebar';
 import { SuporteChat } from './SuporteChat';
 import { Rodape } from './Rodape';
 import { AvisoEmail } from './AvisoEmail';
 import { Tour } from '../tour/Tour';
 import { useTituloDaPagina } from '../../lib/titulos';
 import { Sino } from './Sino';
-
-export function Backdrop() {
-  return (
-    <div className="backdrop" aria-hidden>
-      <div className="aurora aurora-1" /><div className="aurora aurora-2" /><div className="aurora aurora-3" />
-    </div>
-  );
-}
 
 export function AppShell() {
   const { pathname, hash } = useLocation();
@@ -81,25 +73,35 @@ export function AppShell() {
     return () => { ctrl.abort(); window.removeEventListener('keydown', onKey); };
   }, []);
 
-  // Menu do celular: ao abrir, o foco entra nele; ao fechar com Esc ou no fundo, volta para o botão
+  // Menu do celular: ao abrir, o foco entra nele e o resto da página fica inerte; ao fechar, volta para o botão
   const abriu = useRef(false);
   useEffect(() => {
-    if (menuOpen) document.querySelector<HTMLElement>('#nf-sidebar a')?.focus();
-    else if (abriu.current && document.activeElement?.closest('#nf-sidebar')) botaoMenu.current?.focus();
-    abriu.current = menuOpen;
+    if (!menuOpen) {
+      const foco = document.activeElement;
+      if (abriu.current && (foco === document.body || foco?.closest('#nf-sidebar'))) botaoMenu.current?.focus();
+      abriu.current = false;
+      return;
+    }
+    abriu.current = true;
+    document.querySelector<HTMLElement>('#nf-sidebar a')?.focus();
+    // A tela ficou larga (celular deitado, janela esticada): o menu vira fixo e a página não pode continuar inerte
+    const larga = window.matchMedia('(min-width: 1081px)');
+    const fechar = () => setMenuOpen(false);
+    larga.addEventListener('change', fechar);
+    return () => larga.removeEventListener('change', fechar);
   }, [menuOpen]);
 
   return (
     <>
-      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
-      <Backdrop />
+      <a className="skip-link" inert={menuOpen} href="#conteudo">Pular para o conteúdo</a>
       <div className="app">
-        <Sidebar section={section} open={menuOpen} apiOnline={apiOnline} />
+        <Sidebar section={section} open={menuOpen} apiOnline={apiOnline} aoFechar={() => setMenuOpen(false)} />
         {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
-        <div className="main">
+        <div className="main" inert={menuOpen}>
           <header className="topbar">
             <Button ref={botaoMenu} variant="ghost" icon className="menu-toggle" data-tour="menu" aria-label="Abrir menu" aria-expanded={menuOpen}
               aria-controls="nf-sidebar" onClick={() => setMenuOpen((o) => !o)}><Menu className="icon" /></Button>
+            <Brand />
             <nav className="crumbs" aria-label="Você está em">
               <span>{section === 'settings' ? 'Configurações' : 'NeuraField'}</span><span aria-hidden>/</span>
               <span aria-current="page">{crumb}</span>
@@ -135,8 +137,10 @@ export function AppShell() {
         </div>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
-      <ReadAloud />
-      <SuporteChat />
+      <div inert={menuOpen}>
+        <ReadAloud />
+        <SuporteChat />
+      </div>
       <Tour />
     </>
   );

@@ -1,102 +1,120 @@
 /* ═══════════════════════════════════════════════════════════
    NeuraField — Design tokens
-   Linguagem visual sóbria: superfícies neutras, bordas finas, cantos discretos
-   e a cor da marca usada só onde importa (ações e estados).
-   Tudo que muda com as preferências de acessibilidade mora aqui.
+   Azul-tinta e uma cor de ação só (anil). O colorido fica no átomo da página inicial e nos três produtos, com as
+   cores do logo: violeta (NeuraBot), azul (NeuraSheet) e ciano (NeuraWave).
+   Todas as cores do site moram aqui, em três temas: escuro (o de fábrica: index.html e PrefsContext), claro e alto
+   contraste. O :root abaixo tem as medidas e as cores do claro.
    ═══════════════════════════════════════════════════════════ */
 
 :root {
-  /* Marca */
-  --accent:        #38bdf8;   /* Ciano NeuraField (personalizável em Acessibilidade) */
-  --accent-ink:    #04121f;   /* Texto sobre o accent */
-  --purple:        #818cf8;
-  --success:       #22c55e;
-  --success-ink:   #4ade80;
-  --warning:       #f59e0b;
-  --warning-ink:   #fbbf24;
-  --danger:        #ef4444;
-  --danger-ink:    #f87171;
+  /* Ação e marca (a cor de ação é personalizável em Acessibilidade: PrefsContext) */
+  --accent:        #2c2f8f;   /* preenche botões e seleção */
+  --accent-text:   #343bb8;   /* a mesma cor em links, ícones e contornos */
+  --accent-ink:    #ffffff;   /* texto sobre o accent */
+  --bloco:         #15183a;   /* tinta: menu lateral e blocos cheios (texto claro por cima) */
+  --cor-bot:       #7a3fd4;
+  --cor-sheet:     #2b62d9;
+  --cor-wave:      #0b7f9e;
+  --success:       #1f9254;
+  --success-ink:   #1a7443;
+  --warning:       #c77700;
+  --warning-ink:   #875100;
+  --danger:        #cf3438;
+  --danger-ink:    #b02429;
 
-  /* Superfícies — tema escuro (padrão), grafite neutro */
-  --bg-void:       #08090c;
-  --bg-deep:       #0b0d11;
-  --bg-surface:    #101318;
-  --bg-card:       #14181f;
-  --bg-elevated:   #171b23;
-  --border:        #1f242d;
-  --border-strong: #2b313c;
-  --track-off:     #363d4a;
-  --glass:         rgba(11, 13, 17, .82);
-  --glass-border:  #1f242d;
+  /* Superfícies */
+  --bg-void:       #ffffff;
+  --bg-deep:       #ffffff;
+  --bg-surface:    #ffffff;
+  --bg-card:       #f4f5fa;
+  --bg-elevated:   #ffffff;
+  --border:        #dfe2ec;
+  --border-strong: #c3c8da;
+  --track-off:     #9da3bd;
+  --glass:         rgba(255, 255, 255, .94);
 
   /* Texto */
-  --text:          #eceff4;
-  --text-2:        #c9ced8;
-  --text-muted:    #969eac;
-  --text-faint:    #7b8494;
+  --text:          #171a3c;
+  --text-2:        #363a5c;
+  --text-muted:    #555a78;
+  --text-faint:    #646985;
 
   /* Tipografia */
-  --font-display:  'Inter', system-ui, sans-serif;
-  --font-brand:    'Exo 2', 'Inter', sans-serif;   /* só no logotipo */
-  --font-body:     'Inter', system-ui, sans-serif;
-  --font-mono:     'JetBrains Mono', ui-monospace, monospace;
+  --font-display:  'Archivo', system-ui, sans-serif;
+  --font-body:     'Archivo', system-ui, sans-serif;
+  --font-brand:    'Exo 2', 'Archivo', sans-serif;   /* só no logotipo */
+  --font-mono:     'JetBrains Mono', ui-monospace, monospace;   /* só em código */
   --fs-base:       15px;      /* Alterado pela preferência "Tamanho da fonte" */
 
   /* Forma */
-  --radius-xs:     4px;
-  --radius-sm:     6px;
-  --radius:        8px;
-  --radius-lg:     10px;
-  --radius-xl:     12px;
+  --radius-xs:     5px;
+  --radius-sm:     8px;
+  --radius:        10px;
+  --radius-lg:     12px;
+  --radius-xl:     14px;
   --sidebar-w:     256px;
-  --topbar-h:      60px;
+  --topbar-h:      64px;
   --gutter:        40px;
+  --margem:        max(var(--gutter), calc((100% - 1200px) / 2));   /* margem das páginas: o conteúdo fica no meio, com até 1200px */
 
   /* Movimento */
   --ease:          cubic-bezier(.22, 1, .36, 1);
   --ease-in-out:   cubic-bezier(.4, 0, .2, 1);
   --transition:    .18s var(--ease-in-out);
 
-  /* Profundidade */
-  --shadow-sm:     0 1px 2px rgba(0, 0, 0, .35);
-  --shadow:        0 8px 24px -12px rgba(0, 0, 0, .6), 0 1px 3px rgba(0, 0, 0, .3);
-  --shadow-pop:    0 24px 60px -16px rgba(0, 0, 0, .75), 0 4px 12px rgba(0, 0, 0, .35);
-  --glow:          0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
-  --grid-line:     rgba(255, 255, 255, .035);
-  --gradient-brand: linear-gradient(135deg, var(--accent), var(--purple));
+  /* Profundidade: só no que flutua (menus, janelas, avisos) */
+  --shadow-sm:     0 1px 2px rgba(23, 26, 60, .06);
+  --shadow:        0 4px 14px -6px rgba(23, 26, 60, .16);
+  --shadow-pop:    0 18px 44px -18px rgba(23, 26, 60, .32), 0 2px 8px rgba(23, 26, 60, .06);
 }
 
-/* ─── Tema claro ─────────────────────────────────────────── */
-:root[data-theme="light"] {
-  --accent-ink:    #ffffff;
-  --success-ink:   #15803d;
-  --warning-ink:   #b45309;
-  --danger-ink:    #b91c1c;
-  --bg-void:       #f6f7f9;
-  --bg-deep:       #ffffff;
-  --bg-surface:    #ffffff;
-  --bg-card:       #f8f9fb;
-  --bg-elevated:   #ffffff;
-  --border:        #e3e6eb;
-  --border-strong: #cfd4dc;
-  --track-off:     #cfd4dc;
-  --glass:         rgba(255, 255, 255, .85);
-  --glass-border:  #e3e6eb;
-  --text:          #0d1117;
-  --text-2:        #2a313c;
-  --text-muted:    #545e6e;
-  --text-faint:    #5f6878;
-  --grid-line:     rgba(13, 17, 23, .045);
-  --shadow-sm:     0 1px 2px rgba(13, 17, 23, .06);
-  --shadow:        0 8px 24px -12px rgba(13, 17, 23, .16), 0 1px 3px rgba(13, 17, 23, .06);
-  --shadow-pop:    0 24px 60px -16px rgba(13, 17, 23, .24), 0 4px 12px rgba(13, 17, 23, .08);
+/* ─── Tema escuro (o de fábrica) ─────────────────────────── */
+:root[data-theme="dark"] {
+  --accent:        #4d52cf;
+  --accent-text:   #aeb4ff;
+  --bloco:         #0b0d22;
+  --cor-bot:       #b79bff;
+  --cor-sheet:     #86abff;
+  --cor-wave:      #58cbe6;
+  --success:       #3fb277;
+  --success-ink:   #7fd6a6;
+  --warning:       #dd9a35;
+  --warning-ink:   #eebd74;
+  --danger:        #e2696c;
+  --danger-ink:    #f2a0a2;
+  --bg-void:       #10122a;
+  --bg-deep:       #10122a;
+  --bg-surface:    #171a38;
+  --bg-card:       #1f2346;
+  --bg-elevated:   #232750;
+  --border:        #2a2e58;
+  --border-strong: #454b80;
+  --track-off:     #5a608f;
+  --glass:         rgba(16, 18, 42, .94);
+  --text:          #f4f5fc;
+  --text-2:        #d6d9ee;
+  --text-muted:    #aeb3d3;
+  --text-faint:    #999fc4;
+  --shadow-sm:     0 1px 2px rgba(0, 0, 0, .25);
+  --shadow:        0 6px 20px -12px rgba(0, 0, 0, .6);
+  --shadow-pop:    0 18px 48px -20px rgba(0, 0, 0, .75);
 }
 
 /* ─── Alto contraste ─────────────────────────────────────── */
 :root[data-theme="contrast"] {
   --accent:        #ffff00 !important;
+  --accent-text:   #ffff00;
   --accent-ink:    #000000;
-  --purple:        #ffff00;
+  --bloco:         #000000;
+  --cor-bot:       #ffff00;
+  --cor-sheet:     #ffff00;
+  --cor-wave:      #ffff00;
+  --success:       #4ade80;
+  --success-ink:   #4ade80;
+  --warning:       #fbbf24;
+  --warning-ink:   #fbbf24;
+  --danger:        #f87171;
+  --danger-ink:    #f87171;
   --bg-void:       #000000;
   --bg-deep:       #000000;
   --bg-surface:    #000000;
@@ -106,20 +124,20 @@
   --border-strong: #ffffff;
   --track-off:     #666666;
   --glass:         #000000;
-  --glass-border:  #ffffff;
   --text:          #ffffff;
   --text-2:        #ffffff;
   --text-muted:    #ffffff;
   --text-faint:    #ffffff;
-  --grid-line:     transparent;
-  --glow:          0 0 0 2px #ffff00;
 }
 
 /* ─── Estilo da fonte ────────────────────────────────────── */
-:root[data-font="atkinson"] { --font-body: 'Atkinson Hyperlegible', sans-serif; }
-:root[data-font="lexend"]   { --font-body: 'Lexend', sans-serif; }
+:root[data-font="atkinson"] { --font-body: 'Atkinson Hyperlegible', sans-serif; --font-display: var(--font-body); }
+:root[data-font="lexend"]   { --font-body: 'Lexend', sans-serif; --font-display: var(--font-body); }
+/* Letras juntas atrapalham quem escolheu uma fonte para ler melhor */
+:root:is([data-font="atkinson"], [data-font="lexend"]) :is(h1, h2, h3) { letter-spacing: normal; }
 
 /* ─── Movimento reduzido ─────────────────────────────────── */
+:root[data-motion="reduced"],
 :root[data-motion="reduced"] *,
 :root[data-motion="reduced"] *::before,
 :root[data-motion="reduced"] *::after {

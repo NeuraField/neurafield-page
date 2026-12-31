@@ -2,8 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { CircleX, KeyRound, ShieldCheck, Zap } from 'lucide-react';
-import { Backdrop } from '../../components/layout/AppShell';
+import { CircleX, CreditCard, KeyRound, ShieldCheck } from 'lucide-react';
 import { asset } from '../../lib/config';
 import { useTituloDaPagina } from '../../lib/titulos';
 
@@ -11,7 +10,7 @@ function Brand() {
   return (
     <Link to="/" className="brand" aria-label="NeuraField, ir para o início" style={{ padding: 0 }}>
       <img src={asset('assets/imgs/nflogo-192.webp')} alt="" />
-      <span><span className="brand-name">Neura<span>Field</span></span><span className="brand-tag">Plataforma</span></span>
+      <span className="brand-name">NeuraField</span>
     </Link>
   );
 }
@@ -20,31 +19,23 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   useTituloDaPagina();
   return (
     <div className="auth">
-      <Backdrop />
-      <aside className="auth-aside">
-        <div className="grid-bg" />
+      <aside className="auth-aside tinta">
         <Brand />
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
-          <h2>Ferramentas simples para o dia a dia do seu negócio.</h2>
+        <div>
+          <h2>Ferramentas simples para o dia a dia do seu negócio</h2>
           <p>Atendimento, planilhas e redes sociais, tudo gerenciado em um lugar.</p>
-        </motion.div>
-        <motion.ul className="auth-features" initial="h" animate="s"
-          variants={{ h: {}, s: { transition: { staggerChildren: 0.1, delayChildren: 0.3 } } }}>
+        </div>
+        <ul className="auth-features">
           {([[ShieldCheck, 'Senha criptografada e e-mail verificado'], [KeyRound, 'Sem chave de API para configurar'],
-            [Zap, 'Pagamento pelo Mercado Pago']] as const).map(([Icon, t]) => (
-            <motion.li key={t} variants={{ h: { opacity: 0, x: -12 }, s: { opacity: 1, x: 0 } }}>
-              <span className="icon-tile" style={{ width: 34, height: 34 }}><Icon className="icon" /></span>{t}
-            </motion.li>
-          ))}
-        </motion.ul>
+            [CreditCard, 'Pagamento pelo Mercado Pago']] as const).map(([Icon, t]) => <li key={t}><Icon className="icon" aria-hidden />{t}</li>)}
+        </ul>
       </aside>
       <main className="auth-main" id="conteudo">
-        <motion.div className="auth-card" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
+        <div className="auth-card">
           <div className="auth-mobile-brand"><Brand /></div>
           <div><h1>{title}</h1><p className="sub">{subtitle}</p></div>
           {children}
-        </motion.div>
+        </div>
       </main>
     </div>
   );

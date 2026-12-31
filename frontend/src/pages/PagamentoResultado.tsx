@@ -64,7 +64,7 @@ export default function PagamentoResultado() {
                 : { cls: 'wait', Icon: Clock, titulo: 'Aguardando a confirmação', texto: 'Pix e cartão costumam cair na hora; boleto leva até 3 dias úteis. Pode fechar esta página: quando o Mercado Pago confirmar, liberamos seu acesso e avisamos por e-mail.' };
 
   return (
-    <section className="result grid-bg">
+    <section className="result">
       <motion.div className="result-card" initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
         <motion.span className={`result-icon ${view.cls}`} initial={{ scale: 0 }} animate={{ scale: 1 }}

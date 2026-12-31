@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Mail, MessageCircle } from 'lucide-react';
 import { CONTATO } from '../../lib/contato';
+import { LEGAL } from '../../lib/legal';
 import { NF } from '../../lib/sobre';
 import { PLATFORM } from '../../lib/nav';
 import { SupportLink } from '../ui/SupportLink';
@@ -14,12 +15,14 @@ const CONTA: [string, string][] = [
 
 export function Rodape() {
   const redes = CONTATO.redes.filter(([, url]) => url);
+  // Quem responde pela NF: aparece assim que nome e CPF/CNPJ forem preenchidos em lib/legal.ts
+  const responsavel = [LEGAL.RESPONSAVEL.nome, LEGAL.RESPONSAVEL.documento].filter(Boolean).join(', ');
   return (
-    <footer className="rodape">
+    <footer className="rodape tinta">
       <div className="rodape-grade">
         <div className="rodape-marca">
-          <p className="rodape-logo">Neura<span className="marca-fim">Field</span></p>
-          <p className="rodape-slogan">{NF.slogan}</p>
+          <p className="rodape-logo">NeuraField</p>
+          <p className="rodape-slogan">Atendimento, planilhas e posts com IA para pequenos negócios.</p>
           {redes.length > 0 && (
             <ul className="rodape-redes" aria-label="Redes sociais">
               {redes.map(([nome, url]) => (
@@ -54,7 +57,7 @@ export function Rodape() {
       </div>
 
       <div className="rodape-base">
-        <span>© {new Date().getFullYear()} NeuraField. Todos os direitos reservados.</span>
+        <span>© {new Date().getFullYear()} NeuraField. {responsavel ? `${responsavel}.` : 'Todos os direitos reservados.'}</span>
         <span className="rodape-legal"><Link to="/termos">Termos de Uso</Link><Link to="/privacidade">Política de Privacidade</Link></span>
         <span>{NF.assinatura.replace('NeuraField — ', '')}</span>
       </div>

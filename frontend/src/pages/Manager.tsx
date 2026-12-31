@@ -8,7 +8,6 @@ import { PrimeirosPassos } from '../components/manager/PrimeirosPassos';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { Button } from '../components/ui/Button';
 import { PageHeader } from '../components/ui/PageHeader';
-import { Reveal, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { StatusTag } from '../components/ui/StatusTag';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
@@ -25,7 +24,7 @@ function Locked({ logado }: { logado: boolean }) {
   const pode = usePodeTestar();
   if (logado && acessoEncerrado(user)) {
     return (
-      <section className="locked grid-bg">
+      <section className="locked">
         <div className="locked-card">
           <span className="lock-orb"><Lock className="icon" style={{ width: 28, height: 28 }} /></span>
           <h1>{tituloEncerrado(user)}</h1>
@@ -35,7 +34,7 @@ function Locked({ logado }: { logado: boolean }) {
     );
   }
   return (
-    <section className="locked grid-bg">
+    <section className="locked">
       <motion.div className="locked-card" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
         <span className="lock-orb"><Lock className="icon" style={{ width: 28, height: 28 }} /></span>
@@ -95,17 +94,17 @@ export default function Manager() {
           <div className="notice notice-error" role="alert"><p style={{ flex: 1 }}>{erro}</p>
             <Button size="sm" variant="ghost" onClick={carregar}>Tentar de novo</Button></div>
         )}
-        <Stagger className="stats">
-          <StaggerItem className="stat"><b><AnimatedNumber pad={1} value={user!.produtos.length} /></b><span>Produtos ativos</span></StaggerItem>
-          <StaggerItem className="stat"><b style={{ fontSize: 24 }}>{capitalize(resumo?.plano.slug || user!.plano)}</b>
-            <span>Plano{resumo?.plano.expiraEm ? ` · até ${date(resumo.plano.expiraEm)}` : ''}</span></StaggerItem>
-          <StaggerItem className="stat"><b style={{ fontSize: 24 }}>{!uso ? '…' : uso.ilimitado ? 'Sem limite' : `${Math.round(uso.percentual ?? 0)}%`}</b>
-            <span>{uso && !uso.ilimitado ? `da IA do mês usada · renova em ${uso.renova_em}` : 'IA do mês'}</span></StaggerItem>
-        </Stagger>
+        <div className="stats">
+          <div className="stat"><b><AnimatedNumber pad={1} value={user!.produtos.length} /></b><span>Produtos ativos</span></div>
+          <div className="stat"><b style={{ fontSize: 24 }}>{capitalize(resumo?.plano.slug || user!.plano)}</b>
+            <span>Plano{resumo?.plano.expiraEm ? ` · até ${date(resumo.plano.expiraEm)}` : ''}</span></div>
+          <div className="stat"><b style={{ fontSize: 24 }}>{!uso ? '…' : uso.ilimitado ? 'Sem limite' : `${Math.round(uso.percentual ?? 0)}%`}</b>
+            <span>{uso && !uso.ilimitado ? `da IA do mês usada · renova em ${uso.renova_em}` : 'IA do mês'}</span></div>
+        </div>
 
         <div className="two-col">
           <div className="col-main">
-            <Reveal className="panel">
+            <div className="panel">
               <div className="row-between"><h2>Produtos NeuraFlow</h2>
                 {user!.equipe ? <span className="tag tag-cyan">NF · {user!.equipe.nome}</span>
                   : user!.proprietario && <span className="tag tag-cyan">Proprietária · plano máximo</span>}</div>
@@ -125,14 +124,14 @@ export default function Manager() {
                   );
                 })}
               </ul>
-            </Reveal>
-            <Reveal className="panel">
+            </div>
+            <div className="panel">
               <div className="row-between"><h2>Memória da Neura</h2>
                 <Button size="sm" to="/neuramanager/neura"><Brain className="icon" />Abrir</Button></div>
               <p className="card-text" style={{ margin: 0 }}>Escreva como a IA deve trabalhar (para todas ou para cada produto), veja o que ela lembra
                 e quanto de IA cada produto já usou este mês.</p>
-            </Reveal>
-            {Boolean(resumo?.produtos.length) && <Reveal className="panel">
+            </div>
+            {Boolean(resumo?.produtos.length) && <div className="panel">
               <div className="row-between"><h2>Produtos avulsos</h2><Link className="link" to="/neuraplace">Ver no NeuraPlace</Link></div>
               <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {resumo?.produtos.map((p) => (
@@ -145,8 +144,8 @@ export default function Manager() {
                   </li>
                 ))}
               </ul>
-            </Reveal>}
-            {Boolean(resumo?.atividade.length) && <Reveal className="panel">
+            </div>}
+            {Boolean(resumo?.atividade.length) && <div className="panel">
               <div className="row-between"><h2>Pagamentos recentes</h2><Link className="link" to="/conta/pedidos">Todos os pedidos</Link></div>
               <ol className="timeline">
                 {resumo?.atividade.map((a) => (
@@ -155,10 +154,10 @@ export default function Manager() {
                     <div className="card-text" style={{ fontSize: 12.5 }}>{date(a.data)}</div></div></li>
                 ))}
               </ol>
-            </Reveal>}
+            </div>}
           </div>
           <div className="col-side">
-            {resumo?.produtos.some((p) => p.ativacao) && <Reveal className="panel" style={{ gap: 10 }}>
+            {resumo?.produtos.some((p) => p.ativacao) && <div className="panel" style={{ gap: 10 }}>
               <h2>Contas gerenciadas</h2>
               {resumo?.produtos.filter((p) => p.ativacao).map((p) => (
                 <Link key={p.slug} className="list-row" to={`/neuramanager/${p.slug}`}>
@@ -168,15 +167,15 @@ export default function Manager() {
                   <ChevronRight className="icon icon-sm" />
                 </Link>
               ))}
-            </Reveal>}
-            <Reveal className="panel">
+            </div>}
+            <div className="panel">
               <h2>Atalhos</h2>
               {([['/conta/perfil', User, 'Minha conta'], ['/conta/pedidos', Receipt, 'Pedidos e pagamentos'], ['/conta/seguranca', Shield, 'Privacidade e segurança']] as const)
                 .map(([to, Icon, label]) => (
                   <Link key={to} className="list-row" to={to}><Icon className="icon" style={{ color: 'var(--accent-text)' }} />
                     <strong style={{ flex: 1 }}>{label}</strong><ChevronRight className="icon icon-sm" /></Link>
                 ))}
-            </Reveal>
+            </div>
           </div>
         </div>
       </div>

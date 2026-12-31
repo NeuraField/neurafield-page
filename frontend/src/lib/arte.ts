@@ -8,7 +8,7 @@ import type { SlidePost } from './neuraflow';
 export const LARGURA = 1080;
 export const ALTURA = 1350;
 const MARGEM = 96;
-const FONTE = 'Inter, system-ui, sans-serif';
+const FONTE = 'Archivo, system-ui, sans-serif';
 
 export interface Arte { slide: SlidePost; indice: number; total: number; cor: string; negocio: string; foto?: ImageBitmap | null }
 
@@ -44,7 +44,7 @@ function encaixar(ctx: CanvasRenderingContext2D, texto: string, peso: number, ma
 }
 
 export async function desenhar(canvas: HTMLCanvasElement, { slide, indice, total, cor, negocio, foto }: Arte) {
-  await Promise.all([800, 500, 600].map((p) => document.fonts.load(`${p} 40px Inter`))).catch(() => {});
+  await Promise.all([700, 500, 600].map((p) => document.fonts.load(`${p} 40px Archivo`))).catch(() => {});
   canvas.width = LARGURA; canvas.height = ALTURA;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Seu navegador não conseguiu desenhar a arte.');
@@ -68,7 +68,7 @@ export async function desenhar(canvas: HTMLCanvasElement, { slide, indice, total
   // Texto ancorado embaixo, como numa placa: título grande e o apoio logo depois
   ctx.textBaseline = 'alphabetic';
   const apoio = slide.texto.trim() ? encaixar(ctx, slide.texto, 500, 48, 30, 330, 1.38) : null;
-  const titulo = encaixar(ctx, slide.titulo, 800, 132, 48, apoio ? 560 : 860, 1.06);
+  const titulo = encaixar(ctx, slide.titulo, 700, 132, 48, apoio ? 560 : 860, 1.06);
   let y = ALTURA - 210 - (apoio ? apoio.linhas.length * apoio.passo + 36 : 0) - (titulo.linhas.length - 1) * titulo.passo;
   ctx.fillStyle = tinta; ctx.font = titulo.fonte;
   for (const l of titulo.linhas) { ctx.fillText(l, MARGEM, y); y += titulo.passo; }
