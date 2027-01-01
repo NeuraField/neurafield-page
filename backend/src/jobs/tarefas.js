@@ -10,6 +10,7 @@
  *                (fonte de "entrada": NF_METRICAS_URL + NF_METRICAS_TOKEN). É assim que os dados chegam
  *                sozinhos na NeuraSheet: a NF usa o próprio produto.
  *   sincronizarContas  conta para a neura-api quem ainda tem acesso (quem saiu da lista para de usar a IA)
+ *   niveisDeParceiro   sobe (ou desce) o nível de quem trouxe clientes, quando passa o prazo de desistência de cada um
  *   limpeza            apaga avisos velhos, tentativas de senha e contadores
  *
  * O despertador (services/despertador.service.js) corre à parte: acorda a neura-api na hora de cada post agendado.
@@ -113,6 +114,7 @@ async function executar(nome, tarefa) {
 async function rodar() {
   await executar('avisoFimDoTeste', avisoFimDoTeste);
   await executar('cobrancas', () => require('../services/cobranca.service').rodar());   // pagamentos que o aviso não trouxe
+  await executar('niveisDeParceiro', () => require('../services/indicacoes.service').atualizarNiveis());   // antes de sincronizar
   await executar('sincronizarContas', () => contadores.umaVezPorDia('sincronizarContas', sincronizarContas));
   await executar('backups', backups);
   await executar('metricasNF', () => contadores.umaVezPorDia('metricasNF', metricasNF));

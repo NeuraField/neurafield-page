@@ -157,12 +157,10 @@
 @media (max-width: 960px) { .depo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .depo-grid { grid-template-columns: minmax(0, 1fr); } }
 
-/* ─── NeuraCollaborators e NeuraPartners: formas de ajudar, link de indicação e comissão ─── */
-.formas { list-style: none; border-top: 1px solid var(--border-strong); }
-.forma { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 22px 0; border-bottom: 1px solid var(--border); }
-.forma h3 { font-size: 18px; }
-.forma p { max-width: 62ch; margin-top: 4px; color: var(--text-muted); }
-.forma .btn { flex: none; min-width: 190px; }
+/* ─── NeuraPartners: link de indicação, nível e comissão ─── */
+.ind-nivel { font-size: 17px; line-height: 1.6; color: var(--text-muted); }
+.ind-nivel b { color: var(--text); }
+.parceiro .parceiro-nivel { font-weight: 600; color: var(--accent-text); }
 .ind { display: flex; flex-direction: column; gap: 24px; }
 .ind-inicio { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
 .ind-inicio p { max-width: 62ch; font-size: 15.5px; line-height: 1.65; }
@@ -170,6 +168,5 @@
 .indicacao p { grid-column: 1 / -1; color: var(--text-muted); }
 .indicacao p b { color: var(--text); }
 @media (max-width: 760px) {
-  .forma { flex-direction: column; align-items: stretch; }
   .indicacao { grid-template-columns: minmax(0, 1fr); }
 }

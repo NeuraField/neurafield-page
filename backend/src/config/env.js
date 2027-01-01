@@ -80,7 +80,7 @@ const env = {
 
   // Versão dos Termos de Uso e da Política de Privacidade (data). Fica guardada no cadastro de cada conta.
   // Mude junto com frontend/src/lib/legal.ts quando os textos mudarem.
-  TERMOS_VERSAO: '2026-12-31',
+  TERMOS_VERSAO: '2027-01-01',
 };
 
 env.isProd = env.NODE_ENV === 'production';

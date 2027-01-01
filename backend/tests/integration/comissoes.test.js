@@ -59,7 +59,7 @@ const doPedido = async (pedido) => (await t.db.query('SELECT * FROM comissoes WH
 
 test('o link: qualquer conta de fora com o e-mail confirmado cria o seu, e ele não muda', async () => {
   const c = await conta('ana.link@example.com', { nome: 'Ângela Souza', confirmado: false });
-  assert.deepEqual(await minhas(c), { papel: 'colaborador', percentual: 10, codigo: null, cadastros: 0,
+  assert.deepEqual(await minhas(c), { papel: 'colaborador', nivel: null, clientes: 0, percentual: 10, codigo: null, cadastros: 0,
     totais: { aguardando: 0, a_pagar: 0, paga: 0 }, vendas: [] });
   const antes = await t.api('POST', '/indicacoes', { token: c.token });
   assert.equal(antes.status, 403);
@@ -111,21 +111,21 @@ test('a comissão é sobre o que o cliente pagou de verdade, já com o desconto 
   } finally { env.DESCONTO_PRIMEIRA_COMPRA = 0; }
 });
 
-test('faixas: colaborador de 10% a 30%, parceiro de 10% a 50%, e a mudança só vale para as próximas vendas', async () => {
+test('faixas: quem indica de 10% a 30%, parceiro de 20% a 50%, e a mudança só vale para as próximas vendas', async () => {
   const colab = await quemIndica('colab@example.com', 'colaborador');
   const parceiro = await quemIndica('empresa@example.com', 'parceiro', 'Padaria Boa');
   const primeira = await comprar(await conta('p1@example.com', { origem: parceiro.codigo }));
-  assert.equal((await doPedido(primeira))[0].percentual, 10, 'todos começam em 10%');
+  assert.equal((await doPedido(primeira))[0].percentual, 20, 'o parceiro começa no nível 1');
 
-  for (const [quem, fora, dentro] of [[colab, 31, 30], [parceiro, 51, 50]]) {
-    for (const pct of [9, fora]) assert.equal((await mudar(quem, pct)).status, 422, `${pct}%`);
+  for (const [quem, baixo, fora, dentro] of [[colab, 9, 31, 30], [parceiro, 19, 51, 50]]) {
+    for (const pct of [baixo, fora]) assert.equal((await mudar(quem, pct)).status, 422, `${pct}%`);
     assert.equal((await mudar(quem, 12.5)).status, 400);
     assert.equal((await mudar(quem, dentro)).status, 200);
     assert.equal((await minhas(quem)).percentual, dentro);
   }
   const segunda = await comprar(await conta('p2@example.com', { origem: parceiro.codigo }));
   assert.equal((await doPedido(segunda))[0].valor_centavos, 2995);
-  assert.equal((await doPedido(primeira))[0].valor_centavos, 599, 'a venda antiga não muda');
+  assert.equal((await doPedido(primeira))[0].valor_centavos, 1198, 'a venda antiga não muda');
 
   // Deixou de ser parceiro: no máximo a faixa do colaborador
   await t.api('DELETE', `/nf-painel/equipe/${parceiro.id}`, { token: dono.token });
@@ -136,6 +136,59 @@ test('faixas: colaborador de 10% a 30%, parceiro de 10% a 50%, e a mudança só 
   assert.equal((await doPedido(terceira)).length, 0);
   assert.deepEqual([(await minhas(parceiro)).papel, (await minhas(parceiro)).vendas.length], ['equipe', 2]);
   assert.equal((await mudar(parceiro, 20)).status, 409);
+});
+
+test('níveis do parceiro: 3 e 10 clientes sobem a comissão e os produtos, e dinheiro devolvido faz descer', async () => {
+  const { atualizarNiveis } = require('../../src/services/indicacoes.service');
+  const parceiro = await quemIndica('niveis@example.com', 'parceiro', 'Mercado Bom');
+  const estado = async () => { const m = await minhas(parceiro); return [m.nivel, m.clientes, m.percentual]; };
+  const plano = async () => (await t.api('GET', '/usuarios/perfil', { token: parceiro.token })).data.usuario.nivel;
+  const pedidos = [];
+  const trazer = async (n) => {
+    for (let i = 0; i < n; i += 1) pedidos.push(await comprar(await conta(`niv${pedidos.length}@example.com`, { origem: parceiro.codigo })));
+  };
+  await trazer(3);
+  assert.deepEqual(await estado(), [1, 0, 20], 'dentro dos 7 dias ainda não conta');
+  await Promise.all(pedidos.slice(0, 2).map(passouOPrazo));
+  assert.deepEqual(await estado(), [1, 2, 20]);
+  assert.equal(await plano(), 'essencial');
+
+  await passouOPrazo(pedidos[2]);
+  await atualizarNiveis();   // a tarefa de rotina, sem a pessoa abrir a tela
+  assert.equal(await plano(), 'core');
+  assert.deepEqual(await estado(), [2, 3, 35]);
+  assert.equal(await atualizarNiveis(), 0, 'rodar de novo não muda nada');
+  await trazer(1);
+  assert.equal((await doPedido(pedidos[3]))[0].percentual, 35, 'a próxima venda já sai no nível novo');
+  assert.equal((await doPedido(pedidos[0]))[0].percentual, 20, 'e as antigas ficam');
+
+  assert.equal((await mudar(parceiro, 30)).status, 422, 'menos do que o nível dá, não');
+  assert.equal((await mudar(parceiro, 40)).status, 200, 'mais, pode');
+  assert.deepEqual(await estado(), [2, 3, 40]);
+
+  await trazer(6);
+  await Promise.all(pedidos.slice(3).map(passouOPrazo));
+  assert.deepEqual(await estado(), [3, 10, 50]);
+  const p = await noPainel(parceiro);
+  assert.deepEqual([p.nivel, p.clientes, p.faixa], [3, 10, { min: 50, max: 50 }]);
+
+  await estornar(pedidos[9]);
+  assert.deepEqual(await estado(), [2, 9, 40]);
+  for (const x of pedidos.slice(2, 9)) await estornar(x);
+  await atualizarNiveis();
+  assert.equal(await plano(), 'essencial');
+  assert.deepEqual(await estado(), [1, 2, 40], 'o que o dono deu a mais continua');
+});
+
+test('quem já trouxe clientes e vira parceiro começa no nível certo; sem ser parceiro não tem nível', async () => {
+  const quem = await quemIndica('virou@example.com');
+  for (let i = 0; i < 3; i += 1) await passouOPrazo(await comprar(await conta(`virou${i}@example.com`, { origem: quem.codigo })));
+  let m = await minhas(quem);
+  assert.deepEqual([m.nivel, m.clientes, m.percentual], [null, 3, 10]);
+  await darCargo(quem, 'parceiro');
+  assert.equal((await t.api('GET', '/usuarios/perfil', { token: quem.token })).data.usuario.nivel, 'core');
+  m = await minhas(quem);
+  assert.deepEqual([m.nivel, m.percentual], [2, 35]);
 });
 
 test('comprar pelo próprio link não vale, nem com outra conta do mesmo e-mail', async () => {

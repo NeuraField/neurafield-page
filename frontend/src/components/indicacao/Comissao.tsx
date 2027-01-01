@@ -1,9 +1,9 @@
 /**
  * Comissão de quem indica clientes: as regras e a área da própria pessoa (link, valores e vendas).
- * Fica no NeuraCollaborators (de 10% a 30%) e no NeuraPartners (de 10% a 50%). Quem calcula é a API
+ * Fica no NeuraPartners: qualquer conta no "Indique e ganhe" (de 10% a 30%), parceiro conforme o nível. Quem calcula é a API
  * (backend/src/services/indicacoes.service.js); aqui só aparece. As mesmas regras estão nos Termos de Uso.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy } from 'lucide-react';
 import { Button } from '../ui/Button';
@@ -12,11 +12,11 @@ import { useToast } from '../../context/ToastContext';
 import { api, ApiError } from '../../lib/api';
 import { date, money } from '../../lib/format';
 import { linkDeIndicacao } from '../../lib/origem';
+import { NIVEIS, ProgressoNivel } from './Niveis';
 import type { Indicacoes, VendaIndicada } from '../../lib/neura';
 
-/** Faixa de cada papel, em % (backend/src/config/cargos.js). */
-export const COMISSAO_MINIMA = 10;
-export const COMISSAO_MAXIMA = { colaborador: 30, parceiro: 50 } as const;
+/** Faixa, em %, de quem indica sem ser parceiro (backend/src/config/cargos.js). */
+export const INDIQUE = { min: 10, max: 30 } as const;
 
 const diaMes = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
@@ -32,9 +32,11 @@ export function situacaoDaVenda(v: VendaIndicada, daEquipe = false): [string, st
   }
 }
 
-export function RegrasComissao({ maximo, children }: { maximo: number; children?: ReactNode }) {
+export function RegrasComissao({ parceiro }: { parceiro: boolean }) {
   const regras = [
-    ['Quanto você recebe', `De ${COMISSAO_MINIMA}% a ${maximo}% do que cada cliente pagou na primeira compra. Todos começam em ${COMISSAO_MINIMA}%, e a equipe da NF pode aumentar a sua parte.`],
+    ['Quanto você recebe', parceiro
+      ? `${NIVEIS.map((n) => `${n.percentual}%`).join(', ').replace(/, ([^,]*)$/, ' ou $1')} do que cada cliente pagou na primeira compra, conforme o seu nível.`
+      : `De ${INDIQUE.min}% a ${INDIQUE.max}% do que cada cliente pagou na primeira compra. Você começa em ${INDIQUE.min}%, e a equipe da NF pode aumentar a sua parte. Empresa parceira recebe mais, conforme o nível.`],
     ['Quais clientes contam', 'Quem cria a conta em até 30 dias depois de abrir o seu link pela primeira vez, no mesmo navegador, e ainda não era cliente. Se a pessoa abriu mais de um link, vale o primeiro. Comprar pelo próprio link não conta.'],
     ['Quando libera', 'Depois dos 7 dias que o cliente tem para desistir. Se o dinheiro voltar para ele, a comissão é cancelada. Renovações e compras seguintes não geram comissão.'],
     ['Como você recebe', 'O pagamento é combinado com a equipe pelo e-mail da sua conta e aparece aqui quando for feito.'],
@@ -44,7 +46,6 @@ export function RegrasComissao({ maximo, children }: { maximo: number; children?
       <div className="porque-texto">
         <h2>Como funciona a comissão</h2>
         <p className="sec-lead">Vale para os planos e para os produtos avulsos, no mensal e no anual.</p>
-        {children}
       </div>
       <div className="porque-lista">
         {regras.map(([t, d]) => <div key={t} className="porque-item"><h3>{t}</h3><p>{d}</p></div>)}
@@ -54,7 +55,7 @@ export function RegrasComissao({ maximo, children }: { maximo: number; children?
 }
 
 /** Link, valores e vendas de quem está logado. Visitante vê como começar. */
-export function MinhasIndicacoes({ pagina }: { pagina: string }) {
+export function MinhasIndicacoes({ pagina, aoCarregar }: { pagina: string; aoCarregar?: (nivel: number | null) => void }) {
   const { user, loading, isDemo } = useAuth();
   const toast = useToast();
   const conta = user && !isDemo ? user.id : null;
@@ -64,8 +65,8 @@ export function MinhasIndicacoes({ pagina }: { pagina: string }) {
 
   const carregar = useCallback(() => {
     setErro(''); setD(null);
-    if (conta) api.indicacoes.minhas().then(setD).catch((e) => setErro((e as Error).message));
-  }, [conta]);
+    if (conta) api.indicacoes.minhas().then((r) => { setD(r); aoCarregar?.(r.nivel); }).catch((e) => setErro((e as Error).message));
+  }, [conta, aoCarregar]);
   useEffect(() => { carregar(); }, [carregar]);
 
   const criar = async () => {
@@ -104,6 +105,7 @@ export function MinhasIndicacoes({ pagina }: { pagina: string }) {
 
   return (
     <div className="ind">
+      {d.nivel && <ProgressoNivel nivel={d.nivel} clientes={d.clientes} percentual={d.percentual ?? 0} />}
       {daEquipe && <div className="ind-inicio"><p>Sua conta é da equipe da NF, e a comissão é para quem está de fora.</p></div>}
       {!daEquipe && !link && (
         <div className="ind-inicio">

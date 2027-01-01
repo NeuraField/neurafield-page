@@ -37,8 +37,8 @@ const CONDICOES = [
 
 const EMPRESA = [
   ['/sobre', 'Sobre a NeuraField', 'O que fazemos, no que acreditamos e para onde vamos.'],
-  ['/neurapartners', 'Parceiros', 'Para empresas que querem crescer junto com a NF, com comissão por venda.'],
-  ['/neuracollaborators', 'Colaboradores', 'Para quem quer indicar clientes e receber comissão, ou mandar ideias.'],
+  ['/neurapartners', 'Parceiros', 'Para empresas: três níveis, de graça, com comissão de 20% a 50%.'],
+  ['/neurapartners#indique', 'Indique e ganhe', 'Qualquer pessoa pode indicar clientes e receber comissão.'],
 ];
 
 /** Respostas iguais às do suporte (backend/src/services/suporte.service.js) e ao que o sistema faz hoje. */

@@ -114,7 +114,7 @@ export default function Sobre() {
               {NF.colaboradores.valores.map((v) => <li key={v} className="tag tag-muted">{v}</li>)}
             </ul>
             <p className="duo-fecho">{NF.colaboradores.fecho}</p>
-            <Button variant="ghost" to="/neuracollaborators">Seja colaborador <ArrowRight className="icon icon-sm" /></Button>
+            <Button variant="ghost" to="/neurapartners#indique">Indique e ganhe <ArrowRight className="icon icon-sm" /></Button>
           </div>
         </section>
 

@@ -101,7 +101,7 @@ export const NF = {
       'Nossa equipe reúne pessoas de diferentes áreas, incluindo programação, desenvolvimento de produtos, design, organização, '
         + 'comunicação, pesquisa e planejamento. Acreditamos que grandes projetos não dependem de uma única pessoa, mas da capacidade de '
         + 'diferentes talentos trabalharem em direção a um objetivo comum.',
-      'E quem está de fora também participa: nossos colaboradores divulgam, indicam, reportam erros e mandam ideias.',
+      'E quem está de fora também participa: indica clientes, reporta erros e manda ideias.',
     ],
     valores: ['Iniciativa', 'Responsabilidade', 'Aprendizado contínuo', 'Colaboração', 'Comprometimento'],
     fecho: 'Na NeuraField, cada contribuição representa uma oportunidade de transformar ideias em soluções concretas.',
@@ -151,13 +151,6 @@ export const SOBRE = {
     titulo: 'Como virar parceiro',
     passos: ['Envie o formulário do NeuraPartners contando quem você é e a parceria que imagina.',
       'A equipe responde e marca uma conversa para entender o encaixe.',
-      'Combinada a parceria, sua empresa ganha comissão pelo link de indicação e aparece em destaque no NeuraPartners, se você autorizar.'],
-    beneficios: [
-      ['Comissão por venda', 'De 10% a 50% da primeira compra de cada cliente que vier pelo link da sua empresa.'],
-      ['Visibilidade', 'Sua empresa na página NeuraPartners, com logo, uma frase e o link do seu site.'],
-      ['Produtos da NF', 'Conforme o combinado, sua empresa usa o NeuraBot, a NeuraSheet e a NeuraWave no dia a dia.'],
-      ['Canal direto', 'Contato direto com a equipe que constrói os produtos.'],
-      ['Acesso antecipado', 'Conhecer e testar produtos novos, como o NeuraBan, antes do lançamento.'],
-    ] as [string, string][],
+      'Aprovada a parceria, sua empresa começa no nível Parceiro, com os produtos liberados e um link que rende comissão.'],
   },
 };

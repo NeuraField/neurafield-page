@@ -1,6 +1,7 @@
 /** Termos de Uso da NeuraField. Dados do responsável e versão em lib/legal.ts. */
 import { Link } from 'react-router-dom';
-import { COMISSAO_MAXIMA, COMISSAO_MINIMA } from '../../components/indicacao/Comissao';
+import { INDIQUE } from '../../components/indicacao/Comissao';
+import { NIVEIS } from '../../components/indicacao/Niveis';
 import { Contato, PaginaLegal, Responsavel, type Secao } from '../../components/legal/PaginaLegal';
 import { config } from '../../lib/config';
 
@@ -85,12 +86,15 @@ const SECOES: Secao[] = [
     id: 'indicacao', titulo: 'Indicação e comissão',
     corpo: <>
       <p>Quem tem conta na NeuraField, confirmou o e-mail e não é da nossa equipe pode criar um link de indicação em{' '}
-        <Link className="link" to="/neuracollaborators">NeuraCollaborators</Link>. Ao criar o link, você aceita estas regras:</p>
+        <Link className="link" to="/neurapartners#indique">Indique e ganhe</Link>. Ao criar o link, você aceita estas regras:</p>
       <ul>
         <li>A comissão é uma parte do que cada cliente pagou na <b>primeira compra</b>, quando ele cria a conta em até 30 dias depois de abrir o
           seu link pela primeira vez, no mesmo navegador. Se ele abriu mais de um link, vale o primeiro.</li>
-        <li>Colaboradores recebem de {COMISSAO_MINIMA}% a {COMISSAO_MAXIMA.colaborador}% e parceiros, de {COMISSAO_MINIMA}% a {COMISSAO_MAXIMA.parceiro}%. Todos começam em {COMISSAO_MINIMA}%. A sua porcentagem aparece
-          junto do link e, se mudar, vale só para as vendas seguintes.</li>
+        <li>Quem indica recebe de {INDIQUE.min}% a {INDIQUE.max}%, começando em {INDIQUE.min}%. A sua porcentagem aparece junto do link e, se mudar, vale só
+          para as vendas seguintes.</li>
+        <li>Empresa com a parceria aprovada recebe conforme o nível: {NIVEIS.map((n) => `${n.nome}, ${n.percentual}%${n.clientes ? ` (a partir de ${n.clientes} clientes)` : ''}`).join('; ')}.
+          Contam os clientes que passaram do prazo de desistência sem receber o dinheiro de volta. O nível muda sozinho, e com ele os
+          limites dos produtos que a empresa usa de graça enquanto for parceira.</li>
         <li>Renovações, compras seguintes, compras pelo próprio link e clientes que já compraram antes não geram comissão.</li>
         <li>A comissão é liberada depois dos 7 dias que o cliente tem para desistir. Se o pagamento dele for devolvido ou contestado, ela é
           cancelada, e passa a contar a próxima compra dele, se houver.</li>

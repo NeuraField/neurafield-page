@@ -1,8 +1,9 @@
-/** NeuraPartners: o que a parceria oferece, como funciona e o formulário. Mesmo estilo da NeuraHub. */
+/** NeuraPartners: "Indique e ganhe" (qualquer pessoa), os níveis de parceiro (empresas) e o formulário da parceria. */
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, BookOpen, Cpu, Handshake, Send, Server } from 'lucide-react';
-import { COMISSAO_MAXIMA, MinhasIndicacoes, RegrasComissao } from '../components/indicacao/Comissao';
+import { Send } from 'lucide-react';
+import { INDIQUE, MinhasIndicacoes, RegrasComissao } from '../components/indicacao/Comissao';
+import { NiveisParceiro, nomeDoNivel } from '../components/indicacao/Niveis';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../context/AuthContext';
 import { useSound } from '../context/SoundContext';
@@ -17,14 +18,6 @@ const VAZIO: PedidoParceria = {
   nome: '', empresa: '', porte: '', sobre: '', motivo: '', oferece: '', recebe: '', email: '', telefone: '', redeSocial: '', maisSobre: '', website: '',
 };
 
-/** Tipos de parceria que a NF procura (a rede ainda está começando: nada de nomes inventados). */
-const AREAS = [
-  [Cpu, 'Tecnologia', 'Sistemas, ERPs e lojas virtuais que querem conectar seus dados aos produtos da Neura.'],
-  [Server, 'Infraestrutura', 'Hospedagem, nuvem e conectividade para quem roda a operação de pequenos negócios.'],
-  [Handshake, 'Serviços', 'Agências, contadores e consultorias que atendem pequenos negócios e querem oferecer automação.'],
-  [BookOpen, 'Educação', 'Escolas e cursos que ensinam empreendedorismo, tecnologia ou marketing digital.'],
-] as const;
-
 export default function Partners() {
   const toast = useToast();
   const { play } = useSound();
@@ -32,6 +25,7 @@ export default function Partners() {
   const [enviando, setEnviando] = useState(false);
   // Sem parceiros (ou com o servidor fora do ar) a seção nem aparece
   const [parceiros, setParceiros] = useState<ParceiroEmDestaque[]>([]);
+  const [nivel, setNivel] = useState<number | null>(null);
   useEffect(() => { api.parceiros.lista().then(setParceiros).catch(() => {}); }, []);
 
   const [f, setF] = useState<PedidoParceria>(VAZIO);
@@ -55,24 +49,28 @@ export default function Partners() {
       setErro((err as Error).message);
     } finally { setEnviando(false); }
   };
-  const irParaForm = () => document.getElementById('parceiro')?.scrollIntoView({ behavior: 'smooth' });
+  const irPara = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
   return (
     <div className="content hub pag">
       <header className="pag-topo">
         <div className="sec-head">
-          <h1 className="pag-titulo">Crescer junto rende mais</h1>
-          <p className="sec-lead">Conecte sua empresa à NeuraField e leve automação com IA a mais pequenos negócios.</p>
+          <h1 className="pag-titulo">Traga clientes e receba comissão</h1>
+          <p className="sec-lead">Qualquer pessoa pode indicar. Empresas podem virar parceiras, com comissão maior e os produtos da NF de graça.</p>
         </div>
-        {!parceiro && <div className="pag-acoes"><Button onClick={irParaForm}>Quero ser parceiro <ArrowDown className="icon icon-sm" /></Button></div>}
+        {!parceiro && <div className="pag-acoes">
+          <Button onClick={irPara('indique')}>Pegar meu link</Button>
+          <Button variant="ghost" onClick={irPara('parceiro')}>Quero ser parceiro</Button>
+        </div>}
       </header>
 
-      {parceiro && (
-        <section className="hub-sec">
-          <div className="sec-head"><h2>Suas indicações</h2></div>
-          <MinhasIndicacoes pagina="/neurapartners" />
-        </section>
-      )}
+      <section className="hub-sec" id="indique">
+        <div className="sec-head">
+          <h2>{parceiro ? 'Suas indicações' : 'Indique e ganhe'}</h2>
+          {!parceiro && <p className="sec-lead">Mande o seu link para quem tem um negócio. Cada cliente que vier por ele rende de {INDIQUE.min}% a {INDIQUE.max}% do que pagar na primeira compra.</p>}
+        </div>
+        <MinhasIndicacoes pagina="/neurapartners" aoCarregar={setNivel} />
+      </section>
 
       {parceiros.length > 0 && (
         <section className="hub-sec">
@@ -84,6 +82,7 @@ export default function Partners() {
                   : <span className="parceiro-logo" aria-hidden>{initials(x.nome)}</span>}
                 <div>
                   <h3>{x.nome}</h3>
+                  {x.nivel && x.nivel > 1 && <p className="parceiro-nivel">{nomeDoNivel(x.nivel)}</p>}
                   <p>{x.frase}</p>
                   {x.site && <a className="link" href={x.site} target="_blank" rel="noopener noreferrer" aria-label={`Visitar o site: ${x.nome} (abre em outra aba)`}>Visitar o site</a>}
                 </div>
@@ -93,47 +92,17 @@ export default function Partners() {
         </section>
       )}
 
-      <section className="porque">
-        <div className="porque-texto">
-          <h2>Uma parceria que entrega</h2>
-          <p className="sec-lead">O parceiro divulga, indica, reporta erros e manda ideias, como um colaborador, com comissão maior e outros benefícios
-            da NF. Sem contrato complicado: a gente conversa, entende o encaixe e começa pequeno.</p>
-        </div>
-        <div className="porque-lista">
-          {SOBRE.parceiro.beneficios.map(([t, d]) => (
-            <div key={t} className="porque-item"><h3>{t}</h3><p>{d}</p></div>
-          ))}
-        </div>
-      </section>
+      <NiveisParceiro atual={nivel} />
 
-      <RegrasComissao maximo={COMISSAO_MAXIMA.parceiro}>
-        {!parceiro && <>
-          <p className="sec-lead">Ainda não é parceiro? Qualquer pessoa pode indicar como colaborador, de 10% a {COMISSAO_MAXIMA.colaborador}%.</p>
-          <div><Button variant="ghost" to="/neuracollaborators">Indicar como colaborador</Button></div>
-        </>}
-      </RegrasComissao>
+      <RegrasComissao parceiro={parceiro} />
 
-      <section className="hub-sec">
-        <div className="sec-head">
-          <h2>Quatro caminhos para somar</h2>
-          <p className="sec-lead">A rede de parceiros está começando agora. Quem entra primeiro ajuda a definir como ela vai funcionar.</p>
-        </div>
-        <div className="seg-grid seg-4">
-          {AREAS.map(([Icone, t, d]) => (
-            <div key={t} className="seg-item"><Icone className="icon" aria-hidden /><h3>{t}</h3><p>{d}</p></div>
-          ))}
-        </div>
-      </section>
-
+      {/* Quem já é parceiro não precisa dos passos nem do formulário */}
+      {!parceiro && <>
       <section className="hub-sec">
         <div className="sec-head">
           <h2>Três passos até a parceria</h2>
         </div>
-        <div className="passos">
-          {SOBRE.parceiro.passos.map((p, i) => (
-            <div key={p} className="passo"><span className="passo-n">{i + 1}</span><p>{p}</p></div>
-          ))}
-        </div>
+        <ol className="ini-passos loja-passos">{SOBRE.parceiro.passos.map((p) => <li key={p}><p>{p}</p></li>)}</ol>
       </section>
 
       <div>
@@ -179,6 +148,7 @@ export default function Partners() {
           </form>
         </section>
       </div>
+      </>}
     </div>
   );
 }

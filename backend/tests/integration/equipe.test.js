@@ -167,7 +167,19 @@ test('parceiro em destaque: só aprovado e com autorização, sem vazar o contat
 
   let r = await salvar(ficha);
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.deepEqual(await noSite(), [{ id, nome: ficha.nome, frase: ficha.frase, site: ficha.site, logo }], 'nem e-mail nem telefone');
+  assert.deepEqual(await noSite(), [{ id, nome: ficha.nome, frase: ficha.frase, site: ficha.site, logo, nivel: null }], 'nem e-mail nem telefone');
+
+  // Com a conta do mesmo e-mail como parceira, aparece o nível, e o mais alto vem primeiro
+  const { rows: [pedido] } = await t.db.query('SELECT email FROM parcerias WHERE id = $1', [id]);
+  await conta(pedido.email);
+  await darCargo(pedido.email, 'parceiro');
+  const { rows: [outra] } = await t.db.query(`INSERT INTO parcerias (nome, empresa, porte, sobre, motivo, oferece, recebe, email, telefone, status,
+      destaque_nome, destaque_frase, autorizada_em, no_ar)
+    SELECT nome, 'Outra', porte, sobre, motivo, oferece, recebe, 'outra@example.com', telefone, 'aprovada', 'Outra', 'Uma frase.', now() - interval '1 day', true
+    FROM parcerias WHERE id = $1 RETURNING id`, [id]);
+  await t.db.query('UPDATE users SET parceiro_nivel = 3 WHERE email = $1', [pedido.email]);
+  assert.deepEqual((await noSite()).map((x) => [x.nome, x.nivel]), [[ficha.nome, 3], ['Outra', null]]);
+  await t.db.query('DELETE FROM parcerias WHERE id = $1', [outra.id]);
 
   r = await salvar({ ...ficha, logo: undefined, frase: 'Outra frase sobre a loja.' });
   assert.equal(r.data.destaque.logo, logo, 'sem mandar logo, o atual fica');
@@ -184,7 +196,7 @@ test('parceiro: três produtos de graça sem painel; colaborador: só a NeuraWav
   assert.equal(u.equipe.cargo, 'parceiro');
   assert.equal(u.equipe.daEquipe, false);
   assert.equal(u.proprietario, false, 'parceiro não é conta da NF');
-  assert.equal(u.nivel, 'core');
+  assert.equal(u.nivel, 'essencial', 'o Core vem com o nível Pleno');
   assert.deepEqual([...u.produtos].sort(), ['neurabot', 'neurasheet', 'neurawave']);
   assert.equal((await t.api('GET', '/nf-painel/parceiros', { token: par.token })).status, 403);
   assert.equal((await t.api('POST', '/usuarios/teste-gratis', { token: par.token })).status, 409);
@@ -199,5 +211,5 @@ test('parceiro: três produtos de graça sem painel; colaborador: só a NeuraWav
   assert.equal((await t.api('GET', '/nf-painel', { token: col.token })).status, 403);
   const users = require('../../src/repositories/users.repo');
   assert.equal(users.planoNeuraflow(await users.findById(col.usuario.id)), 'essencial');
-  assert.equal(users.planoNeuraflow(await users.findById(par.usuario.id)), 'core');
+  assert.equal(users.planoNeuraflow(await users.findById(par.usuario.id)), 'essencial');
 });

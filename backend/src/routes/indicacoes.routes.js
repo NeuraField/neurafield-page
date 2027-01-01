@@ -1,4 +1,4 @@
-/** Link de indicação e comissão de quem está logado (NeuraPartners e NeuraCollaborators). */
+/** Link de indicação e comissão de quem está logado (página NeuraPartners). */
 const router = require('express').Router();
 const indicacoes = require('../services/indicacoes.service');
 const { autenticar } = require('../middlewares/auth');

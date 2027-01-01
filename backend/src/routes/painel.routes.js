@@ -36,7 +36,7 @@ router.get('/', fin, a(async (req, res) => {
   const listaMeses = Array.from({ length: meses }, (_, i) => chaveMes(mesesAtras(meses - 1 - i)));
 
   const [clientes, produtos, receita, despesas, tickets, comissoes] = await Promise.all([
-    db.query('SELECT id, nome, email, email_verificado, cargo, plano, plano_expira_em, created_at, ativo FROM users'),
+    db.query('SELECT id, nome, email, email_verificado, cargo, parceiro_nivel, plano, plano_expira_em, created_at, ativo FROM users'),
     db.query(`SELECT up.user_id, p.slug FROM user_products up JOIN products p ON p.id = up.product_id
               WHERE up.status = 'ativo' AND (up.expira_em IS NULL OR up.expira_em > now())`),
     db.query(`SELECT to_char(date_trunc('month', pago_em), 'YYYY-MM') AS mes, sum(total_centavos)::bigint AS total,
@@ -142,7 +142,7 @@ const consultaClientes = z.object({
 router.get('/clientes', exigirPermissao('usuarios'), validar(consultaClientes, 'query'), a(async (req, res) => {
   const { busca, filtro, pagina } = req.valid.query;
   const { rows } = await db.query(
-    `SELECT u.id, u.nome, u.email, u.email_verificado, u.cargo, u.plano, u.plano_expira_em, u.teste_usado_em,
+    `SELECT u.id, u.nome, u.email, u.email_verificado, u.cargo, u.parceiro_nivel, u.plano, u.plano_expira_em, u.teste_usado_em,
             u.created_at, u.ultimo_login_em, u.origem, (count(*) OVER ())::int AS total,
             ARRAY(SELECT p.slug FROM user_products up JOIN products p ON p.id = up.product_id
                   WHERE up.user_id = u.id AND up.status = 'ativo' AND (up.expira_em IS NULL OR up.expira_em > now())) AS comprados
@@ -284,6 +284,7 @@ router.put('/equipe', equipe, validar(z.object({
   if (!alvo.email_verificado) throw new AppError('Essa pessoa ainda não confirmou o e-mail. Peça para ela confirmar e tente de novo.', 409, 'email');
   await db.query('UPDATE users SET cargo = $2 WHERE id = $1', [alvo.id, req.body.cargo]);
   require('../services/seguranca.service').registrar(alvo.id, 'cargo_alterado', req).catch(() => {});
+  if (req.body.cargo === 'parceiro') await indicacoes.atualizarNiveis(alvo.id);   // o que a pessoa já vendeu conta
   res.json({ ok: true });
 }));
 

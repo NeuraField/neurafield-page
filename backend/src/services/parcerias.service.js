@@ -16,7 +16,7 @@ const publico = (r) => ({
     autorizado: Boolean(r.autorizada_em), noAr: r.no_ar },
 });
 // O que vai para o site: nada do pedido (contato, respostas), só o que foi escrito para aparecer
-const doSite = (r) => ({ id: r.id, nome: r.destaque_nome, frase: r.destaque_frase, site: r.destaque_site, logo: r.destaque_logo });
+const doSite = (r) => ({ id: r.id, nome: r.destaque_nome, frase: r.destaque_frase, site: r.destaque_site, logo: r.destaque_logo, nivel: r.nivel });
 
 /** Grava o pedido e avisa a equipe (ADMIN_EMAILS) por e-mail. */
 exports.criar = async (d) => {
@@ -36,10 +36,14 @@ exports.listar = async () =>
 exports.mudarStatus = async (id, status) =>
   (await db.query("UPDATE parcerias SET status = $2::text, no_ar = no_ar AND $2::text = 'aprovada' WHERE id = $1", [id, status])).rowCount > 0;
 
-/** Parceiros que aparecem no NeuraPartners: aprovados, autorizados e no ar. */
+/**
+ * Parceiros que aparecem no NeuraPartners: aprovados, autorizados e no ar, do nível mais alto para o mais baixo. O nível é o
+ * da conta com o mesmo e-mail do pedido; se a empresa usa outro e-mail na conta, aparece sem nível.
+ */
 exports.emDestaque = async () =>
-  (await db.query(`SELECT id, destaque_nome, destaque_frase, destaque_site, destaque_logo FROM parcerias
-     WHERE no_ar AND status = 'aprovada' ORDER BY autorizada_em LIMIT 24`)).rows.map(doSite);
+  (await db.query(`SELECT p.id, p.destaque_nome, p.destaque_frase, p.destaque_site, p.destaque_logo, u.parceiro_nivel AS nivel
+     FROM parcerias p LEFT JOIN users u ON u.email = lower(p.email) AND u.ativo AND u.email_verificado AND u.cargo = 'parceiro'
+     WHERE p.no_ar AND p.status = 'aprovada' ORDER BY u.parceiro_nivel DESC NULLS LAST, p.autorizada_em LIMIT 24`)).rows.map(doSite);
 
 /** Grava o que aparece no site. Só para parceria aprovada. */
 exports.salvarDestaque = async (id, d) => {

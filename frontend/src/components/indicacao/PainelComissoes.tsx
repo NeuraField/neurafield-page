@@ -1,5 +1,5 @@
 /**
- * Aba Comissões do Painel da NF: quanto cada parceiro e colaborador tem para receber e as vendas que eles trouxeram.
+ * Aba Comissões do Painel da NF: quanto cada parceiro e cada pessoa que indica tem para receber e as vendas que eles trouxeram.
  * O site não paga ninguém: a equipe marca aqui (a API confere na hora se nada foi cancelado) e paga por fora em seguida.
  * Só o dono muda a porcentagem.
  */
@@ -10,8 +10,9 @@ import { api } from '../../lib/api';
 import { date, money } from '../../lib/format';
 import type { PainelComissoes as Dados, PessoaIndica } from '../../lib/neura';
 import { situacaoDaVenda } from './Comissao';
+import { nomeDoNivel } from './Niveis';
 
-const PAPEIS = { parceiro: 'Parceiro', colaborador: 'Colaborador', equipe: 'Equipe da NF' } as const;
+const PAPEIS = { parceiro: 'Parceiro', colaborador: 'Indique e ganhe', equipe: 'Equipe da NF' } as const;
 
 /** De 5 em 5 dentro da faixa da pessoa, mais a porcentagem que ela já tem. */
 const opcoes = ({ min, max }: { min: number; max: number }, atual: number) => {
@@ -63,11 +64,11 @@ export function PainelComissoes({ mudaPercentual, onMudou }: { mudaPercentual: b
         <Button size="sm" variant="ghost" onClick={() => void carregar()}>Tentar de novo</Button></div>}
       <div className="panel">
         <h2>Quem indica clientes</h2>
-        <p className="card-text" style={{ margin: 0 }}>Cada pessoa recebe uma parte da primeira compra de cada cliente que trouxe: colaborador de 10% a 30%, parceiro de 10% a 50%.
+        <p className="card-text" style={{ margin: 0 }}>Cada pessoa recebe uma parte da primeira compra de cada cliente que trouxe: no Indique e ganhe, de 10% a 30%; parceiro, 20%, 35% ou 50%, e o nível sobe sozinho com 3 e 10 clientes.
           O valor só passa para “A pagar” depois dos 7 dias de desistência. O site não paga ninguém: marque aqui e pague por fora em seguida.
-          Mudar a porcentagem só vale para as próximas vendas.</p>
+          Você pode dar a alguém mais do que o nível dá, e a mudança só vale para as próximas vendas.</p>
         {!d && !erro && <div className="skeleton" role="status" aria-label="Carregando" style={{ height: 120 }} />}
-        {d && !d.pessoas.length && <p className="card-text">Ninguém criou um link de indicação ainda. Cada um cria o seu no NeuraCollaborators.</p>}
+        {d && !d.pessoas.length && <p className="card-text">Ninguém criou um link de indicação ainda. Cada um cria o seu no NeuraPartners.</p>}
         {d && d.pessoas.length > 0 && (
           <div className="table-wrap"><table className="table table-planos">
             <thead><tr><th scope="col">Pessoa</th><th scope="col">Recebe</th><th scope="col">Contas criadas</th><th scope="col">Vendas</th>
@@ -77,7 +78,7 @@ export function PainelComissoes({ mudaPercentual, onMudou }: { mudaPercentual: b
                 <th scope="row">{p.nome}<div className="card-text" style={{ fontSize: 12.5, fontWeight: 400 }}>
                   {p.email && <a className="link" href={`mailto:${p.email}`}>{p.email}</a>}
                   {p.email && !p.emailConfirmado && <div>E-mail não confirmado: confira com a pessoa antes de pagar.</div>}
-                  <div>{p.ativa ? `${PAPEIS[p.papel]}${p.codigo ? '' : ', sem link ainda'}` : p.a_pagar + p.aguardando > 0 && 'O contato está em Suporte.'}</div></div></th>
+                  <div>{p.ativa ? `${p.nivel ? `${nomeDoNivel(p.nivel)}, ${p.clientes} cliente${p.clientes === 1 ? '' : 's'}` : PAPEIS[p.papel]}${p.codigo ? '' : ', sem link ainda'}` : p.a_pagar + p.aguardando > 0 && 'O contato está em Suporte.'}</div></div></th>
                 <td data-plano="Recebe">{!p.ativa || !p.faixa || !p.percentual ? '-' : !mudaPercentual ? `${p.percentual}%`
                   : <Percentual p={p} ocupado={ocupado} salvar={(novo) => void fazer(() => api.painel.percentualComissao(p.id, novo), `${p.nome}: ${novo}% a partir da próxima venda.`)} />}</td>
                 <td data-plano="Contas criadas">{p.cadastros}</td><td data-plano="Vendas">{p.vendas}</td><td data-plano="No prazo">{money(p.aguardando)}</td>

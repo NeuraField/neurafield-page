@@ -315,7 +315,7 @@ function Clientes() {
       <h2>Clientes</h2>
       <p className="card-text" style={{ margin: 0 }}>Quem está em teste aparece primeiro, começando por quem acaba antes. Escreva um a um, sobre a conta
         ou o teste da pessoa: esta lista não é para propaganda.</p>
-      <p className="card-text" style={{ margin: 0 }}><strong>Quem indicou:</strong> parceiros e colaboradores têm um link com código, que gera comissão (aba Comissões).
+      <p className="card-text" style={{ margin: 0 }}><strong>Quem indicou:</strong> quem indica e os parceiros têm um link com código, que gera comissão (aba Comissões).
         Quem é do time divulga <code>neurafield.com.br/?de=nome</code>, com o próprio nome sem acento: não gera comissão, mas aparece aqui.</p>
       <form className="row" style={{ alignItems: 'flex-end' }} role="search"
         onSubmit={(e) => { e.preventDefault(); setQ((x) => ({ ...x, busca: texto.trim(), pagina: 1 })); }}>
@@ -582,9 +582,9 @@ function EquipeNF() {
   return (
     <>
       <div className="panel">
-        <h2>Equipe, parceiros e colaboradores</h2>
+        <h2>Equipe e quem ajuda de fora</h2>
         <p className="card-text" style={{ margin: 0 }}>Equipe (admin, suporte, membro) é quem está dentro da NF. Parceiros e colaboradores são de fora.
-          Equipe e parceiros usam os três produtos de graça (nível Core); colaboradores, só a NeuraWave, para divulgar. A comissão dos dois fica na aba Comissões. A pessoa precisa ter criado a conta antes. Quem abre o painel precisa ligar a verificação em duas etapas.</p>
+          A equipe usa os três produtos de graça, com os limites do Core. Parceiro também usa: Essencial no começo e Core a partir do nível Pleno (3 clientes). Colaborador ganha só a NeuraWave, para divulgar. Comissões e níveis ficam na aba Comissões. A pessoa precisa ter criado a conta antes. Quem abre o painel precisa ligar a verificação em duas etapas.</p>
         <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(ev: FormEvent) => { ev.preventDefault(); dar(novo.email.trim(), novo.cargo); }}>
           <div className="field" style={{ flex: '2 1 240px' }}><label htmlFor="eq-email">E-mail da conta</label>
             <input id="eq-email" className="input" type="email" required value={novo.email} onChange={(ev) => setNovo({ ...novo, email: ev.target.value })} placeholder="pessoa@email.com" /></div>

@@ -15,7 +15,6 @@ const Sobre = carregarPagina(() => import('./pages/Sobre'));
 const Place = carregarPagina(() => import('./pages/Place'));
 const Produto = carregarPagina(() => import('./pages/Produto'));
 const Partners = carregarPagina(() => import('./pages/Partners'));
-const Collaborators = carregarPagina(() => import('./pages/Collaborators'));
 const Manager = carregarPagina(() => import('./pages/Manager'));
 const NeuraBot = carregarPagina(() => import('./pages/manager/NeuraBot'));
 const NeuraSheet = carregarPagina(() => import('./pages/manager/NeuraSheet'));
@@ -57,7 +56,7 @@ const router = createBrowserRouter([
       { path: '/neurasheet', element: <Page><Produto slug="neurasheet" /></Page> },
       { path: '/neurawave', element: <Page><Produto slug="neurawave" /></Page> },
       { path: '/neurapartners', element: <Page><Partners /></Page> },
-      { path: '/neuracollaborators', element: <Page><Collaborators /></Page> },
+      { path: '/neuracollaborators', element: <Navigate to="/neurapartners#indique" replace /> }, // página antiga, hoje "Indique e ganhe"
       { path: '/neuramanager', element: <Page><Manager /></Page> },
       { path: '/neuramanager/neurabot', element: <Page auth><NeuraBot /></Page> },
       { path: '/neuramanager/neurasheet', element: <Page auth><NeuraSheet /></Page> },

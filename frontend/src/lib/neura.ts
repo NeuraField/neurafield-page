@@ -112,7 +112,7 @@ export interface Parceria {
 }
 /** `logo`: imagem nova, null para tirar, ausente para manter. */
 export interface NovoDestaque { nome: string; frase: string; site: string | null; logo?: string | null; autorizado: boolean; noAr: boolean }
-export interface ParceiroEmDestaque { id: string; nome: string; frase: string; site: string | null; logo: string | null }
+export interface ParceiroEmDestaque { id: string; nome: string; frase: string; site: string | null; logo: string | null; nivel: number | null }
 export interface PedidoParceria {
   nome: string; empresa: string; porte: PortePartner | ''; sobre: string; motivo: string; oferece: string; recebe: string;
   email: string; telefone: string; redeSocial?: string; maisSobre?: string; website?: string;
@@ -135,11 +135,12 @@ export interface VendaIndicada {
 export interface TotaisComissao { aguardando: number; a_pagar: number; paga: number }
 export type PapelIndicacao = 'parceiro' | 'colaborador' | 'equipe';
 export interface Indicacoes {
-  papel: PapelIndicacao; percentual: number | null; codigo: string | null; cadastros: number; totais: TotaisComissao; vendas: VendaIndicada[];
+  /** `nivel`: 1 a 3, só para parceiro. `clientes`: os que já passaram do prazo de desistência. */
+  papel: PapelIndicacao; nivel: number | null; clientes: number; percentual: number | null; codigo: string | null; cadastros: number; totais: TotaisComissao; vendas: VendaIndicada[];
 }
 /** Uma pessoa na aba Comissões do painel. `ativa: false` = excluiu a conta (sem e-mail). */
 export interface PessoaIndica extends TotaisComissao {
-  id: string; nome: string; email: string | null; emailConfirmado: boolean; ativa: boolean; papel: PapelIndicacao; codigo: string | null;
+  id: string; nome: string; email: string | null; emailConfirmado: boolean; ativa: boolean; papel: PapelIndicacao; nivel: number | null; clientes: number; codigo: string | null;
   percentual: number | null; faixa: { min: number; max: number } | null; cadastros: number; vendas: number; idsAPagar: string[];
 }
 export interface PainelComissoes { pessoas: PessoaIndica[]; vendas: (VendaIndicada & { quem: string; cliente: string; clienteEmail: string | null })[] }

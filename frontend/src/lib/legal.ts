@@ -13,7 +13,7 @@
 import { config } from './config';
 
 export const LEGAL = {
-  VERSAO: '2026-12-31',
+  VERSAO: '2027-01-01',
   RESPONSAVEL: {
     nome: '',
     documento: '',

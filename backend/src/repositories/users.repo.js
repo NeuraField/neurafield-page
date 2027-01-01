@@ -2,7 +2,7 @@
 const db = require('../db');
 const cargos = require('../config/cargos');
 
-const COLUNAS = `id, nome, email, foto_url, role, cargo, ativo, email_verificado, plano, plano_expira_em, teste_usado_em,
+const COLUNAS = `id, nome, email, foto_url, role, cargo, parceiro_nivel, ativo, email_verificado, plano, plano_expira_em, teste_usado_em,
   preferencias, two_factor_ativo, sessao_versao, ultimo_login_em, created_at, updated_at`;
 
 exports.findById = async (id) =>
@@ -108,7 +108,7 @@ exports.planoNeuraflow = (u) => {
   const plano = planoAtivo(u) ? u.plano : 'gratuito';
   const info = cargos.infoDe(u);
   if (!info) return plano;
-  // Cargo com Core (equipe e parceiro): limites do Core. Colaborador: Essencial, ou o plano que ele mesmo pagou.
+  // Cargo com Core (equipe e parceiro a partir do Pleno): limites do Core. Os outros: Essencial, ou o plano que a pessoa pagou.
   if (info.nivel === 'core') return 'core';
   return plano === 'gratuito' ? info.nivel : plano;
 };

@@ -19,6 +19,17 @@
 .mesa-plano li { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--border); font-size: 15px; line-height: 1.5; color: var(--text-2); }
 .mesa-plano li .icon { flex: none; width: 17px; height: 17px; margin-top: 3px; color: var(--accent-text); }
 
+/* Níveis de parceiro: três colunas, ou um embaixo do outro */
+.mesa-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mesa-tres .mesa-plano { padding-inline: 32px; }
+.mesa-topo h3 { font-family: var(--font-display); font-size: 27px; font-weight: 600; font-stretch: 108%; letter-spacing: -.02em; }
+.mesa-atual { margin-left: 12px; font-family: var(--font-body, inherit); font-size: 14px; font-stretch: 100%; letter-spacing: 0; color: var(--accent-text); }
+@media (max-width: 1080px) {
+  .mesa-tres { grid-template-columns: minmax(0, 1fr); }
+  .mesa-tres .mesa-plano + .mesa-plano { border-left: 0; border-top: 1px solid var(--border-strong); }
+  .mesa-tres .mesa-topo p { min-height: 0; }
+}
+
 /* ─── Comparativo ─── */
 .comparativo table { width: 100%; border-collapse: collapse; }
 .comparativo th, .comparativo td { padding: 14px 24px 14px 0; text-align: left; vertical-align: baseline; font-size: 15px; line-height: 1.5; }

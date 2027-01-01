@@ -2,8 +2,9 @@
  * Indicação e comissão: quem é de fora da NF cria um link (?de=codigo) e recebe uma parte da primeira compra de cada
  * cliente que criou a conta por ele.
  *
- * - Parceiro (cargo dado pelo dono) tem a faixa dele; qualquer outra conta de fora da equipe é colaborador. As faixas
- *   ficam em config/cargos.js. Todos começam no mínimo e só o dono aumenta, no painel.
+ * - Parceiro (cargo dado pelo dono) recebe o percentual do nível dele, que sobe sozinho com os clientes que ele traz;
+ *   qualquer outra conta de fora da equipe é colaborador ("Indique e ganhe" no site) e começa no mínimo. O dono pode dar
+ *   mais do que isso a alguém, no painel. Níveis e faixas ficam em config/cargos.js.
  * - A porcentagem fica gravada em cada venda: mudar depois só vale para as próximas.
  * - Só libera depois do prazo de desistência do cliente; dinheiro devolvido cancela a comissão.
  * - O site não paga ninguém: a equipe paga por fora e marca no painel. Comissão paga entra nas despesas do mês.
@@ -18,9 +19,16 @@ const AppError = require('../utils/AppError');
 /** 'parceiro', 'colaborador' ou null (conta da NF, que não recebe comissão). */
 const papelDe = (u) => (users.contaDaNF(u) ? null : u.cargo === 'parceiro' ? 'parceiro' : 'colaborador');
 
+/** Faixa da pessoa (`u.clientes` = CLIENTES). O parceiro nunca recebe menos do que o nível dele dá. */
+function faixaDe(u) {
+  const papel = papelDe(u);
+  const faixa = cargos.CARGOS[papel]?.comissao || null;
+  return papel === 'parceiro' ? { ...faixa, min: cargos.NIVEIS_PARCEIRO[cargos.nivelPorClientes(u.clientes) - 1].percentual } : faixa;
+}
+
 /** Porcentagem que vale agora. Quem deixou de ser parceiro volta para dentro da faixa do colaborador. */
 function percentualDe(u) {
-  const faixa = cargos.CARGOS[papelDe(u)]?.comissao;
+  const faixa = faixaDe(u);
   return faixa ? Math.min(Math.max(u.comissao_pct ?? faixa.min, faixa.min), faixa.max) : null;
 }
 
@@ -44,6 +52,21 @@ const TOTAIS = `SELECT user_id, (count(*) FILTER (WHERE situacao NOT IN ('cancel
     COALESCE(sum(valor_centavos) FILTER (WHERE paga_em IS NOT NULL), 0)::int AS paga,
     COALESCE(json_agg(id) FILTER (WHERE situacao = 'a_pagar'), '[]') AS ids FROM (${VENDAS}) v`;
 
+/** Quantos clientes a conta `u` trouxe que já passaram do prazo e não receberam o dinheiro de volta. */
+const CLIENTES = `(SELECT count(DISTINCT v.cliente_id)::int FROM (${VENDAS}) v WHERE v.user_id = u.id AND v.situacao IN ('a_pagar', 'paga'))`;
+
+/** Grava o nível de cada parceiro (ou só o de um) e avisa a neura-api de quem mudou. Devolve quantos mudaram. */
+exports.atualizarNiveis = async (id = null) => {
+  const { rows } = await db.query(`SELECT u.id, u.parceiro_nivel, ${CLIENTES} AS clientes FROM users u
+    WHERE u.ativo AND u.cargo = 'parceiro' AND ($1::uuid IS NULL OR u.id = $1)`, [id]);
+  const mudaram = rows.filter((u) => cargos.nivelPorClientes(u.clientes) !== u.parceiro_nivel);
+  for (const u of mudaram) {
+    await db.query('UPDATE users SET parceiro_nivel = $2 WHERE id = $1', [u.id, cargos.nivelPorClientes(u.clientes)]);
+    require('./sincronia.service').agendar(u.id);
+  }
+  return mudaram.length;
+};
+
 const vendaPublica = (v) => ({
   id: v.id, em: v.created_at, itens: v.itens, base: v.base_centavos, percentual: v.percentual, valor: v.valor_centavos,
   situacao: v.situacao, liberaEm: v.libera_em, pagaEm: v.paga_em,
@@ -60,14 +83,18 @@ function novoCodigo(nome) {
 
 /** O que a própria pessoa vê: o link, a porcentagem e as vendas, sem dizer quem é o cliente. */
 exports.minhas = async (user, { ultimas = 200 } = {}) => {
-  const { rows: [u] } = await db.query('SELECT codigo_indicacao, comissao_pct FROM users WHERE id = $1', [user.id]);
+  const { rows: [u] } = await db.query(`SELECT codigo_indicacao, comissao_pct, ${CLIENTES} AS clientes FROM users u WHERE id = $1`, [user.id]);
+  const papel = papelDe(user) || 'equipe';
+  const nivel = papel === 'parceiro' ? cargos.nivelPorClientes(u.clientes) : null;
+  // A tela já mostra o nível novo: os produtos que ele libera não esperam a próxima rodada das tarefas
+  if (nivel && nivel !== user.parceiro_nivel) await exports.atualizarNiveis(user.id);
   const [{ rows: [cadastros] }, { rows: [totais] }, { rows: vendas }] = await Promise.all([
     db.query('SELECT count(*)::int AS n FROM users WHERE origem = $1', [u.codigo_indicacao]),
     db.query(`${TOTAIS} WHERE user_id = $1 GROUP BY user_id`, [user.id]),
     db.query(`${VENDAS} WHERE c.user_id = $1 ORDER BY c.created_at DESC LIMIT $2`, [user.id, ultimas]),
   ]);
   return {
-    papel: papelDe(user) || 'equipe', percentual: percentualDe({ ...user, ...u }), codigo: u.codigo_indicacao,
+    papel, nivel, clientes: u.clientes, percentual: percentualDe({ ...user, ...u }), codigo: u.codigo_indicacao,
     cadastros: cadastros.n, totais: totaisPublicos(totais), vendas: vendas.map(vendaPublica),
   };
 };
@@ -101,7 +128,7 @@ async function quemIndicou(tx, clienteId) {
   const { rows: [cliente] } = await tx.query('SELECT email, origem FROM users WHERE id = $1 FOR NO KEY UPDATE', [clienteId]);
   if (!cliente?.origem) return null;
   const { rows: [quem] } = await tx.query(
-    'SELECT id, email, email_verificado, cargo, comissao_pct FROM users WHERE codigo_indicacao = $1 AND ativo', [cliente.origem]);
+    `SELECT id, email, email_verificado, cargo, comissao_pct, ${CLIENTES} AS clientes FROM users u WHERE codigo_indicacao = $1 AND ativo`, [cliente.origem]);
   const percentual = quem && percentualDe(quem);
   // Indicar a si mesmo com outra conta do mesmo e-mail (ana+2@...) não vale
   if (!percentual || beneficios.normalizar(quem.email) === beneficios.normalizar(cliente.email)) return null;
@@ -149,7 +176,7 @@ const contaExcluida = (id) => `Conta excluída #${id.slice(0, 8)}`;
 /** Aba Comissões do painel: quem indica (e quem pode indicar), quanto falta pagar e as últimas vendas. */
 exports.painel = async () => {
   const [pessoas, totais, vendas] = await Promise.all([
-    db.query(`SELECT u.id, u.nome, u.email, u.email_verificado, u.cargo, u.ativo, u.comissao_pct, u.codigo_indicacao,
+    db.query(`SELECT u.id, u.nome, u.email, u.email_verificado, u.cargo, u.ativo, u.comissao_pct, u.codigo_indicacao, ${CLIENTES} AS clientes,
                 (SELECT count(*)::int FROM users c WHERE c.origem = u.codigo_indicacao) AS cadastros
               FROM users u WHERE u.codigo_indicacao IS NOT NULL OR u.cargo IN ('parceiro', 'colaborador')
                 OR EXISTS (SELECT 1 FROM comissoes c WHERE c.user_id = u.id)
@@ -165,7 +192,8 @@ exports.painel = async () => {
       const t = porPessoa.get(u.id);
       const papel = papelDe(u);
       return { id: u.id, nome: u.ativo ? u.nome : contaExcluida(u.id), email: u.ativo ? u.email : null, emailConfirmado: u.email_verificado,
-        ativa: u.ativo, papel: papel || 'equipe', codigo: u.codigo_indicacao, percentual: percentualDe(u), faixa: cargos.CARGOS[papel]?.comissao || null, cadastros: u.cadastros,
+        ativa: u.ativo, papel: papel || 'equipe', nivel: papel === 'parceiro' ? cargos.nivelPorClientes(u.clientes) : null, clientes: u.clientes,
+        codigo: u.codigo_indicacao, percentual: percentualDe(u), faixa: faixaDe(u), cadastros: u.cadastros,
         vendas: t?.vendas || 0, ...totaisPublicos(t), idsAPagar: t?.ids || [] };
     }),
     vendas: vendas.rows.map((v) => ({ ...vendaPublica(v), quem: v.quem || contaExcluida(v.user_id), cliente: v.cliente, clienteEmail: v.cliente_email })),
@@ -178,8 +206,9 @@ exports.mudarPercentual = async (id, percentual) => {
   if (!u?.ativo) throw new AppError('Conta não encontrada.', 404);
   const papel = papelDe(u);
   if (!papel) throw new AppError('Essa conta é da equipe da NF, e a comissão é para quem está de fora.', 409);
-  const { nome, comissao: { min, max } } = cargos.CARGOS[papel];
-  if (percentual < min || percentual > max) throw new AppError(`${nome} recebe de ${min}% a ${max}%.`, 422, 'percentual');
+  const { rows: [{ clientes }] } = await db.query(`SELECT ${CLIENTES} AS clientes FROM users u WHERE id = $1`, [id]);
+  const { min, max } = faixaDe({ ...u, clientes });
+  if (percentual < min || percentual > max) throw new AppError(`${papel === 'parceiro' ? `Parceiro com ${clientes} cliente${clientes === 1 ? '' : 's'}` : 'Quem indica sem ser parceiro'} recebe de ${min}% a ${max}%.`, 422, 'percentual');
   await db.query('UPDATE users SET comissao_pct = $2 WHERE id = $1', [id, percentual]);
 };
 
