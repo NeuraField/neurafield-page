@@ -122,12 +122,6 @@
 .prod-preco { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
 .prod-de { font-size: 14px; font-weight: 400; color: var(--text-faint); }
 .prod-depois { flex-basis: 100%; font-size: 12.5px !important; }
-.pac-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.pac-card { display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: 16px; background: var(--bg-surface);
-  border: 1px solid var(--border); }
-.pac-card .prod-icon { width: 24px; height: 24px; margin-bottom: 6px; }
-.pac-nome { font-size: 19px; font-weight: 600; }
-@media (max-width: 1080px) { .pac-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
   .pag { gap: 64px; }
   .loja-desconto { margin-top: -36px; flex-wrap: wrap; align-items: flex-start; }
@@ -180,10 +174,6 @@
   object-fit: contain; font-size: 22px; font-weight: 600; }
 .parceiro h3 { font-size: 17px; font-weight: 600; }
 .parceiro p { margin: 4px 0 8px; font-size: 14.5px; line-height: 1.55; color: var(--text-muted); }
-.pag-topo-centro { flex-direction: column; align-items: center; text-align: center; }
-.pag-topo-centro .sec-head { align-items: center; margin-inline: auto; }
-.plans { gap: 20px; }
-.plan { border-radius: 16px; }
 
 /* Cards com lista: o texto não estica, a lista fica alinhada e o rodapé vai para baixo */
 .prod-card:has(.prod-lista) .prod-texto { flex: none; }
@@ -192,11 +182,8 @@
 
 /* NeuraPlace: pacotes completos (Essencial e Core) */
 .pac-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-.plano-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .plano-card.is-destaque { border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
   background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface)); }
-.plano-selo { margin-right: auto; margin-left: 4px; align-self: center; font-size: 13px; font-weight: 600; color: var(--accent-text); }
-@media (max-width: 860px) { .plano-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ═══ Abas do NeuraManager (components/manager/ManagerNav.tsx) ═══ */
 .manager-nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }

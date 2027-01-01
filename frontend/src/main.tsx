@@ -23,6 +23,7 @@ import './styles/wave.css';
 import './styles/sheet.css';
 import './styles/pagamento.css';
 import './styles/conta.css';
+import './styles/loja.css';
 
 acordarApi();
 guardarOrigem();

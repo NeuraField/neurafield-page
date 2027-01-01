@@ -21,10 +21,6 @@
 .checkout .notice a:not(.btn), .checkout .field-hint a, .checkout .card-text a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
 .notice > div > p + .btn { margin-top: 10px; }
 
-/* Planos: "equivale a" e "economiza" em linhas separadas */
-.plan .save { display: block; }
-/* "Seu plano atual · renova em..." quebra linha no celular em vez de sair do card */
-.plan > .btn { padding-block: 10px; white-space: normal; line-height: 1.35; text-align: center; }
 
 /* Pedidos: prazo embaixo do botão Desistir e a confirmação (<dialog> nativo com a cara dos outros) */
 .pag-prazo { margin-top: 4px; font-size: 12px; white-space: nowrap; }

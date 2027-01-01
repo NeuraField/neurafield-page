@@ -274,7 +274,7 @@
 .card-menu-item.danger .icon { color: inherit; }
 .card-menu-list .card-menu-item.danger { margin-top: 4px; box-shadow: 0 -1px 0 var(--border); border-radius: 0 0 var(--radius-xs) var(--radius-xs); }
 /* O card com o menu aberto fica por cima dos vizinhos */
-.cards-grid > *:has(.card-menu-list), .plans > *:has(.card-menu-list) { position: relative; z-index: 20; }
+.cards-grid > *:has(.card-menu-list), .loja-acoes:has(.card-menu-list), .mesa-topo:has(.card-menu-list) { position: relative; z-index: 20; }
 
 .admin-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px;
   border-radius: var(--radius); border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border-strong));

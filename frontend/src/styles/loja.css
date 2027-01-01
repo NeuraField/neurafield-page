@@ -1,0 +1,78 @@
+/* Planos e NeuraPlace: colunas e linhas em vez de cartões. Os passos usam .ini-passos, de home.css. */
+
+/* ─── Planos: os dois lado a lado, separados por uma linha; o preço é o que aparece primeiro ─── */
+.mesa { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); border-block: 1px solid var(--border-strong); }
+.mesa > .skeleton { border-radius: 0; }
+.mesa-plano { display: flex; flex-direction: column; gap: 24px; padding: 40px 48px 48px; }
+.mesa-plano + .mesa-plano { border-left: 1px solid var(--border-strong); }
+.mesa-plano.is-destaque { background: var(--bg-card); box-shadow: inset 0 3px 0 var(--accent-text); }
+.mesa-topo { position: relative; display: flex; justify-content: space-between; gap: 16px; }
+.mesa-topo h2 { font-family: var(--font-display); font-size: 27px; font-weight: 600; font-stretch: 108%; letter-spacing: -.02em; }
+.mesa-topo p { margin-top: 6px; line-height: 1.55; color: var(--text-muted); text-wrap: pretty; }
+@media (min-width: 760px) { .mesa-topo p { min-height: 3.1em; } } /* os dois preços na mesma altura */
+.mesa-valor { display: flex; flex-direction: column; gap: 6px; }
+.mesa-preco { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; color: var(--text-muted); }
+.mesa-preco b { font-family: var(--font-display); font-size: clamp(38px, 4vw, 56px); font-weight: 600; font-stretch: 108%; line-height: 1.1; letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums; color: var(--text); }
+.mesa-nota { font-size: 14.5px; line-height: 1.5; color: var(--text-muted); }
+.mesa-plano > .btn { align-self: stretch; padding-block: 10px; white-space: normal; line-height: 1.35; text-align: center; }
+.mesa-plano li { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--border); font-size: 15px; line-height: 1.5; color: var(--text-2); }
+.mesa-plano li .icon { flex: none; width: 17px; height: 17px; margin-top: 3px; color: var(--accent-text); }
+
+/* ─── Comparativo ─── */
+.comparativo table { width: 100%; border-collapse: collapse; }
+.comparativo th, .comparativo td { padding: 14px 24px 14px 0; text-align: left; vertical-align: baseline; font-size: 15px; line-height: 1.5; }
+.comparativo thead th { padding-bottom: 12px; font-size: 17px; font-weight: 600; }
+.comparativo thead th:first-child { width: 38%; }
+.comparativo tbody tr { border-top: 1px solid var(--border); }
+.comparativo tbody th { font-weight: 400; color: var(--text-2); }
+.comparativo tbody td { color: var(--text); }
+.comparativo tr.comp-grupo { border-top: 1px solid var(--border-strong); }
+.comparativo .comp-grupo th { padding-top: 32px; font-size: 18px; font-weight: 600; color: var(--text); }
+.comparativo tbody:first-of-type .comp-grupo th { padding-top: 20px; }
+
+/* ─── Loja: pacotes e extras, um por linha ─── */
+.loja-linhas { border-bottom: 1px solid var(--border-strong); }
+.loja-linha { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: center; gap: 20px 40px; padding: 28px 0; border-top: 1px solid var(--border-strong); }
+.loja-linha h3 { font-family: var(--font-display); font-size: 22px; font-weight: 600; font-stretch: 108%; letter-spacing: -.02em; }
+.loja-linha h3 + p { margin-top: 6px; line-height: 1.55; color: var(--text-muted); text-wrap: pretty; }
+.loja-linha .prod-preco, .loja-produto .prod-preco { font-size: 24px; }
+.loja-acoes { position: relative; display: flex; align-items: center; gap: 8px; }
+.loja-linha .loja-acoes .btn { min-width: 168px; }
+
+/* ─── Loja: cada produto numa faixa (o que é, o que faz, quanto custa) ─── */
+.loja-produto { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(200px, .7fr); gap: 32px 56px; padding: 44px 0; border-top: 1px solid var(--border-strong); }
+.loja-produto:last-child { border-bottom: 1px solid var(--border-strong); }
+.loja-produto-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; line-height: 1.6; color: var(--text-muted); }
+.loja-produto-nome { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--text); }
+/* O mesmo nó em anel da página inicial e do átomo */
+.loja-produto-nome::before { content: ''; flex: none; width: 15px; height: 15px; border: 4px solid var(--cor, var(--accent-text)); border-radius: 50%; }
+.loja-produto h3 { font-family: var(--font-display); font-size: 25px; font-weight: 600; font-stretch: 108%; line-height: 1.2; letter-spacing: -.02em; color: var(--text); text-wrap: balance; }
+.loja-produto li { padding: 10px 0; border-top: 1px solid var(--border); font-size: 15px; line-height: 1.5; color: var(--text-2); }
+.loja-produto li:first-child { padding-top: 0; border-top: 0; }
+.loja-produto-compra { display: flex; flex-direction: column; gap: 18px; grid-column: 3; }
+.loja-produto-compra .btn { flex: 1; }
+.loja-passos { margin-top: 0; }
+
+@media (max-width: 1180px) {
+  .loja-produto { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .loja-produto-compra { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+  .loja-produto-compra .btn { flex: none; }
+}
+@media (max-width: 860px) {
+  .mesa-plano { padding: 32px 24px 36px; }
+  .loja-linha { grid-template-columns: minmax(0, 1fr) auto; }
+  .loja-linha > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .mesa-plano { padding-inline: 20px; }
+  .mesa-plano + .mesa-plano { border-left: 0; border-top: 1px solid var(--border-strong); }
+  .loja-linha, .loja-produto { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .loja-produto { padding: 32px 0; }
+  .loja-produto-compra { grid-column: auto; flex-direction: column; align-items: stretch; }
+  .loja-acoes .btn { flex: 1; }
+  .comparativo table { display: block; }
+  .comparativo .table-planos tr, .comparativo tr { padding-inline: 0; }
+  .comparativo tbody th { font-size: 14px; }
+  .comparativo .comp-grupo th { padding-top: 20px; font-size: 18px; }
+}

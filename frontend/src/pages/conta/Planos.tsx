@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Package, Plus, RefreshCw, Sparkles, TriangleAlert } from 'lucide-react';
+import { Check, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useIsAdmin, usePlanAdmin, useProductAdmin } from '../../components/admin/CatalogAdmin';
 import { Button } from '../../components/ui/Button';
@@ -62,10 +62,10 @@ export default function Planos() {
 
   return (
     <div className="content hub pag">
-      <header className="pag-topo pag-topo-centro">
+      <header className="pag-topo">
         <div className="sec-head">
           <h1 className="pag-titulo">Planos com os três produtos</h1>
-          <p className="sec-lead">Os dois planos incluem NeuraBot, NeuraSheet e NeuraWave. A diferença está no limite de IA, na memória e nas automações.</p>
+          <p className="sec-lead">NeuraBot, NeuraSheet e NeuraWave vêm nos dois. O que muda é o limite de IA, a memória e as automações.</p>
         </div>
         <ChipGroup segmented label="Forma de cobrança" value={ciclo} onChange={setCiclo}
           options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: `Anual · economize ${config.DESCONTO_ANUAL}%` }]} />
@@ -87,7 +87,7 @@ export default function Planos() {
       {offline && <div className="notice notice-warn"><TriangleAlert className="icon" />
         <p>Servidor indisponível no momento: os preços abaixo são uma prévia e a compra fica liberada quando a API voltar.</p></div>}
 
-      <div key={planos.loading ? "carregando" : "pronto"} className="plans">
+      <div key={planos.loading ? "carregando" : "pronto"} className="mesa">
         {(planos.data || []).map((p) => {
           const preco = ciclo === 'anual' ? p.precoAnual : p.precoMensal;
           const anual = ciclo === 'anual';
@@ -97,24 +97,22 @@ export default function Planos() {
           const outroCiclo = assinaturas.some((a) => a.plano === p.slug && a.ciclo !== ciclo && a.status === 'ativa');
           const separados = p.slug === 'essencial' && avulsos ? avulsos * (anual ? 12 : 1) : 0;
           return (
-            <div key={p.slug} className={`plan${p.destaque ? ' is-featured' : ''}`}>
-              {p.destaque && <span className="plan-badge"><Sparkles className="icon" style={{ width: 13, height: 13 }} />Recomendado para o dia a dia</span>}
-              <div className="card-title-row">
-                <div><h2>{p.nome}</h2><p className="card-text">{p.descricao}</p></div>
+            <article key={p.slug} className={`mesa-plano${p.destaque ? ' is-destaque' : ''}`}>
+              <div className="mesa-topo">
+                <div><h2>{p.nome}</h2><p>{p.descricao}</p></div>
                 {isAdmin && admPlano.menu(p)}
               </div>
-              <div>
-                <div className="price">
+              <div className="mesa-valor">
+                <div className="mesa-preco">
                   <motion.b key={`${p.slug}-${ciclo}`} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>{money(desconto > 0 ? aplicarDesconto(preco, desconto) : preco)}</motion.b>
                   <span>/ {ciclo === 'anual' ? 'ano' : 'mês'}</span>
                 </div>
-                {desconto > 0 && <span className="save">Na 1ª cobrança · depois {money(preco)}/{ciclo === 'anual' ? 'ano' : 'mês'}</span>}
-                {anual && <span className="save">{desconto > 0 ? 'Depois da 1ª cobrança, equivale' : 'Equivale'} a {money(Math.round(p.precoAnual / 12))}/mês</span>}
+                {desconto > 0 && <span className="mesa-nota">Na 1ª cobrança · depois {money(preco)}/{ciclo === 'anual' ? 'ano' : 'mês'}</span>}
+                {anual && <span className="mesa-nota">{desconto > 0 ? 'Depois da 1ª cobrança, equivale' : 'Equivale'} a {money(Math.round(p.precoAnual / 12))}/mês</span>}
                 {separados > preco && (
-                  <span className="save">Os três separados: {money(separados)}/{anual ? 'ano' : 'mês'}. Aqui você economiza {money(separados - preco)}.</span>
+                  <span className="mesa-nota">Os três separados: {money(separados)}/{anual ? 'ano' : 'mês'}. Aqui você economiza {money(separados - preco)}.</span>
                 )}
               </div>
-              <ul>{p.recursos.map((r) => <li key={r}><Check className="icon" />{r}</li>)}</ul>
               {minha ? (
                 <Button size="lg" variant="ghost" to="/conta/pedidos">
                   {minha.status === 'pendente' ? 'Cobrando seu cartão. Acompanhar'
@@ -127,10 +125,11 @@ export default function Planos() {
                   {outroCiclo ? `Mudar para o ${ciclo}` : atual ? `Somar mais ${anual ? '1 ano' : '1 mês'}` : p.destaque ? `Assinar o ${p.nome}` : `Escolher ${p.nome}`}
                 </Button>
               )}
-            </div>
+              <ul>{p.recursos.map((r) => <li key={r}><Check className="icon" aria-hidden />{r}</li>)}</ul>
+            </article>
           );
         })}
-        {planos.loading && [0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 460, borderRadius: 24 }} />)}
+        {planos.loading && [0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 460 }} />)}
       </div>
 
       <p className="loja-nota"><RefreshCw className="icon icon-sm" aria-hidden />
@@ -144,16 +143,15 @@ export default function Planos() {
           <h2>Precisa de um extra? Compre só uma vez</h2>
           <p className="sec-lead">Pagamento único, com Pix, cartão ou boleto. Soma ao que o seu plano já tem.</p>
         </div>
-        <div key={pacotes.loading ? "carregando" : "pronto"} className="pac-grid">
+        <div key={pacotes.loading ? "carregando" : "pronto"} className="loja-linhas">
           {(pacotes.data || []).map((p) => (
-            <div key={p.slug} className="pac-card">
-              <div className="prod-topo"><Package className="prod-icon" aria-hidden />{isAdmin && admPacote.menu(p)}</div>
-              <h3 className="pac-nome">{p.nome}</h3>
-              <p className="prod-texto">{p.descricao}</p>
-              <div className="prod-pe">
-                <Preco preco={p.preco} final={desconto > 0 ? aplicarDesconto(p.preco, desconto) : null} />
-                <Button variant="outline" size="sm" disabled={offline} loading={loadingKey === p.slug}
+            <div key={p.slug} className="loja-linha">
+              <div><h3>{p.nome}</h3><p>{p.descricao}</p></div>
+              <Preco preco={p.preco} final={desconto > 0 ? aplicarDesconto(p.preco, desconto) : null} />
+              <div className="loja-acoes">
+                <Button variant="outline" disabled={offline} loading={loadingKey === p.slug}
                   onClick={() => comprar([{ tipo: 'produto', slug: p.slug }], p.slug)}>Comprar</Button>
+                {isAdmin && admPacote.menu(p)}
               </div>
             </div>
           ))}
